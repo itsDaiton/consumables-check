@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.1](https://github.com/itsDaiton/consumables-check/compare/v0.1.0...v0.1.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* CC-3 add an in-game API probe ([#4](https://github.com/itsDaiton/consumables-check/issues/4)) ([f7e04c6](https://github.com/itsDaiton/consumables-check/commit/f7e04c6e80616c7b5ad75406404338fd38d1d01d))
+
 ## 0.1.0 (2026-12-13)
 
 
