@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.3](https://github.com/itsDaiton/consumables-check/compare/v0.1.2...v0.1.3) (2026-12-13)
+
+
+### Bug Fixes
+
+* set up CurseForge uploads ([#12](https://github.com/itsDaiton/consumables-check/issues/12)) ([dec09d6](https://github.com/itsDaiton/consumables-check/commit/dec09d6449eb6e4dfa936a4b96ee943f7ac7a0df))
+
 ## [0.1.2](https://github.com/itsDaiton/consumables-check/compare/v0.1.1...v0.1.2) (2026-12-13)
 
 
