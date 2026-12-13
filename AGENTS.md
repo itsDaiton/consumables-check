@@ -71,8 +71,10 @@ few globals it touches and restore them after each test. Follow `.claude/skills/
 - Never commit to `main`. One logical change per branch, then a PR against `main`.
 - Branch: `type/<slug>`, or `type/cc-<n>-<slug>` for a ticket.
 - **Only `feat` and `fix` (and `feat!`/`fix!`).** release-please ignores every other type, so the work
-  would merge and never release. `fix` is the default (bugs, tooling, CI, docs, refactors); `feat` is a
-  new player-visible capability; `!` is a breaking change, such as saved data that can't be migrated.
+  would merge and never release. `feat` is a new feature or capability, even before the player can see
+  it (new logic, a module, a command, panel work); it raises the minor version. `fix` is for bugs,
+  tooling, CI, docs and refactors; it raises the patch version. `!` is a breaking change, such as saved
+  data that can't be migrated.
 - No scope: there is one package.
 - Squash-merge is the only merge method, so **the PR title is the commit release-please parses**:
   `feat: CC-<n> summary`, or `fix: summary` for ad-hoc work. Under 72 characters, and no `<` or `>`.
