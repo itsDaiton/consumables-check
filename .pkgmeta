@@ -22,4 +22,5 @@ ignore:
   - skills-lock.json
   - spec
   - stylua.toml
+  - tools
   - version.txt

@@ -18,6 +18,12 @@ read_globals = {
     "GetAddOnMetadata",
 }
 
+-- The dev-only probe looks up every other WoW name through _G, so it needs only these.
+files["tools/probe/"] = {
+    globals = { "ConsumablesCheckProbeDB", "SLASH_CCPROBE1", "SlashCmdList" },
+    read_globals = { "CreateFrame" },
+}
+
 files["spec/"] = {
     std = "+busted",
     -- Tests swap these globals for fakes and restore them.
