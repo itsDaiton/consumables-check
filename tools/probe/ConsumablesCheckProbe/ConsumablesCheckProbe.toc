@@ -1,0 +1,8 @@
+## Interface: 16001
+## Title: Consumables Check Probe
+## Notes: Development only. Records which talent, spec and item APIs WoW Forever has. Not part of the addon.
+## AllowLoadGameType: camelot
+## SavedVariables: ConsumablesCheckProbeDB
+
+ProbeLib.lua
+Probe.lua
