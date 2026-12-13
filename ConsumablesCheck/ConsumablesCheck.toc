@@ -1,0 +1,11 @@
+## Interface: 16001
+## Title: Consumables Check
+## Notes: A consumables checklist next to the character sheet that switches with your talent spec.
+## Author: itsDaiton
+## Version: @project-version@
+## AllowLoadGameType: camelot
+## SavedVariables: ConsumablesCheckDB
+# Add "## X-Curse-Project-ID: <id>" here once the CurseForge project exists.
+
+Locale.lua
+Core.lua

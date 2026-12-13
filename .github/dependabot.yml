@@ -1,0 +1,19 @@
+version: 2
+
+# Only GitHub Actions: Dependabot has no LuaRocks ecosystem, and the addon has no runtime libraries.
+# Bump the dev rockspec's tools by hand.
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    cooldown:
+      default-days: 10
+    # release-please ignores "chore(deps)", so the bumps would never release.
+    commit-message:
+      prefix: "fix"
+    groups:
+      github-actions:
+        patterns:
+          - "*"

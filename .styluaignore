@@ -1,0 +1,4 @@
+.claude/
+.luarocks/
+.release/
+lua_modules/

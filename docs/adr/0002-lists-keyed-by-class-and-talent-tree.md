@@ -1,0 +1,34 @@
+# ADR-0002: Lists are keyed by class and talent tree, account-wide
+
+- **Status:** Accepted
+- **Date:** 2026-12-13
+- **Deciders:** @itsDaiton
+
+## Context
+
+The first proposal had one list per account, with per-character lists planned for v0.2. Consumables
+depend on spec more than on character: a Fury warrior and a Protection warrior want different flasks and
+potions. WoW Forever has dual spec (from level 40) through the game's talent groups. Its talents are
+trees, as in Classic, so there is no retail `specID`.
+
+Changing the shape of the saved data after release means a migration for every installed user, so the
+shape is decided before v0.1.
+
+## Decision
+
+1. **A spec is the primary talent tree**: the tree with the most points. Below level 10, or when two
+   trees tie, the active list is the class's "General" list. A talent group (dual-spec slot 1 or 2) is not
+   a spec, because a respec inside the same group would keep the old list.
+2. **Lists are account-wide and keyed `CLASS:Tree`** (for example `WARRIOR:Fury`). All characters of a
+   class share the list for a tree. Future presets (v0.4) use the same keys.
+3. **A per-character override only chooses the active list** (`overrides["Name-Realm"] = "WARRIOR:Prot"`),
+   set with `/cc spec <tree>` and cleared with `/cc spec auto`. Per-character list contents wait until
+   they're needed.
+
+## Consequences
+
+- The addon switches lists on a dual-spec swap and on a respec, with no setup.
+- Spec detection depends on Forever's talent API. Milestone 2 (an in-game probe) confirms which
+  functions and events exist before `Spec.lua` is written.
+- An alt that wants a shorter list has to share the class list or use an override until per-character
+  contents exist.
