@@ -1,4 +1,4 @@
-<img src="media/logo-400.png" alt="Consumables Check logo: a checklist scroll with three potions" width="128" align="right">
+<img src="media/logo-400.png" alt="Consumables Check logo: a pixel-art red potion with a green tick" width="128" align="right">
 
 # Consumables Check
 
