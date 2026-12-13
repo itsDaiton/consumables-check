@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.5](https://github.com/itsDaiton/consumables-check/compare/v0.1.4...v0.1.5) (2026-12-13)
+
+
+### Bug Fixes
+
+* CC-8 add inventory and spec logic ([#17](https://github.com/itsDaiton/consumables-check/issues/17)) ([f939582](https://github.com/itsDaiton/consumables-check/commit/f939582410922afda6738593435492b5e7b7d609))
+
 ## [0.1.4](https://github.com/itsDaiton/consumables-check/compare/v0.1.3...v0.1.4) (2026-12-13)
 
 
