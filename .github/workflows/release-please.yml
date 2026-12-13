@@ -1,8 +1,8 @@
 name: Release
 
 # release-please keeps a release PR open on main. The developer merges it by hand after the in-game
-# checklist (docs/adr/0003-release-flow.md); never enable auto-merge here. When that merge creates a
-# release, the packager in the same job builds the zip and uploads it to CurseForge and the GitHub release.
+# checklist (docs/adr/0003-release-flow.md); never enable auto-merge here. Merging it creates the
+# vX.Y.Z tag, and that tag push starts the Package workflow.
 
 on:
   push:
@@ -19,22 +19,10 @@ jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      # A PAT lets CI run on the release PR; the default token can't trigger other workflows.
+      # The PAT matters twice: CI runs on the release PR, and the tag it pushes starts Package.
+      # Anything done with the default GITHUB_TOKEN starts no other workflow.
       - uses: googleapis/release-please-action@668c1de704f17c706ec89857d41bc761a4835d9a # v5.0.2
-        id: release
         with:
-          token: ${{ secrets.RELEASE_PLEASE_PAT || secrets.GITHUB_TOKEN }}
+          token: ${{ secrets.RELEASE_PLEASE_PAT }}
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
-
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: ${{ steps.release.outputs.release_created }}
-        with:
-          fetch-depth: 0
-
-      # Reads ## Interface: 16001 and uploads for WoW Forever. Without CF_API_KEY, it skips CurseForge.
-      - uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2.7.0
-        if: ${{ steps.release.outputs.release_created }}
-        env:
-          CF_API_KEY: ${{ secrets.CF_API_KEY }}
-          GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
