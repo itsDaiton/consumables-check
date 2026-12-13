@@ -22,6 +22,8 @@ v2.6.0, and uploads to CurseForge, Wago, WoWInterface and GitHub releases.
   triggered by a tag. It reads `## Interface: 16001`, tags the file for WoW Forever, uploads to
   CurseForge with `CF_API_KEY`, and attaches the zip to the existing GitHub release.
 - **Tags are plain semver** (`v0.1.0`, `v0.4.7`), so every release is a full release on CurseForge.
+- **The first release is `0.1.0`**, set by `initial-version` in `release-please-config.json`. Without it,
+  release-please ignores the manifest's `0.0.0` (no `v0.0.0` tag exists) and proposes `1.0.0`.
 - **`RELEASE_PLEASE_PAT`** is used for release-please when set, because PRs opened with the default
   `GITHUB_TOKEN` don't trigger CI, and protected `main` requires CI on the release PR.
 
