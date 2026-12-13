@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.2](https://github.com/itsDaiton/consumables-check/compare/v0.1.1...v0.1.2) (2026-12-13)
+
+
+### Bug Fixes
+
+* package releases from a tag-triggered workflow ([#10](https://github.com/itsDaiton/consumables-check/issues/10)) ([4315193](https://github.com/itsDaiton/consumables-check/commit/431519368fba321e98bb3e1a774f041a79381a5c))
+
 ## [0.1.1](https://github.com/itsDaiton/consumables-check/compare/v0.1.0...v0.1.1) (2026-12-13)
 
 
