@@ -17,6 +17,7 @@ ignore:
   - README.md
   - consumables-check-dev-1.rockspec
   - docs
+  - media
   - release-please-config.json
   - scripts
   - skills-lock.json

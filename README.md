@@ -1,10 +1,14 @@
+<img src="media/logo-400.png" alt="Consumables Check logo: a pixel-art red potion with a green tick" width="128" align="right">
+
 # Consumables Check
 
 A WoW Forever addon. Open the character sheet and a checklist next to it shows the consumables you want
 for your current talent spec, how many you carry, and what's missing. Switch spec and the list switches
 with you.
 
-Status: in development, nothing released yet. See [docs/proposal.md](./docs/proposal.md) for the plan.
+Status: early development. Releases so far only set the addon up; the checklist comes next. Get it from
+[GitHub releases](https://github.com/itsDaiton/consumables-check/releases) or CurseForge. See
+[docs/proposal.md](./docs/proposal.md) for the plan.
 
 ## Usage (planned for v0.1)
 
