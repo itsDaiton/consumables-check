@@ -18,17 +18,26 @@ v2.6.0, and uploads to CurseForge, Wago, WoWInterface and GitHub releases.
   release.
 - **The release PR is merged by hand**, after the [in-game checklist](../in-game-checklist.md). It is never
   auto-merged: every merge of it publishes to players.
-- **The packager runs in the same workflow**, gated on `release_created`, so no second workflow has to be
-  triggered by a tag. It reads `## Interface: 16001`, tags the file for WoW Forever, uploads to
-  CurseForge with `CF_API_KEY`, and attaches the zip to the existing GitHub release.
+- **The packager runs in its own workflow, `Package`, on the `v*` tag push.** It reads
+  `## Interface: 16001`, tags the file for WoW Forever, uploads to CurseForge with `CF_API_KEY`, and
+  attaches the zip to the GitHub release release-please made. `Package` can also be run by hand for an
+  existing tag.
+  - *Changed 2026-12-13:* the packager first ran inside the Release workflow, gated on
+    `release_created`. On a branch push whose commit is already tagged, the packager stops with
+    "Found future tag … not packaging", because it expects a tag-triggered run to follow. `v0.1.0` was
+    released with no zip that way.
 - **Tags are plain semver** (`v0.1.0`, `v0.4.7`), so every release is a full release on CurseForge.
 - **The first release is `0.1.0`**, set by `initial-version` in `release-please-config.json`. Without it,
   release-please ignores the manifest's `0.0.0` (no `v0.0.0` tag exists) and proposes `1.0.0`.
-- **`RELEASE_PLEASE_PAT`** is used for release-please when set, because PRs opened with the default
-  `GITHUB_TOKEN` don't trigger CI, and protected `main` requires CI on the release PR.
+- **release-please runs with `RELEASE_PLEASE_PAT`**, a fine-grained token on this repository (Contents,
+  Pull requests and Issues: read and write). Anything done with the default `GITHUB_TOKEN` starts no
+  other workflow: the release PR would get no CI, which protected `main` requires, and the tag push
+  would not start `Package`.
 
 ## Consequences
 
 - A release needs two actions from the developer: merge the release PR, and before the first release,
   create the CurseForge project and the secrets.
 - Only `feat` and `fix` commits produce a release; any other type merges and never ships.
+- When `RELEASE_PLEASE_PAT` expires, releases stop: renew it before its expiry date.
+- A failed upload is retried with Actions → Package → Run workflow, giving the tag.
