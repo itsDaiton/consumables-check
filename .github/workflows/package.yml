@@ -27,8 +27,8 @@ jobs:
           ref: ${{ inputs.tag || github.ref }}
           fetch-depth: 0
 
-      # Reads ## Interface: 16001 and uploads for WoW Forever. Without CF_API_KEY, it skips CurseForge.
+      # Reads ## Interface: 16001 and uploads for WoW Forever. It uploads to CurseForge only when the TOC has ## X-Curse-Project-ID and CF_API_TOKEN is set.
       - uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2.7.0
         env:
-          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+          CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
           GITHUB_OAUTH: ${{ secrets.GITHUB_TOKEN }}
