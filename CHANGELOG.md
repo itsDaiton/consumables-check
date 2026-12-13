@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.6](https://github.com/itsDaiton/consumables-check/compare/v0.1.5...v0.1.6) (2026-12-13)
+
+
+### Bug Fixes
+
+* rework the README with a centred header and install steps ([#19](https://github.com/itsDaiton/consumables-check/issues/19)) ([be82d88](https://github.com/itsDaiton/consumables-check/commit/be82d886736330b14a2ac55feb2558d2bbbbafe3))
+* use feat for new features, even before they are player-visible ([#21](https://github.com/itsDaiton/consumables-check/issues/21)) ([fd5d31e](https://github.com/itsDaiton/consumables-check/commit/fd5d31eceeb4b97ed8c8e773baa35c5bb83d820b))
+
 ## [0.1.5](https://github.com/itsDaiton/consumables-check/compare/v0.1.4...v0.1.5) (2026-12-13)
 
 
