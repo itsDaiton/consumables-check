@@ -9,4 +9,5 @@
 
 Locale.lua
 Inventory.lua
+Spec.lua
 Core.lua
