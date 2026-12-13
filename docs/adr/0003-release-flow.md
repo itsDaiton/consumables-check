@@ -1,0 +1,32 @@
+# ADR-0003: release-please with the BigWigs packager, merged by hand
+
+- **Status:** Accepted
+- **Date:** 2026-12-13
+- **Deciders:** @itsDaiton
+
+## Context
+
+The addon is published on GitHub releases and CurseForge, where guild members install and update it
+through the CurseForge app. nebula-chat uses release-please (Conventional Commits, `feat` and `fix` only)
+and auto-merges its release PR. The BigWigs packager builds WoW addon zips, supports WoW Forever since
+v2.6.0, and uploads to CurseForge, Wago, WoWInterface and GitHub releases.
+
+## Decision
+
+- **release-please** (`release-type: simple`) reads the squash commits on `main`, keeps a release PR
+  open with the next version and `CHANGELOG.md`, and on merge creates the `vX.Y.Z` tag and GitHub
+  release.
+- **The release PR is merged by hand**, after the [in-game checklist](../in-game-checklist.md). It is never
+  auto-merged: every merge of it publishes to players.
+- **The packager runs in the same workflow**, gated on `release_created`, so no second workflow has to be
+  triggered by a tag. It reads `## Interface: 16001`, tags the file for WoW Forever, uploads to
+  CurseForge with `CF_API_KEY`, and attaches the zip to the existing GitHub release.
+- **Tags are plain semver** (`v0.1.0`, `v0.4.7`), so every release is a full release on CurseForge.
+- **`RELEASE_PLEASE_PAT`** is used for release-please when set, because PRs opened with the default
+  `GITHUB_TOKEN` don't trigger CI, and protected `main` requires CI on the release PR.
+
+## Consequences
+
+- A release needs two actions from the developer: merge the release PR, and before the first release,
+  create the CurseForge project and the secrets.
+- Only `feat` and `fix` commits produce a release; any other type merges and never ships.

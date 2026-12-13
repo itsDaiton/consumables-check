@@ -1,0 +1,38 @@
+name: PR Title
+
+# The PR title becomes the squash-merge commit release-please parses (AGENTS.md → Git): it must be
+# `feat: CC-<n> summary` or `fix: CC-<n> summary` (no ID for ad-hoc work), and a `<` or `>` in it makes
+# release-please skip every release after the first.
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions: {}
+
+jobs:
+  validate:
+    name: validate
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        with:
+          script: |
+            const title = process.env.PR_TITLE || '';
+            const pr = context.payload.pull_request;
+            const problems = [];
+
+            if (/[<>]/.test(title)) {
+              problems.push('Title contains `<` or `>`, which makes release-please skip the releases after the first.');
+            }
+
+            // release-please and Dependabot write their own titles.
+            const generated = pr.user.login === 'dependabot[bot]' || pr.head.ref.startsWith('release-please--');
+            const FORMAT = /^(feat|fix)(\([a-z0-9-]+\))?!?: (CC-\d+ \S|(?!CC-)\S)/;
+            if (!generated && !FORMAT.test(title)) {
+              problems.push('Title must be `feat: CC-<n> summary` or `fix: CC-<n> summary`. Ad-hoc work has no ID: `fix: handle an empty bag`.');
+            }
+
+            if (problems.length) core.setFailed(problems.join('\n'));

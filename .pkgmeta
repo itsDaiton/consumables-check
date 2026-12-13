@@ -1,0 +1,25 @@
+# BigWigs packager: https://github.com/BigWigsMods/packager
+package-as: ConsumablesCheck
+
+# The game loads ConsumablesCheck/, so its contents become the root of the zip.
+move-folders:
+  ConsumablesCheck/ConsumablesCheck: ConsumablesCheck
+
+# release-please writes CHANGELOG.md; the packager uses it instead of generating its own.
+manual-changelog:
+  filename: CHANGELOG.md
+  markup-type: markdown
+
+ignore:
+  - AGENTS.md
+  - CLAUDE.md
+  - Containerfile
+  - README.md
+  - consumables-check-dev-1.rockspec
+  - docs
+  - release-please-config.json
+  - scripts
+  - skills-lock.json
+  - spec
+  - stylua.toml
+  - version.txt
