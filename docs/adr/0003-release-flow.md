@@ -19,13 +19,17 @@ v2.6.0, and uploads to CurseForge, Wago, WoWInterface and GitHub releases.
 - **The release PR is merged by hand**, after the [in-game checklist](../in-game-checklist.md). It is never
   auto-merged: every merge of it publishes to players.
 - **The packager runs in its own workflow, `Package`, on the `v*` tag push.** It reads
-  `## Interface: 16001`, tags the file for WoW Forever, uploads to CurseForge with `CF_API_KEY`, and
+  `## Interface: 16001`, tags the file for WoW Forever, uploads to CurseForge with `CF_API_TOKEN`, and
   attaches the zip to the GitHub release release-please made. `Package` can also be run by hand for an
   existing tag.
   - *Changed 2026-12-13:* the packager first ran inside the Release workflow, gated on
     `release_created`. On a branch push whose commit is already tagged, the packager stops with
     "Found future tag … not packaging", because it expects a tag-triggered run to follow. `v0.1.0` was
     released with no zip that way.
+- **CurseForge project 1873261**, named in the TOC as `## X-Curse-Project-ID`. The packager uploads
+  only when that line and the `CF_API_TOKEN` secret both exist, so the secret is the switch: without
+  it, releases go to GitHub only. (`CF_API_TOKEN` is the packager's current name; `CF_API_KEY` is
+  deprecated.)
 - **Tags are plain semver** (`v0.1.0`, `v0.4.7`), so every release is a full release on CurseForge.
 - **The first release is `0.1.0`**, set by `initial-version` in `release-please-config.json`. Without it,
   release-please ignores the manifest's `0.0.0` (no `v0.0.0` tag exists) and proposes `1.0.0`.
