@@ -38,6 +38,18 @@ update them; bump them by hand.
 
 ## Code layout
 
+| File | Responsibility |
+| --- | --- |
+| `Locale.lua` | The `L` table with every player-visible string |
+| `Core.lua` | Events, initialization, saved variables; the only file that calls the WoW API |
+| `Inventory.lua` | Item counts and checklist state; pure Lua |
+| `Spec.lua` | Resolves the active list key from talent points and the manual override; pure Lua |
+| `UI.lua` | Panel and rows |
+| `Commands.lua` | Slash command parsing |
+
+Files that don't exist yet arrive with their milestone. The saved table's shape is in
+[ADR-0002](./docs/adr/0002-lists-keyed-by-class-and-talent-tree.md).
+
 - Every file in `ConsumablesCheck/` starts with `local addonName, ns = ...` and shares state through
   `ns`. Globals are only the ones the game requires: `ConsumablesCheckDB` and the `SLASH_` names.
 - **All WoW API calls live in `Core.lua`.** Logic files (`Inventory.lua`, `Spec.lua`) are pure Lua and

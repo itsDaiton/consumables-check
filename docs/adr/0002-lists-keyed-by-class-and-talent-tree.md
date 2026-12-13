@@ -25,6 +25,19 @@ shape is decided before v0.1.
    set with `/cc spec <tree>` and cleared with `/cc spec auto`. Per-character list contents wait until
    they're needed.
 
+The saved table:
+
+```lua
+ConsumablesCheckDB = {
+  version = 1,                                     -- for future migrations
+  enabled = true,
+  lists = {
+    ["WARRIOR:Fury"] = { [13446] = 10 },           -- itemID -> wanted count
+  },
+  overrides = { ["Name-Realm"] = "WARRIOR:Prot" }, -- manual spec choice
+}
+```
+
 ## Consequences
 
 - The addon switches lists on a dual-spec swap and on a respec, with no setup.
