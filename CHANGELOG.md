@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.4](https://github.com/itsDaiton/consumables-check/compare/v0.1.3...v0.1.4) (2026-12-13)
+
+
+### Bug Fixes
+
+* add the pixel-art logo ([4aba928](https://github.com/itsDaiton/consumables-check/commit/4aba9281ba34ffc95e107a2e74852560571faa45))
+* drop the -forever suffix from release file names ([#16](https://github.com/itsDaiton/consumables-check/issues/16)) ([bc3beea](https://github.com/itsDaiton/consumables-check/commit/bc3beea9b014fc5aa32175ccb598ca076be13380))
+
 ## [0.1.3](https://github.com/itsDaiton/consumables-check/compare/v0.1.2...v0.1.3) (2026-12-13)
 
 
