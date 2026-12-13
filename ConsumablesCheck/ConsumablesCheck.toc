@@ -8,4 +8,6 @@
 ## X-Curse-Project-ID: 1873261
 
 Locale.lua
+Inventory.lua
+Spec.lua
 Core.lua
