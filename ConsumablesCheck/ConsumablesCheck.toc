@@ -10,4 +10,5 @@
 Locale.lua
 Inventory.lua
 Spec.lua
+Commands.lua
 Core.lua
