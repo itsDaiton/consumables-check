@@ -16,7 +16,11 @@ which are missing. Switch from Fury to Protection and the list switches with you
 Other consumables addons exist for Forever. This one stays small, and its list follows your spec
 without any setup.
 
-## First version (v0.1)
+## First playable version
+
+Tracked in [Epic: first playable version](https://github.com/itsDaiton/consumables-check/issues/22).
+The 0.1.x releases set up the project and contain no checklist yet.
+
 
 - A checklist next to the character sheet: each item shows how many you have and how many you want,
   in green or red
@@ -25,6 +29,12 @@ without any setup.
 - Your lists are remembered between sessions
 
 ## Later
+
+Each group is an epic on GitHub: [list overview](https://github.com/itsDaiton/consumables-check/issues/28),
+[panel and settings](https://github.com/itsDaiton/consumables-check/issues/31),
+[presets and sharing](https://github.com/itsDaiton/consumables-check/issues/36) and
+[ideas](https://github.com/itsDaiton/consumables-check/issues/39).
+
 
 - A list of everything, and an "all stocked" signal
 - A movable panel and a settings window
@@ -38,6 +48,9 @@ without any setup.
 - Retail or Classic Era
 
 ## Milestones
+
+The same six milestones are on [GitHub](https://github.com/itsDaiton/consumables-check/milestones).
+
 
 1. Repository set up, and the empty addon loads in game
 2. Check in game which talent and spec functions Forever has
