@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.0](https://github.com/itsDaiton/consumables-check/compare/v0.1.6...v0.2.0) (2026-12-18)
+
+
+### Features
+
+* CC-24 parse the /cc command line ([#45](https://github.com/itsDaiton/consumables-check/issues/45)) ([e604d2e](https://github.com/itsDaiton/consumables-check/commit/e604d2e88b2e3159ee4753e474ce33b0ff09a0f1))
+
+
+### Bug Fixes
+
+* link the proposal to the GitHub epics and milestones ([#47](https://github.com/itsDaiton/consumables-check/issues/47)) ([899111c](https://github.com/itsDaiton/consumables-check/commit/899111c679235e344e1e6224eeb67f34d3902a37))
+
 ## [0.1.6](https://github.com/itsDaiton/consumables-check/compare/v0.1.5...v0.1.6) (2026-12-13)
 
 
