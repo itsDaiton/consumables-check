@@ -60,3 +60,78 @@ describe("Commands.parse", function()
         assert.are.same({ action = "toggle" }, Commands.parse("   "))
     end)
 end)
+
+-- Locale, Inventory and Commands share one ns, as they do in the game.
+local function loadAll()
+    local ns = {}
+    for _, file in ipairs({ "Locale.lua", "Inventory.lua", "Commands.lua" }) do
+        addon.load(file, ns)
+    end
+    return ns
+end
+
+local function newDB()
+    return { enabled = true, lists = {} }
+end
+
+describe("Commands.handle", function()
+    local Commands, L
+
+    before_each(function()
+        local ns = loadAll()
+        Commands, L = ns.Commands, ns.L
+    end)
+
+    it("hides a shown panel and says so", function()
+        local db = newDB()
+        assert.are.equal(L.PANEL_HIDDEN, Commands.handle("", db, "WARRIOR:Fury"))
+        assert.is_false(db.enabled)
+    end)
+
+    it("adds an item to the active list, starting the list if it is new", function()
+        local db = newDB()
+        assert.are.equal("item 13446: want 10.", Commands.handle("add 13446 10", db, "WARRIOR:Fury"))
+        assert.are.same({ ["WARRIOR:Fury"] = { [POTION] = 10 } }, db.lists)
+    end)
+
+    it("names the item with the lookup Core passes in", function()
+        local function linkOf(itemID)
+            return itemID == POTION and POTION_LINK or nil
+        end
+        local message = Commands.handle("add 13446 10", newDB(), "WARRIOR:Fury", linkOf)
+        assert.are.equal(POTION_LINK .. ": want 10.", message)
+    end)
+
+    it("refuses a count out of range and leaves the list alone", function()
+        local db = newDB()
+        db.lists["WARRIOR:Fury"] = { [POTION] = 10 }
+        assert.are.equal(L.BAD_COUNT, Commands.handle("add 13446 5000", db, "WARRIOR:Fury"))
+        assert.are.same({ [POTION] = 10 }, db.lists["WARRIOR:Fury"])
+    end)
+
+    it("refuses what the parser refuses", function()
+        local db = newDB()
+        assert.are.equal(L.BAD_COUNT, Commands.handle("add 13446", db, "WARRIOR:Fury"))
+        assert.are.equal(L.BAD_ITEM, Commands.handle("add potion 10", db, "WARRIOR:Fury"))
+        assert.are.same({}, db.lists)
+    end)
+
+    it("removes an item from the active list", function()
+        local db = newDB()
+        db.lists["WARRIOR:Fury"] = { [POTION] = 10 }
+        assert.are.equal("item 13446 removed.", Commands.handle("remove 13446", db, "WARRIOR:Fury"))
+        assert.are.same({}, db.lists["WARRIOR:Fury"])
+    end)
+
+    it("says so when the item is not on the active list", function()
+        local db = newDB()
+        assert.are.equal("item 13446 is not on this list.", Commands.handle("remove 13446", db, "WARRIOR:Fury"))
+        assert.are.same({}, db.lists)
+    end)
+
+    it("prints the help for anything else and changes nothing", function()
+        local db = newDB()
+        assert.are.equal(L.HELP, Commands.handle("dance", db, "WARRIOR:Fury"))
+        assert.are.same(newDB(), db)
+    end)
+end)
