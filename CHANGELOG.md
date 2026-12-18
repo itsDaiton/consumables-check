@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/itsDaiton/consumables-check/compare/v0.2.0...v0.3.0) (2026-12-18)
+
+
+### Features
+
+* CC-24 carry out /cc commands on the saved lists ([#48](https://github.com/itsDaiton/consumables-check/issues/48)) ([97fff95](https://github.com/itsDaiton/consumables-check/commit/97fff95798b1d4fda6ac1cf9191f2e7a828a1500))
+
 ## [0.2.0](https://github.com/itsDaiton/consumables-check/compare/v0.1.6...v0.2.0) (2026-12-18)
 
 
