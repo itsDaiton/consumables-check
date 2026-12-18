@@ -21,7 +21,6 @@ without any setup.
 Tracked in [Epic: first playable version](https://github.com/itsDaiton/consumables-check/issues/22).
 The 0.1.x releases set up the project and contain no checklist yet.
 
-
 - A checklist next to the character sheet: each item shows how many you have and how many you want,
   in green or red
 - One list per class and spec, picked automatically from your talents, and you can pick a different one
@@ -34,7 +33,6 @@ Each group is an epic on GitHub: [list overview](https://github.com/itsDaiton/co
 [panel and settings](https://github.com/itsDaiton/consumables-check/issues/31),
 [presets and sharing](https://github.com/itsDaiton/consumables-check/issues/36) and
 [ideas](https://github.com/itsDaiton/consumables-check/issues/39).
-
 
 - A list of everything, and an "all stocked" signal
 - A movable panel and a settings window
@@ -50,7 +48,6 @@ Each group is an epic on GitHub: [list overview](https://github.com/itsDaiton/co
 ## Milestones
 
 The same six milestones are on [GitHub](https://github.com/itsDaiton/consumables-check/milestones).
-
 
 1. Repository set up, and the empty addon loads in game
 2. Check in game which talent and spec functions Forever has
