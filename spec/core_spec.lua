@@ -187,6 +187,31 @@ describe("Core", function()
             end)
         end)
 
+        it("tells the panel the sheet opened before drawing, so a panel closed with the X comes back", function()
+            withFakeGame(function(frame, _, game)
+                local ns, drawn = logIn(frame, { version = 1 })
+                ns.UI.sheetOpened = function()
+                    drawn[#drawn + 1] = "sheet opened"
+                end
+                game.OnShow()
+                assert.are.equal("sheet opened", drawn[1])
+                assert.are.equal("General · no main tree yet", drawn[2].subtitle)
+            end)
+        end)
+
+        it("doesn't tell the panel the sheet opened when only the bags change", function()
+            withFakeGame(function(frame, _, game)
+                local ns, drawn = logIn(frame, { version = 1 })
+                ns.UI.sheetOpened = function()
+                    drawn[#drawn + 1] = "sheet opened"
+                end
+                game.sheetShown = true
+                frame:onEvent("BAG_UPDATE_DELAYED")
+                assert.are.equal(1, #drawn)
+                assert.are.equal("General · no main tree yet", drawn[1].subtitle)
+            end)
+        end)
+
         it("stays hidden while the addon is turned off", function()
             withFakeGame(function(frame, _, game)
                 local _, drawn = logIn(frame, { version = 1, enabled = false })

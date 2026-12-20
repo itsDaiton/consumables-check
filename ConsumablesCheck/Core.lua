@@ -106,7 +106,10 @@ end
 local function onLoaded()
     ConsumablesCheckDB = ns.InitDB(ConsumablesCheckDB)
     ns.db = ConsumablesCheckDB
-    CharacterFrame:HookScript("OnShow", ns.Refresh)
+    CharacterFrame:HookScript("OnShow", function()
+        ns.UI.sheetOpened()
+        ns.Refresh()
+    end)
     print(L.LOADED:format(L.ADDON_TITLE .. " " .. getVersion()))
 end
 

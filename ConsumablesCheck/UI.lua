@@ -64,6 +64,24 @@ local GREY = { 0.62, 0.62, 0.62 }
 
 local panel
 local rowFrames = {}
+-- Set by the X; the panel then stays hidden until the character sheet opens again (UI.sheetOpened).
+local dismissed = false
+
+local function dismiss()
+    dismissed = true
+    panel:Hide()
+end
+
+-- The game's standard X. UIPanelCloseButton isn't verified on Forever, and CreateFrame throws for a
+-- template the game doesn't have, so the panel goes without an X rather than breaking.
+local function addCloseButton(frame)
+    local ok, button = pcall(CreateFrame, "Button", nil, frame, "UIPanelCloseButton")
+    if not ok then
+        return
+    end
+    button:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, 0)
+    button:SetScript("OnClick", dismiss)
+end
 
 local function createPanel(parent)
     -- BackdropTemplate isn't verified on Forever: use it only if the game has it, else a plain dark box.
@@ -92,6 +110,8 @@ local function createPanel(parent)
     frame.empty:SetPoint("TOPLEFT", PADDING, -(PADDING + HEADER_HEIGHT))
     frame.empty:SetWidth(PANEL_WIDTH - 2 * PADDING)
     frame.empty:SetJustifyH("LEFT")
+
+    addCloseButton(frame)
     return frame
 end
 
@@ -123,7 +143,8 @@ local function getRow(index)
     return row
 end
 
--- Shows a model from UI.model next to parent (the character sheet).
+-- Shows a model from UI.model next to parent (the character sheet). A panel closed with the X stays hidden,
+-- but its contents are still kept up to date.
 function UI.render(model, parent)
     panel = panel or createPanel(parent)
     panel.title:SetText(model.title)
@@ -151,10 +172,19 @@ function UI.render(model, parent)
         panel.empty:Hide()
     end
     panel:SetHeight(2 * PADDING + HEADER_HEIGHT + bodyHeight)
-    panel:Show()
+    if not dismissed then
+        panel:Show()
+    end
 end
 
+-- The character sheet opened: a panel closed with the X comes back.
+function UI.sheetOpened()
+    dismissed = false
+end
+
+-- The panel is turned off (/ccheck). That ends a dismissal by the X, so turning it on shows it again.
 function UI.hide()
+    dismissed = false
     if panel then
         panel:Hide()
     end
