@@ -106,8 +106,13 @@ wait.
 - `Minimap` is 198 × 198, the retail size. `GetMinimapShape` is nil (only square-minimap addons define it),
   so the minimap is round.
 - `AddonCompartmentFrame` exists: the retail addon compartment, which the TOC's `AddonCompartmentFunc`
-  and `IconTexture` fill. Not tried yet: the addon's own entry.
+  and `IconTexture` fill. The addon's entry shows with its icon, and clicks reach
+  `AddonCompartmentFunc` with the mouse button.
 - `Minimap:GetParent()` has no name.
+- The minimap button works (0.6.0): `ToggleCharacter("PaperDollFrame")`, `GameTooltip`,
+  `GetCursorPosition` with `Minimap:GetCenter()` and `GetEffectiveScale()` for dragging, and the textures
+  `Interface\Minimap\MiniMap-TrackingBorder`, `UI-Minimap-Background`, `UI-Minimap-ZoomButton-Highlight`
+  and `Interface\Icons\INV_Potion_51`.
 
 ## Checked through the addon
 
