@@ -30,11 +30,14 @@ local function status(rows)
 end
 
 -- view: { listName, how ("auto", "manual" or "fallback"), rows (from Inventory.check), item(itemID) -> name, icon }
+-- A row's buff field, if Core.lua set it: false when the item's buff isn't on you (the line gets noBuff and
+-- counts in missingBuffs), true when it is, nil when it isn't tracked.
 function UI.model(view)
     local model = {
         title = L.ADDON_TITLE,
         subtitle = L.SUBTITLE:format(view.listName, HOW_TEXT[view.how]),
         status = status(view.rows),
+        missingBuffs = 0,
         lines = {},
     }
     if #view.rows == 0 then
@@ -48,7 +51,11 @@ function UI.model(view)
             loaded = name ~= nil,
             count = row.have .. "/" .. row.want,
             stocked = row.stocked,
+            noBuff = row.buff == false,
         }
+        if row.buff == false then
+            model.missingBuffs = model.missingBuffs + 1
+        end
     end
     return model
 end
@@ -203,9 +210,14 @@ local function getRow(index)
     row.count:SetWidth(COUNT_WIDTH)
     row.count:SetJustifyH("RIGHT")
 
+    -- Empty unless the item's buff isn't on you; empty text has no width, so the name then reaches the count.
+    row.buffTag = row:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    row.buffTag:SetPoint("RIGHT", row.count, "LEFT", -4, 0)
+    row.buffTag:SetTextColor(unpack(RED))
+
     row.name = row:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
     row.name:SetPoint("LEFT", row.icon, "RIGHT", 6, 0)
-    row.name:SetPoint("RIGHT", row.count, "LEFT", -4, 0)
+    row.name:SetPoint("RIGHT", row.buffTag, "LEFT", -4, 0)
     row.name:SetJustifyH("LEFT")
     row.name:SetWordWrap(false)
 
@@ -239,6 +251,7 @@ function UI.render(model, parent, layout)
         row.name:SetTextColor(unpack(line.loaded and WHITE or GREY))
         row.count:SetText(line.count)
         row.count:SetTextColor(unpack(line.stocked and GREEN or RED))
+        row.buffTag:SetText(line.noBuff and L.NO_BUFF or "")
         row:Show()
     end
     for index = #model.lines + 1, #rowFrames do

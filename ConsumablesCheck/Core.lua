@@ -110,9 +110,49 @@ local function listName(key)
 end
 
 -- What the panel shows for the active list: its subtitle, status and rows (UI.model).
+-- Your buffs as last read (Buffs.collect), or nil before the first reading. Read only out of combat, where
+-- the game allows it; in combat the last reading stands until PLAYER_REGEN_ENABLED.
+local auras
+
+local function readAuras()
+    if (InCombatLockdown and InCombatLockdown()) or not (C_UnitAuras and C_UnitAuras.GetBuffDataByIndex) then
+        return
+    end
+    local buffs = {}
+    for index = 1, 40 do
+        local aura = C_UnitAuras.GetBuffDataByIndex("player", index)
+        if not aura then
+            break
+        end
+        buffs[#buffs + 1] = { name = aura.name, spellID = aura.spellId }
+    end
+    auras = ns.Buffs.collect(buffs)
+end
+
+-- Whether an item's buff is on you: true, false, or nil (not tracked, buffs not read yet, or the item's use
+-- spell not loaded yet; then ask for it, and ITEM_DATA_LOAD_RESULT redraws).
+local function buffOf(itemID)
+    if not auras then
+        return nil
+    end
+    local _, _, _, _, _, classID, subclassID = C_Item.GetItemInfoInstant(itemID)
+    local kind = ns.Buffs.kind(classID, subclassID)
+    local spellID
+    if kind == "spell" and C_Item.GetItemSpell then
+        spellID = select(2, C_Item.GetItemSpell(itemID))
+        if not spellID then
+            C_Item.RequestLoadItemDataByID(itemID)
+        end
+    end
+    return ns.Buffs.active(kind, spellID, auras)
+end
+
 local function activeModel()
     local key, how = activeList(readSpec())
     local rows = ns.Inventory.check(ns.db.lists[key] or {}, countItem)
+    for _, row in ipairs(rows) do
+        row.buff = buffOf(row.itemID)
+    end
     return ns.UI.model({ listName = listName(key), how = how, rows = rows, item = itemInfo })
 end
 
@@ -170,8 +210,10 @@ end
 local function onLoaded()
     ConsumablesCheckDB = ns.InitDB(ConsumablesCheckDB)
     ns.db = ConsumablesCheckDB
+    readAuras()
     CharacterFrame:HookScript("OnShow", function()
         ns.UI.sheetOpened()
+        readAuras()
         ns.Refresh()
     end)
     if Minimap then
@@ -180,6 +222,9 @@ local function onLoaded()
             subtitle = subtitle,
             status = function()
                 return activeModel().status
+            end,
+            missingBuffs = function()
+                return activeModel().missingBuffs
             end,
             cursor = GetCursorPosition,
         })
@@ -199,7 +244,18 @@ end
 -- false for an item that doesn't exist: no redraw, so a bad item ID can't loop). The panel only shows
 -- with the sheet, so a closed sheet needs nothing.
 local function onGameChange(event, ...)
-    if not ns.db or not CharacterFrame:IsShown() then
+    if not ns.db then
+        return
+    end
+    -- Your buffs changed, or combat ended (buffs that changed in combat weren't read). Other units' buff
+    -- changes fire UNIT_AURA too: skip them.
+    if event == "UNIT_AURA" or event == "PLAYER_REGEN_ENABLED" then
+        if event == "UNIT_AURA" and ... ~= "player" then
+            return
+        end
+        readAuras()
+    end
+    if not CharacterFrame:IsShown() then
         return
     end
     if event == "ITEM_DATA_LOAD_RESULT" then
@@ -231,6 +287,8 @@ eventFrame:RegisterEvent("ITEM_DATA_LOAD_RESULT")
 eventFrame:RegisterEvent("ACTIVE_TALENT_GROUP_CHANGED")
 eventFrame:RegisterEvent("PLAYER_TALENT_UPDATE")
 eventFrame:RegisterEvent("TRAIT_CONFIG_UPDATED")
+eventFrame:RegisterEvent("UNIT_AURA")
+eventFrame:RegisterEvent("PLAYER_REGEN_ENABLED")
 eventFrame:SetScript("OnEvent", function(self, event, ...)
     if event == "ADDON_LOADED" then
         if ... == addonName then

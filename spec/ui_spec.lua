@@ -59,8 +59,22 @@ describe("UI.model", function()
         local model = UI.model({ listName = "General", how = "fallback", rows = rows, item = item })
         assert.is_nil(model.empty)
         assert.are.same({
-            { icon = 134834, name = "Major Healing Potion", loaded = true, count = "3/10", stocked = false },
-            { icon = 134812, name = "Elixir of the Mongoose", loaded = true, count = "6/5", stocked = true },
+            {
+                icon = 134834,
+                name = "Major Healing Potion",
+                loaded = true,
+                count = "3/10",
+                stocked = false,
+                noBuff = false,
+            },
+            {
+                icon = 134812,
+                name = "Elixir of the Mongoose",
+                loaded = true,
+                count = "6/5",
+                stocked = true,
+                noBuff = false,
+            },
         }, model.lines)
     end)
 
@@ -80,6 +94,21 @@ describe("UI.model", function()
         assert.are.same({ text = "2 missing", stocked = false }, status(mixed))
         assert.are.same({ text = "All stocked", stocked = true }, status(full))
         assert.is_nil(status({}))
+    end)
+
+    it("marks lines whose buff isn't on you and counts them, leaving untracked items alone", function()
+        local rows = {
+            { itemID = POTION, want = 10, have = 3, stocked = false },
+            { itemID = MONGOOSE, want = 5, have = 6, stocked = true, buff = false },
+            { itemID = 13510, want = 1, have = 1, stocked = true, buff = true },
+            { itemID = 8952, want = 20, have = 20, stocked = true, buff = false },
+        }
+        local model = UI.model({ listName = "Fury", how = "auto", rows = rows, item = itemsKnown({}) })
+        assert.is_false(model.lines[1].noBuff)
+        assert.is_true(model.lines[2].noBuff)
+        assert.is_false(model.lines[3].noBuff)
+        assert.are.equal(2, model.missingBuffs)
+        assert.are.same({ text = "1 missing", stocked = false }, model.status) -- buffs don't count as missing
     end)
 
     it("shows the item ID until the game has loaded the item's name", function()
@@ -204,6 +233,19 @@ describe("UI.render", function()
         assert.are.equal("C", firstRow.name.text)
         assert.is_false(secondRow.shown)
         assert.are.equal(80, panel().height)
+    end)
+
+    it("tags a row whose buff isn't on you with a red no buff, and clears it once the buff is on", function()
+        local noBuff = line("Elixir of the Mongoose", "6/5", true)
+        noBuff.noBuff = true
+        UI.render({ title = "T", subtitle = "S", lines = { noBuff } }, {})
+        local row = rows()[1]
+        assert.are.equal("no buff", row.buffTag.text)
+        assert.are.same({ 1, 0.13, 0.13 }, row.buffTag.color)
+
+        noBuff.noBuff = false
+        UI.render({ title = "T", subtitle = "S", lines = { noBuff } }, {})
+        assert.are.equal("", row.buffTag.text)
     end)
 
     it("shows the empty-list hint instead of rows", function()

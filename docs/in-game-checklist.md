@@ -69,3 +69,8 @@ list checks what they can't.
     X, and the minimap tooltip shows the same under the list name. Buy or loot until everything is stocked:
     the open panel turns to a green "All stocked" without reopening, and `/ccheck list` starts with "all
     stocked". On a tree with an empty list there's no status.
+26. Buffs: put a flask or elixir, a food and a potion on the list. Without their buffs, the flask (or
+    elixir) and the food rows show a red "no buff", the potion row doesn't, and the minimap tooltip says
+    "Missing buffs: 2". Drink the flask with the sheet open: its tag goes away. Eat until Well Fed: the food
+    tag goes away. Enter combat and let a buff run out (or cancel it): the tag stays until combat ends, then
+    comes back.

@@ -101,6 +101,21 @@ wait.
 - `UnitClass("player")` and `UnitClassBase("player")` return the class token, such as "WARRIOR".
 - `GetNormalizedRealmName()` returns the realm name without spaces, so `Name-Realm` works as a key.
 
+## Buffs and item types
+
+Checked in game with one-line probes for #42:
+
+- `C_UnitAuras` exists, with `GetPlayerAuraBySpellID` and `GetBuffDataByIndex("player", i)`; the latter
+  returns a table with `name` and `spellId`.
+- `C_Item.GetItemSpell(itemID)` returns the use spell's name and ID, and nothing until the item's data
+  has loaded (like `GetItemNameByID`). Flask of the Titans (13510): "Flask of the Titans", 17626. Food
+  (8952): "Food", 1131, the eating spell, not the buff.
+- `C_Item.GetItemInfoInstant` gives class 0, subclass 3 for a flask: the retail numbering (2 elixir,
+  3 flask, 5 food and drink). Elixir and food subclasses are assumed from it, not seen yet.
+- An elixir's buff has the elixir's use spell ID (Elixir of the Mongoose 17538, Greater Strength 11405
+  from Elixir of Giants), as in the game data; the item side of that match is from the data, not called.
+- Well Fed has a Forever-only spell ID (1248422), so food is matched by the buff's name.
+
 ## Minimap
 
 - `Minimap` is 198 × 198, the retail size. `GetMinimapShape` is nil (only square-minimap addons define it),

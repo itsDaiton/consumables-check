@@ -64,6 +64,15 @@ describe("MinimapButton.tooltip", function()
         assert.are.equal("Left-click: open the character sheet", missing[4])
     end)
 
+    it("says how many buffs are missing, in red, and nothing when none are", function()
+        local MinimapButton = loadButton()
+        local status = { text = "All stocked", stocked = true }
+        local lines = MinimapButton.tooltip("Fury · from your talents", status, 2)
+        assert.are.equal("|cffff2121Missing buffs: 2|r", lines[4])
+        assert.are.equal("Left-click: open the character sheet", lines[5])
+        assert.are.equal("Left-click: open the character sheet", MinimapButton.tooltip("Fury", status, 0)[4])
+    end)
+
     it("names the addon and the active list, then what each mouse action does", function()
         local lines = loadButton().tooltip("Fury · from your talents")
         assert.are.same({
@@ -153,6 +162,9 @@ describe("MinimapButton.create", function()
             end,
             status = function()
                 return { text = "2 missing", stocked = false }
+            end,
+            missingBuffs = function()
+                return 0
             end,
             cursor = function()
                 return cursor[1], cursor[2]
