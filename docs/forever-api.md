@@ -1,0 +1,116 @@
+# WoW Forever API
+
+What the addon relies on in the WoW Forever client, checked in game with the development probe
+(`tools/probe/`) on build **1.60.1 (71542)**, interface 16001.
+
+"Called" means the function was called in game and its result is described below. "Exists" means only
+that the name is a function; what it returns is still unverified.
+
+## Saved data
+
+SavedVariables work. The table is written at logout and at `/reload`, and it is back before the
+addon's `ADDON_LOADED` fires, both after `/reload` and after a full restart of the client.
+
+## Talents
+
+Every class has **one** trait tree that holds all three classic talent trees. The game doesn't say
+which classic tree a talent belongs to: nodes have no subtree, and there is one "specialization" per
+class. `C_SpecializationInfo.GetSpecialization()` always returns 1.
+
+The classic trees are **columns** of the trait tree, told apart by the node's `posX`. For the warrior:
+
+| Column | Tree | `posX` values |
+| --- | --- | --- |
+| 1 (left) | Arms | 1020, 1620, 2220, 2820 |
+| 2 | Fury | 5020, 5620, 6220, 6820 |
+| 3 (right) | Protection | 9080, 9680, 10280, 10880 |
+
+Inside a column the x positions are 600 apart; between columns the gap is about 2200. How the addon
+turns this into a list key is [ADR-0004](./adr/0004-talent-trees-are-columns.md).
+
+Forever adds its own talents, so a tree's talents are not the Classic ones.
+
+Reading the points, all called:
+
+1. `C_ClassTalents.GetActiveConfigID()`: the active talent group's config. It differs per group and
+   per character, so never store it.
+2. `C_Traits.GetConfigInfo(configID).treeIDs`: one tree.
+3. `C_Traits.GetTreeNodes(treeID)`: the node IDs.
+4. `C_Traits.GetNodeInfo(configID, nodeID)`: has `posX`, `posY`, `ranksPurchased`, `maxRanks`;
+   `subTreeID` is nil.
+5. `C_Traits.GetTreeCurrencyInfo(configID, treeID, false)`: points spent and still free
+   (`spent`, `quantity`, `maxQuantity`).
+
+Talent names, if needed: `C_Traits.GetEntryInfo` → `C_Traits.GetDefinitionInfo` →
+`C_Spell.GetSpellName`, all called.
+
+Dual spec: `GetNumSpecGroups()` returns 2 and `C_SpecializationInfo.GetActiveSpecGroup()` returns 1 or 2.
+
+## Events
+
+Every event the probe tried can be registered except `LEARNED_SPELL_IN_TAB`, which throws.
+
+These fired, in this order:
+
+| When | Events (arguments) |
+| --- | --- |
+| Log in | `PLAYER_TALENT_UPDATE`, `ACTIVE_TALENT_GROUP_CHANGED` (group, 0), `PLAYER_TALENT_UPDATE`, `TRAIT_CONFIG_LIST_UPDATED`, `PLAYER_LOGIN`, `PLAYER_ENTERING_WORLD` (true, false) |
+| `/reload` | `PLAYER_TALENT_UPDATE`, `TRAIT_CONFIG_LIST_UPDATED`, `PLAYER_LOGIN`, `PLAYER_ENTERING_WORLD` (false, true) |
+| Dual-spec swap, when the cast ends | `PLAYER_TALENT_UPDATE`, `ACTIVE_TALENT_GROUP_CHANGED` (new group, old group), `PLAYER_SPECIALIZATION_CHANGED` ("player"), `ACTIVE_COMBAT_CONFIG_CHANGED` (new config ID) |
+
+- `ACTIVE_TALENT_GROUP_CHANGED` passes the new group, then the old one; at login the old one is 0. It
+  doesn't fire on `/reload`.
+- `PLAYER_ENTERING_WORLD` passes `isInitialLogin, isReloadingUi`.
+- The talent events at login fire before `PLAYER_LOGIN`, so talents should be readable from
+  `PLAYER_LOGIN` on. Not verified: the probe read them later, on command.
+- Registered but not seen yet: `TRAIT_CONFIG_UPDATED`, `TRAIT_TREE_CHANGED`, `CHARACTER_POINTS_CHANGED`,
+  `PLAYER_LEVEL_UP`. Test them in game before the addon depends on one.
+- Bags: `BAG_UPDATE` fires many times per change, `BAG_UPDATE_DELAYED` once per batch. Refresh on
+  `BAG_UPDATE_DELAYED`.
+
+## Items
+
+Called with item 159 (Refreshing Spring Water):
+
+| Function | Result |
+| --- | --- |
+| `C_Item.GetItemCount(itemID)`, `C_Item.GetItemCount(itemID, true)` | a number; only 0 has been seen |
+| `C_Item.GetItemNameByID(itemID)` | **nothing until the item's data has loaded**, the name after |
+| `C_Item.GetItemIconByID(itemID)` | the icon, at once |
+| `C_Item.GetItemInfoInstant(itemID)` | ID, type, subtype, equip slot, icon, class ID, subclass ID, at once |
+| `C_Container.GetContainerNumSlots(0)` | the backpack's slot count |
+
+Item names arrive later, from the server: call `C_Item.RequestLoadItemDataByID(itemID)` and redraw on
+`ITEM_DATA_LOAD_RESULT` or `GET_ITEM_INFO_RECEIVED`. The icon and `GetItemInfoInstant` don't need to
+wait.
+
+## Character sheet
+
+- `CharacterFrame` exists: 338 × 424 before it is first opened, 631 × 484 when open.
+- `PaperDollFrame` reports 0 × 0 until the sheet is first opened.
+- `CharacterFrame:HookScript("OnShow", fn)` works, and `fn` runs each time the sheet opens.
+
+## Client and player
+
+- `GetBuildInfo()` returns "1.60.1", "71542", the build date, 16001.
+- `WOW_PROJECT_ID` is **18**, while `WOW_PROJECT_MAINLINE` is 1. Never test for Mainline that way.
+- `UnitClass("player")` and `UnitClassBase("player")` return the class token, such as "WARRIOR".
+- `GetNormalizedRealmName()` returns the realm name without spaces, so `Name-Realm` works as a key.
+
+## Exists, not called yet
+
+`C_AddOns.GetAddOnMetadata`, `C_Container.GetContainerItemInfo`, `C_Item.RequestLoadItemDataByID`,
+`GetItemInfoFromHyperlink`, `ChatEdit_InsertLink`, `hooksecurefunc`, `GetNumSpecializations`,
+`GetPrimarySpecialization`, `C_SpecializationInfo.GetSpecIDs`, `C_ClassTalents.GetConfigIDsBySpecID`,
+`C_Traits.GetSubTreeInfo`.
+
+## Missing
+
+These are nil on Forever: `GetAddOnMetadata` (use `C_AddOns.GetAddOnMetadata`), `GetSpecialization`,
+`GetSpecializationInfo` (the globals), `GetTalentTabInfo`, `GetNumTalentTabs`, `GetActiveTalentGroup`.
+
+## Still open
+
+- Other classes: the three-column layout has been checked on the warrior only.
+- An item count above 0, and the bank count.
+- A respec inside a talent group, and which event it fires.

@@ -31,10 +31,15 @@ update them; bump them by hand.
   (`C_Container`, `C_Item`, `C_AddOns`, mixins), not Classic functions. Lua is 5.1.
 - The TOC is `ConsumablesCheck/ConsumablesCheck.toc`, with `## Interface: 16001` and
   `## AllowLoadGameType: camelot`. One TOC only; never add `_Mainline` or `_Classic` variants.
-- Talents are trees, as in Classic; there is no retail `specID`. Dual spec uses talent groups.
-- **Verified in game:** nothing yet. Milestone 2 (an in-game probe) fills this list. Until an API is
-  listed here, treat it as unverified: use it only in `Core.lua`, guard it (`C_AddOns and
-  C_AddOns.GetAddOnMetadata or GetAddOnMetadata`), and name it in the PR so the developer can check it.
+- Talents: each class has **one** trait tree, and the three classic trees are its columns, told apart
+  by the nodes' `posX` ([ADR-0004](./docs/adr/0004-talent-trees-are-columns.md)). The game never names
+  a tree. Dual spec uses talent groups 1 and 2.
+- **Verified in game** (build 71542): what [docs/forever-api.md](./docs/forever-api.md) lists as
+  *called*: SavedVariables after `/reload` and restart, the `C_Traits` talent read, the dual-spec
+  events, the item and character-sheet calls. Anything else is unverified: use it only in `Core.lua`,
+  guard it with a nil check, and name it in the PR so the developer can check it in game.
+- `WOW_PROJECT_ID` is 18, not `WOW_PROJECT_MAINLINE`. Item names arrive late: request them and redraw on
+  `ITEM_DATA_LOAD_RESULT`.
 
 ## Code layout
 
