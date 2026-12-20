@@ -75,7 +75,7 @@ end)
 
 -- A stand-in for the frame API: every widget accepts any method and remembers what it was given.
 local function fakeWidget()
-    local widget = { shown = false, children = {} }
+    local widget = { shown = false, children = {}, scripts = {} }
     return setmetatable(widget, {
         __index = function(self, method)
             return function(_, ...)
@@ -91,6 +91,9 @@ local function fakeWidget()
                     self.point = { ... }
                 elseif method == "SetBackdrop" then
                     self.backdrop = ...
+                elseif method == "SetScript" then
+                    local script, handler = ...
+                    self.scripts[script] = handler
                 elseif method == "CreateTexture" or method == "CreateFontString" then
                     return fakeWidget()
                 end
@@ -100,20 +103,49 @@ local function fakeWidget()
 end
 
 describe("UI.render", function()
-    local UI, savedCreateFrame, savedBackdrop, frames
+    local UI, savedCreateFrame, savedBackdrop, frames, missingTemplates
 
     before_each(function()
         savedCreateFrame = _G.CreateFrame
         savedBackdrop = _G.BackdropTemplateMixin
         frames = {}
-        _G.CreateFrame = function(_, _, _, template)
+        missingTemplates = {}
+        -- Like the game, CreateFrame throws for a template it doesn't have.
+        _G.CreateFrame = function(frameType, _, _, template)
+            if template and missingTemplates[template] then
+                error("Couldn't find inherited node: " .. template)
+            end
             local frame = fakeWidget()
+            frame.frameType = frameType
             frame.template = template
             frames[#frames + 1] = frame
             return frame
         end
         UI = loadUI()
     end)
+
+    -- The panel is the first frame made; rows are the plain frames after it; buttons are separate.
+    local function panel()
+        return frames[1]
+    end
+
+    local function closeButton()
+        for _, frame in ipairs(frames) do
+            if frame.frameType == "Button" then
+                return frame
+            end
+        end
+    end
+
+    local function rows()
+        local found = {}
+        for i = 2, #frames do
+            if frames[i].frameType == "Frame" then
+                found[#found + 1] = frames[i]
+            end
+        end
+        return found
+    end
 
     after_each(function()
         _G.CreateFrame = savedCreateFrame
@@ -126,24 +158,23 @@ describe("UI.render", function()
 
     it("sizes the panel to its rows and hides rows left over from a longer list", function()
         UI.render({ title = "T", subtitle = "S", lines = { line("A", "0/1", false), line("B", "2/2", true) } }, {})
-        local panel, firstRow, secondRow = frames[1], frames[2], frames[3]
-        assert.are.equal(100, panel.height) -- 10 + 40 header + 2 rows of 20 + 10
+        local firstRow, secondRow = rows()[1], rows()[2]
+        assert.are.equal(100, panel().height) -- 10 + 40 header + 2 rows of 20 + 10
         assert.are.equal("A", firstRow.name.text)
         assert.is_true(secondRow.shown)
 
         UI.render({ title = "T", subtitle = "S", lines = { line("C", "5/5", true) } }, {})
-        assert.are.equal(3, #frames) -- rows are reused, not made again
+        assert.are.equal(2, #rows()) -- rows are reused, not made again
         assert.are.equal("C", firstRow.name.text)
         assert.is_false(secondRow.shown)
-        assert.are.equal(80, panel.height)
+        assert.are.equal(80, panel().height)
     end)
 
     it("shows the empty-list hint instead of rows", function()
         UI.render({ title = "T", subtitle = "S", lines = {}, empty = "Nothing here" }, {})
-        local panel = frames[1]
-        assert.are.equal("Nothing here", panel.empty.text)
-        assert.is_true(panel.empty.shown)
-        assert.are.equal(100, panel.height) -- 10 + 40 header + 40 hint + 10
+        assert.are.equal("Nothing here", panel().empty.text)
+        assert.is_true(panel().empty.shown)
+        assert.are.equal(100, panel().height) -- 10 + 40 header + 40 hint + 10
     end)
 
     it("sits 56 px right of the sheet, clear of the tab column Forever puts on its right edge", function()
@@ -164,5 +195,49 @@ describe("UI.render", function()
         UI.render({ title = "T", subtitle = "S", lines = {} }, {})
         assert.is_nil(rawget(frames[1], "template"))
         assert.is_nil(rawget(frames[1], "backdrop"))
+    end)
+
+    describe("the X", function()
+        local MODEL = { title = "T", subtitle = "S", lines = {} }
+
+        it("is the game's close button in the panel's top-right corner", function()
+            UI.render(MODEL, {})
+            local button = closeButton()
+            assert.are.equal("UIPanelCloseButton", button.template)
+            assert.are.same({ "TOPRIGHT", panel(), "TOPRIGHT", 0, 0 }, button.point)
+        end)
+
+        it("hides the panel and keeps it hidden through redraws while the sheet stays open", function()
+            UI.render(MODEL, {})
+            closeButton().scripts.OnClick(closeButton())
+            assert.is_false(panel().shown)
+
+            UI.render({ title = "T", subtitle = "S2", lines = {} }, {})
+            assert.is_false(panel().shown)
+            assert.are.equal("S2", panel().subtitle.text) -- still kept up to date
+        end)
+
+        it("shows the panel again once the sheet opens again", function()
+            UI.render(MODEL, {})
+            closeButton().scripts.OnClick(closeButton())
+            UI.sheetOpened()
+            UI.render(MODEL, {})
+            assert.is_true(panel().shown)
+        end)
+
+        it("comes back when /ccheck turns the panel off and on again", function()
+            UI.render(MODEL, {})
+            closeButton().scripts.OnClick(closeButton())
+            UI.hide() -- /ccheck: off
+            UI.render(MODEL, {}) -- /ccheck: on
+            assert.is_true(panel().shown)
+        end)
+
+        it("is left out, and the panel still works, when the game has no close button template", function()
+            missingTemplates.UIPanelCloseButton = true
+            UI.render(MODEL, {})
+            assert.is_nil(closeButton())
+            assert.is_true(panel().shown)
+        end)
     end)
 end)
