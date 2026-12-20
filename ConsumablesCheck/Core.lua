@@ -52,6 +52,16 @@ local function itemInfo(itemID)
     return name, C_Item.GetItemIconByID(itemID)
 end
 
+-- An item's clickable link for chat, or nil while the client hasn't loaded the item (then ask for it).
+-- C_Item.GetItemInfo's second result is the link.
+local function itemLink(itemID)
+    local link = C_Item.GetItemInfo and select(2, C_Item.GetItemInfo(itemID))
+    if not link then
+        C_Item.RequestLoadItemDataByID(itemID)
+    end
+    return link
+end
+
 local function countItem(itemID)
     return C_Item.GetItemCount(itemID) or 0
 end
@@ -126,6 +136,12 @@ end
 local function runCommand(text)
     local spec = readSpec()
     local key = activeList(spec)
+    local action = ns.Commands.parse(text)
+    if action and action.action == "list" then
+        local rows, summary = ns.Inventory.check(ns.db.lists[key] or {}, countItem)
+        print(ns.Commands.listText(subtitle(), rows, summary, itemLink))
+        return
+    end
     print(ns.Commands.handle(text, ns.db, key, C_Item.GetItemNameByID, spec))
     if ns.minimapButton then
         ns.MinimapButton.update(ns.minimapButton, Minimap, ns.db.minimap)

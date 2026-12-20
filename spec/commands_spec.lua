@@ -231,6 +231,11 @@ describe("Commands.handle", function()
         assert.are.same({ action = "minimap" }, Commands.parse("  MiniMap "))
     end)
 
+    it("prints the active list with list, any case", function()
+        assert.are.same({ action = "list" }, Commands.parse("list"))
+        assert.are.same({ action = "list" }, Commands.parse(" LIST "))
+    end)
+
     it("docks the panel with dock, any case", function()
         assert.are.same({ action = "dock" }, Commands.parse("dock"))
         assert.are.same({ action = "dock" }, Commands.parse(" DOCK "))
@@ -240,6 +245,49 @@ describe("Commands.handle", function()
         assert.are.equal(
             "Which tree? For example /ccheck spec fury, or /ccheck spec auto.",
             Commands.handle("spec", newDB(), "WARRIOR:Fury", nil, warriorSpec())
+        )
+    end)
+end)
+
+describe("Commands.listText", function()
+    local Commands
+
+    before_each(function()
+        Commands = loadAll().Commands
+    end)
+
+    local function linkOf(itemID)
+        local names = { [POTION] = "Major Healing Potion", [13452] = "Elixir of the Mongoose" }
+        return names[itemID] and ("|cffffffff|Hitem:%d|h[%s]|h|r"):format(itemID, names[itemID])
+    end
+
+    it("prints a header with the stocked count, then each row with its count in red or green", function()
+        local rows = {
+            { itemID = 13452, want = 5, have = 0, stocked = false },
+            { itemID = POTION, want = 2, have = 2, stocked = true },
+        }
+        local text = Commands.listText("Fury · from your talents", rows, { total = 2, stocked = 1 }, linkOf)
+        assert.are.equal(
+            table.concat({
+                "Fury · from your talents: 1 of 2 stocked",
+                "  |cffffffff|Hitem:13452|h[Elixir of the Mongoose]|h|r |cffff2121 0/5|r",
+                "  |cffffffff|Hitem:13446|h[Major Healing Potion]|h|r |cff21ff21 2/2|r",
+            }, "\n"),
+            text
+        )
+    end)
+
+    it("names an item by its ID while the game has no link for it", function()
+        local rows = { { itemID = 99999, want = 1, have = 0, stocked = false } }
+        local text = Commands.listText("General · no main tree yet", rows, { total = 1, stocked = 0 }, linkOf)
+        assert.are.equal("General · no main tree yet: 0 of 1 stocked\n  item 99999 |cffff2121 0/1|r", text)
+    end)
+
+    it("says how to add items when the list is empty", function()
+        local text = Commands.listText("Fury · from your talents", {}, { total = 0, stocked = 0 }, linkOf)
+        assert.are.equal(
+            "Fury · from your talents: nothing on this list yet. Add items with /ccheck add <item> <count>.",
+            text
         )
     end)
 end)

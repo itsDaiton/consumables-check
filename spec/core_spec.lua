@@ -94,6 +94,12 @@ local function withFakeGame(run)
         GetItemIconByID = function(itemID)
             return game.items[itemID] and game.items[itemID].icon or 134400
         end,
+        GetItemInfo = function(itemID)
+            local item = game.items[itemID]
+            if item and item.name then
+                return item.name, ("|cffffffff|Hitem:%d|h[%s]|h|r"):format(itemID, item.name)
+            end
+        end,
         RequestLoadItemDataByID = function(itemID)
             game.requested[#game.requested + 1] = itemID
         end,
@@ -339,6 +345,31 @@ describe("Core", function()
                 _G.SlashCmdList.CONSUMABLESCHECK("")
                 assert.is_true(ns.db.enabled)
                 assert.are.equal("General · no main tree yet", drawn[#drawn].subtitle)
+            end)
+        end)
+
+        it("prints the active list with links and counts, even while the panel is turned off", function()
+            withFakeGame(function(frame, printed, game)
+                game.items[POTION] = { count = 3, name = "Major Healing Potion" }
+                logIn(frame, { version = 3, enabled = false, lists = { ["WARRIOR:General"] = { [POTION] = 10 } } })
+                _G.SlashCmdList.CONSUMABLESCHECK("list")
+                assert.are.equal(
+                    "General · no main tree yet: 0 of 1 stocked\n"
+                        .. "  |cffffffff|Hitem:13446|h[Major Healing Potion]|h|r |cffff2121 3/10|r",
+                    printed[#printed]
+                )
+            end)
+        end)
+
+        it("asks for the data of an item it can't link yet and names it by ID", function()
+            withFakeGame(function(frame, printed, game)
+                logIn(frame, { version = 3, lists = { ["WARRIOR:General"] = { [MONGOOSE] = 5 } } })
+                _G.SlashCmdList.CONSUMABLESCHECK("list")
+                assert.are.equal(
+                    "General · no main tree yet: 0 of 1 stocked\n  item 13452 |cffff2121 0/5|r",
+                    printed[#printed]
+                )
+                assert.are.same({ MONGOOSE }, game.requested)
             end)
         end)
 

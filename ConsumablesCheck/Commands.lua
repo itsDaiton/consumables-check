@@ -12,7 +12,7 @@ local function itemID(text)
     return tonumber(text:match("|Hitem:(%d+)") or text)
 end
 
--- Returns { action = "toggle" | "minimap" | "dock" | "help" }, { action = "add", itemID, count },
+-- Returns { action = "toggle" | "list" | "minimap" | "dock" | "help" }, { action = "add", itemID, count },
 -- { action = "remove", itemID }, { action = "spec", tree = text } or { action = "spec", auto = true }, or nil
 -- and the reason: "item", "count" or "tree". Whether the numbers are in range is Inventory.setWant's job.
 function Commands.parse(text)
@@ -46,6 +46,9 @@ function Commands.parse(text)
     end
     if command == "minimap" then
         return { action = "minimap" }
+    end
+    if command == "list" then
+        return { action = "list" }
     end
     if command == "dock" then
         return { action = "dock" }
@@ -89,11 +92,32 @@ local function chooseSpec(action, db, spec)
     return L.SPEC_SET:format(tree.name)
 end
 
+-- Colour codes for chat: |cffRRGGBB starts a colour and |r ends it. The same red and green as the panel.
+local RED = "|cffff2121"
+local GREEN = "|cff21ff21"
+
+-- /ccheck list: the active list as one chat message, a line per item. subtitle: what the panel's subtitle
+-- says, for example "Fury · from your talents". rows and summary: from Inventory.check, missing first.
+-- itemLink(itemID): the item's clickable link, or nil while the game hasn't loaded it.
+function Commands.listText(subtitle, rows, summary, itemLink)
+    if #rows == 0 then
+        return L.LIST_EMPTY:format(subtitle)
+    end
+    local lines = { L.LIST_HEADER:format(subtitle, summary.stocked, summary.total) }
+    for _, row in ipairs(rows) do
+        local item = itemLink(row.itemID) or L.ITEM_ID:format(row.itemID)
+        local colour = row.stocked and GREEN or RED
+        lines[#lines + 1] = ("  %s %s %d/%d|r"):format(item, colour, row.have, row.want)
+    end
+    return table.concat(lines, "\n")
+end
+
 -- Carries out what the player typed after /ccheck and returns the line to print in chat.
 -- db: the saved table. listKey: the active list, for example "WARRIOR:Fury" (from Spec.listKey).
 -- itemLink(itemID), optional: the item's link for the message; without it the message names the ID.
 -- spec, for /ccheck spec: { classFile, character ("Name-Realm"), trees (from Spec.trees, or nil) }.
 -- A refused command changes nothing, and an empty list is only saved once something is added to it.
+-- /ccheck list needs item counts, so Core.lua answers it with listText instead.
 function Commands.handle(text, db, listKey, itemLink, spec)
     local action, reason = Commands.parse(text)
     if not action then
