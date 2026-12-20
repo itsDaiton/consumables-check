@@ -251,4 +251,33 @@ describe("Core", function()
             end)
         end)
     end)
+
+    describe("saved data", function()
+        -- The game writes ConsumablesCheckDB at logout or /reload and hands the same contents back before
+        -- ADDON_LOADED (verified in game, docs/forever-api.md). A new log-in with that table is a reload.
+        it("keeps a list, an override and the on/off choice made with /ccheck through a reload", function()
+            withFakeGame(function(frame)
+                logIn(frame, nil)
+                _G.SlashCmdList.CONSUMABLESCHECK("add 13446 10")
+                _G.SlashCmdList.CONSUMABLESCHECK("")
+                local written = _G.ConsumablesCheckDB
+                written.overrides["Daiton-Realm"] = "WARRIOR:Fury"
+
+                local ns = logIn(frame, written)
+                assert.are.same({ [POTION] = 10 }, ns.db.lists["WARRIOR:General"])
+                assert.is_false(ns.db.enabled)
+                assert.are.equal("WARRIOR:Fury", ns.db.overrides["Daiton-Realm"])
+                assert.are.equal(1, ns.db.version)
+            end)
+        end)
+
+        it("writes to the table in ConsumablesCheckDB, which is the one the game saves", function()
+            withFakeGame(function(frame)
+                local ns = logIn(frame, { version = 1, lists = {} })
+                _G.SlashCmdList.CONSUMABLESCHECK("add 13446 10")
+                assert.are.equal(_G.ConsumablesCheckDB, ns.db)
+                assert.are.same({ [POTION] = 10 }, _G.ConsumablesCheckDB.lists["WARRIOR:General"])
+            end)
+        end)
+    end)
 end)
