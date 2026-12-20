@@ -13,7 +13,8 @@ local function itemID(text)
 end
 
 -- Returns { action = "toggle" | "help" }, { action = "add", itemID, count }, { action = "remove", itemID },
--- or nil and the reason: "item" or "count". Whether the numbers are in range is Inventory.setWant's job.
+-- { action = "spec", tree = text } or { action = "spec", auto = true }, or nil and the reason: "item",
+-- "count" or "tree". Whether the numbers are in range is Inventory.setWant's job.
 function Commands.parse(text)
     text = text:match("^%s*(.-)%s*$")
     if text == "" then
@@ -34,6 +35,15 @@ function Commands.parse(text)
         end
         return { action = "add", itemID = id, count = count }
     end
+    if command == "spec" then
+        if rest == "" then
+            return nil, "tree"
+        end
+        if rest:lower() == "auto" then
+            return { action = "spec", auto = true }
+        end
+        return { action = "spec", tree = rest }
+    end
     if command == "remove" then
         local id = itemID(rest)
         if not id then
@@ -45,13 +55,40 @@ function Commands.parse(text)
 end
 
 -- The Locale key for each reason parse and Inventory.setWant give.
-local REFUSALS = { item = "BAD_ITEM", count = "BAD_COUNT" }
+local REFUSALS = { item = "BAD_ITEM", count = "BAD_COUNT", tree = "SPEC_WHICH" }
+
+local function treeNames(trees)
+    local names = {}
+    for i, tree in ipairs(trees) do
+        names[i] = tree.name
+    end
+    return table.concat(names, ", ")
+end
+
+-- /ccheck spec: sets or clears this character's override. spec: { classFile, character, trees }.
+local function chooseSpec(action, db, spec)
+    if action.auto then
+        db.overrides[spec.character] = nil
+        return L.SPEC_AUTO
+    end
+    if not spec.trees then
+        return L.SPEC_NO_TREES
+    end
+    local tree, refused = ns.Spec.findTree(spec.trees, action.tree)
+    if not tree then
+        local message = refused == "ambiguous" and L.SPEC_AMBIGUOUS or L.SPEC_UNKNOWN
+        return message:format(action.tree, treeNames(spec.trees))
+    end
+    db.overrides[spec.character] = spec.classFile .. ":" .. tree.key
+    return L.SPEC_SET:format(tree.name)
+end
 
 -- Carries out what the player typed after /ccheck and returns the line to print in chat.
 -- db: the saved table. listKey: the active list, for example "WARRIOR:Fury" (from Spec.listKey).
 -- itemLink(itemID), optional: the item's link for the message; without it the message names the ID.
+-- spec, for /ccheck spec: { classFile, character ("Name-Realm"), trees (from Spec.trees, or nil) }.
 -- A refused command changes nothing, and an empty list is only saved once something is added to it.
-function Commands.handle(text, db, listKey, itemLink)
+function Commands.handle(text, db, listKey, itemLink, spec)
     local action, reason = Commands.parse(text)
     if not action then
         return L[REFUSALS[reason]]
@@ -62,6 +99,9 @@ function Commands.handle(text, db, listKey, itemLink)
     end
     if action.action == "help" then
         return L.HELP
+    end
+    if action.action == "spec" then
+        return chooseSpec(action, db, spec)
     end
     local item = (itemLink and itemLink(action.itemID)) or L.ITEM_ID:format(action.itemID)
     if action.action == "add" then

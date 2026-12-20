@@ -12,6 +12,10 @@ local FAKED = {
     "C_Item",
     "UnitClass",
     "SlashCmdList",
+    "C_ClassTalents",
+    "C_Traits",
+    "UnitName",
+    "GetNormalizedRealmName",
     "SLASH_CONSUMABLESCHECK1",
     "SLASH_CONSUMABLESCHECK2",
 }
@@ -29,7 +33,8 @@ local function withFakeGame(run)
         self.onEvent = handler
     end
     local printed = {}
-    local game = { items = {}, requested = {}, sheetShown = false }
+    -- game.talents: the active talent group's nodes, { posX, ranks } each, as the trait API reports them.
+    local game = { items = {}, requested = {}, sheetShown = false, talents = {} }
 
     _G.CreateFrame = function()
         return frame
@@ -38,6 +43,33 @@ local function withFakeGame(run)
         printed[#printed + 1] = message
     end
     _G.SlashCmdList = {}
+    _G.UnitName = function()
+        return "Daiton"
+    end
+    _G.GetNormalizedRealmName = function()
+        return "Realm"
+    end
+    _G.C_ClassTalents = {
+        GetActiveConfigID = function()
+            return 9001
+        end,
+    }
+    _G.C_Traits = {
+        GetConfigInfo = function(configID)
+            return configID == 9001 and { treeIDs = { 1117 } } or nil
+        end,
+        GetTreeNodes = function(treeID)
+            local ids = {}
+            for i = 1, treeID == 1117 and #game.talents or 0 do
+                ids[i] = i
+            end
+            return ids
+        end,
+        GetNodeInfo = function(_, nodeID)
+            local talent = game.talents[nodeID]
+            return { posX = talent.posX, ranksPurchased = talent.ranks }
+        end,
+    }
     _G.UnitClass = function()
         return "Warrior", "WARRIOR", 1
     end
@@ -277,6 +309,81 @@ describe("Core", function()
                 _G.SlashCmdList.CONSUMABLESCHECK("add 13446 10")
                 assert.are.equal(_G.ConsumablesCheckDB, ns.db)
                 assert.are.same({ [POTION] = 10 }, _G.ConsumablesCheckDB.lists["WARRIOR:General"])
+            end)
+        end)
+    end)
+
+    describe("spec switching", function()
+        -- A warrior build: 17 points in Arms, 34 in Fury, 0 in Protection, on the real column positions.
+        local FURY = { { posX = 1620, ranks = 17 }, { posX = 6220, ranks = 34 }, { posX = 9680, ranks = 0 } }
+        local PROTECTION = { { posX = 1620, ranks = 4 }, { posX = 6220, ranks = 15 }, { posX = 9680, ranks = 32 } }
+
+        local function savedLists()
+            return {
+                version = 1,
+                lists = { ["WARRIOR:Fury"] = { [POTION] = 10 }, ["WARRIOR:Protection"] = { [MONGOOSE] = 5 } },
+            }
+        end
+
+        it("draws the list of the tree with the most points", function()
+            withFakeGame(function(frame, _, game)
+                game.talents = FURY
+                local _, drawn = logIn(frame, savedLists())
+                game.OnShow()
+                assert.are.equal("Fury · from your talents", drawn[1].subtitle)
+                assert.are.equal("item 13446", drawn[1].lines[1].name)
+            end)
+        end)
+
+        it("switches the open panel to the new tree's list after a dual-spec swap", function()
+            withFakeGame(function(frame, _, game)
+                game.talents = FURY
+                local _, drawn = logIn(frame, savedLists())
+                game.sheetShown = true
+                game.OnShow()
+
+                game.talents = PROTECTION
+                frame:onEvent("ACTIVE_TALENT_GROUP_CHANGED", 2, 1)
+                assert.are.equal("Protection · from your talents", drawn[#drawn].subtitle)
+                assert.are.equal("item 13452", drawn[#drawn].lines[1].name)
+            end)
+        end)
+
+        it("uses the tree picked with /ccheck spec on this character until /ccheck spec auto", function()
+            withFakeGame(function(frame, printed, game)
+                game.talents = FURY
+                local ns, drawn = logIn(frame, savedLists())
+                game.sheetShown = true
+
+                _G.SlashCmdList.CONSUMABLESCHECK("spec prot")
+                assert.are.equal("WARRIOR:Protection", ns.db.overrides["Daiton-Realm"])
+                assert.are.equal("Protection · chosen with /ccheck spec", drawn[#drawn].subtitle)
+                assert.are.equal(
+                    "Using the Protection list on this character. /ccheck spec auto goes back.",
+                    printed[#printed]
+                )
+
+                _G.SlashCmdList.CONSUMABLESCHECK("spec auto")
+                assert.is_nil(ns.db.overrides["Daiton-Realm"])
+                assert.are.equal("Fury · from your talents", drawn[#drawn].subtitle)
+            end)
+        end)
+
+        it("adds to the list of the current tree", function()
+            withFakeGame(function(frame, _, game)
+                game.talents = PROTECTION
+                local ns = logIn(frame, savedLists())
+                _G.SlashCmdList.CONSUMABLESCHECK("add 159 5")
+                assert.are.same({ [MONGOOSE] = 5, [159] = 5 }, ns.db.lists["WARRIOR:Protection"])
+            end)
+        end)
+
+        it("falls back to General when the talents can't be read", function()
+            withFakeGame(function(frame, _, game)
+                _G.C_ClassTalents = nil
+                local _, drawn = logIn(frame, savedLists())
+                game.OnShow()
+                assert.are.equal("General · no main tree yet", drawn[1].subtitle)
             end)
         end)
     end)

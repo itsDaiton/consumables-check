@@ -34,4 +34,13 @@ list checks what they can't.
     in: the same rows. Quit the game completely, start it again, log in and press C: the same rows, and
     `/dump ConsumablesCheckDB.lists` shows them under your class's `:General` key.
 
-Later milestones add steps here as features land: a dual-spec swap.
+14. Spec: press C. The subtitle names your main tree, for example "Fury · from your talents", and the rows
+    are that tree's list (step 8 added items to General, so a new character with spent points starts empty).
+    `/ccheck add 159 5` adds to this tree's list.
+15. With the sheet open, switch to your other talent group. When the cast ends, the subtitle and rows change
+    to the other tree's list without closing the sheet. Switch back: the first list returns.
+16. `/ccheck spec prot` (or the start of any of your trees): "Using the Protection list on this
+    character…", subtitle "Protection · chosen with /ccheck spec". `/ccheck spec x`: chat lists your trees.
+    `/reload`: still Protection. `/ccheck spec auto`: back to "from your talents".
+17. If you can respec (or spend a free point) so another tree takes the lead, the panel follows. This is the
+    one step the probe couldn't test: note whether it updated without reopening the sheet.

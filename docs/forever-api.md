@@ -41,6 +41,10 @@ Reading the points, all called:
 5. `C_Traits.GetTreeCurrencyInfo(configID, treeID, false)`: points spent and still free
    (`spent`, `quantity`, `maxQuantity`).
 
+`Core.lua` reads the points this way (`readTalentNodes`) and `Spec.trees` turns the columns into
+`{ key, name, points }`. The character key for overrides adds `UnitName("player")`, which the probe
+didn't call; it's the game's basic unit function.
+
 Talent names, if needed: `C_Traits.GetEntryInfo` → `C_Traits.GetDefinitionInfo` →
 `C_Spell.GetSpellName`, all called.
 
