@@ -35,8 +35,8 @@ function UI.model(view)
     return model
 end
 
--- Drawing. Sizes match the mockup in the #23 PR. The panel is parented to the character sheet, so the
--- game shows and hides it with the sheet.
+-- Drawing. Sizes match the mockups in the #23 PR and its follow-up. The panel is parented to the character
+-- sheet, so the game shows and hides it with the sheet.
 local PANEL_WIDTH = 220
 local PADDING = 10
 local HEADER_HEIGHT = 40
@@ -44,6 +44,18 @@ local ROW_HEIGHT = 20
 local ICON_SIZE = 16
 local COUNT_WIDTH = 50
 local EMPTY_HEIGHT = 40
+-- Forever puts a column of tab buttons, about 50 px wide, on the sheet's right edge; start past it.
+local SHEET_GAP = 56
+
+-- The game's tooltip look: a dark background and a grey border.
+local BACKDROP = {
+    bgFile = "Interface\\Tooltips\\UI-Tooltip-Background",
+    edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+    tile = true,
+    tileSize = 16,
+    edgeSize = 16,
+    insets = { left = 4, right = 4, top = 4, bottom = 4 },
+}
 
 local GREEN = { 0.13, 1, 0.13 }
 local RED = { 1, 0.13, 0.13 }
@@ -54,13 +66,21 @@ local panel
 local rowFrames = {}
 
 local function createPanel(parent)
-    local frame = CreateFrame("Frame", "ConsumablesCheckPanel", parent)
+    -- BackdropTemplate isn't verified on Forever: use it only if the game has it, else a plain dark box.
+    local hasBackdrop = BackdropTemplateMixin ~= nil
+    local frame = CreateFrame("Frame", "ConsumablesCheckPanel", parent, hasBackdrop and "BackdropTemplate" or nil)
     frame:SetWidth(PANEL_WIDTH)
-    frame:SetPoint("TOPLEFT", parent, "TOPRIGHT", 4, 0)
+    frame:SetPoint("TOPLEFT", parent, "TOPRIGHT", SHEET_GAP, 0)
 
-    local background = frame:CreateTexture(nil, "BACKGROUND")
-    background:SetAllPoints()
-    background:SetColorTexture(0, 0, 0, 0.82)
+    if hasBackdrop then
+        frame:SetBackdrop(BACKDROP)
+        frame:SetBackdropColor(0.04, 0.04, 0.04, 0.92)
+        frame:SetBackdropBorderColor(0.6, 0.6, 0.6, 1)
+    else
+        local background = frame:CreateTexture(nil, "BACKGROUND")
+        background:SetAllPoints()
+        background:SetColorTexture(0, 0, 0, 0.82)
+    end
 
     frame.title = frame:CreateFontString(nil, "ARTWORK", "GameFontNormal")
     frame.title:SetPoint("TOPLEFT", PADDING, -PADDING)

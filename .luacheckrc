@@ -13,6 +13,7 @@ globals = {
 
 -- WoW API the addon reads. Add each new API here when Core.lua starts using it.
 read_globals = {
+    "BackdropTemplateMixin",
     "C_AddOns",
     "C_Item",
     "CharacterFrame",
@@ -30,5 +31,5 @@ files["tools/probe/"] = {
 files["spec/"] = {
     std = "+busted",
     -- Tests swap these globals for fakes and restore them.
-    globals = { "CreateFrame", "print", "ConsumablesCheckDB", "CharacterFrame", "C_Item", "UnitClass" },
+    globals = { "CreateFrame", "print", "ConsumablesCheckDB", "CharacterFrame", "C_Item", "UnitClass", "BackdropTemplateMixin" },
 }

@@ -87,6 +87,10 @@ local function fakeWidget()
                     self.text = ...
                 elseif method == "SetHeight" then
                     self.height = ...
+                elseif method == "SetPoint" then
+                    self.point = { ... }
+                elseif method == "SetBackdrop" then
+                    self.backdrop = ...
                 elseif method == "CreateTexture" or method == "CreateFontString" then
                     return fakeWidget()
                 end
@@ -96,13 +100,15 @@ local function fakeWidget()
 end
 
 describe("UI.render", function()
-    local UI, savedCreateFrame, frames
+    local UI, savedCreateFrame, savedBackdrop, frames
 
     before_each(function()
         savedCreateFrame = _G.CreateFrame
+        savedBackdrop = _G.BackdropTemplateMixin
         frames = {}
-        _G.CreateFrame = function()
+        _G.CreateFrame = function(_, _, _, template)
             local frame = fakeWidget()
+            frame.template = template
             frames[#frames + 1] = frame
             return frame
         end
@@ -111,6 +117,7 @@ describe("UI.render", function()
 
     after_each(function()
         _G.CreateFrame = savedCreateFrame
+        _G.BackdropTemplateMixin = savedBackdrop
     end)
 
     local function line(name, count, stocked)
@@ -137,5 +144,25 @@ describe("UI.render", function()
         assert.are.equal("Nothing here", panel.empty.text)
         assert.is_true(panel.empty.shown)
         assert.are.equal(100, panel.height) -- 10 + 40 header + 40 hint + 10
+    end)
+
+    it("sits 56 px right of the sheet, clear of the tab column Forever puts on its right edge", function()
+        local sheet = {}
+        UI.render({ title = "T", subtitle = "S", lines = {} }, sheet)
+        assert.are.same({ "TOPLEFT", sheet, "TOPRIGHT", 56, 0 }, frames[1].point)
+    end)
+
+    it("gets a tooltip border when the game has the backdrop template", function()
+        _G.BackdropTemplateMixin = {}
+        UI.render({ title = "T", subtitle = "S", lines = {} }, {})
+        assert.are.equal("BackdropTemplate", frames[1].template)
+        assert.are.equal("Interface\\Tooltips\\UI-Tooltip-Border", frames[1].backdrop.edgeFile)
+    end)
+
+    it("stays a plain dark box when the game has no backdrop template", function()
+        _G.BackdropTemplateMixin = nil
+        UI.render({ title = "T", subtitle = "S", lines = {} }, {})
+        assert.is_nil(rawget(frames[1], "template"))
+        assert.is_nil(rawget(frames[1], "backdrop"))
     end)
 end)
