@@ -35,8 +35,9 @@ update them; bump them by hand.
   by the nodes' `posX` ([ADR-0004](./docs/adr/0004-talent-trees-are-columns.md)). The game never names
   a tree. Dual spec uses talent groups 1 and 2.
 - **Verified in game** (build 71542): what [docs/forever-api.md](./docs/forever-api.md) lists as
-  *called*: SavedVariables after `/reload` and restart, the `C_Traits` talent read, the dual-spec
-  events, the item and character-sheet calls. Anything else is unverified: use it only in `Core.lua`,
+  *called* or *checked through the addon*: SavedVariables after `/reload` and restart, the `C_Traits`
+  talent read, the dual-spec events, the item and character-sheet calls, `UnitName`, and the
+  `BackdropTemplate` and `UIPanelCloseButton` templates. Anything else is unverified: use it only in `Core.lua`,
   guard it with a nil check, and name it in the PR so the developer can check it in game.
 - `WOW_PROJECT_ID` is 18, not `WOW_PROJECT_MAINLINE`. Item names arrive late: request them and redraw on
   `ITEM_DATA_LOAD_RESULT`.
@@ -62,6 +63,8 @@ Files that don't exist yet arrive with their milestone. The saved table's shape 
   take what they need as arguments, for example a function that counts an item. That keeps them
   testable with busted without stubbing WoW.
 - Every string the player sees comes from `ns.L` in `Locale.lua`. English only for now.
+- Player-facing descriptions (README, the CurseForge page) describe the addon as it is: what it does
+  and how to use it. No status, testing or "tested on" notes; those belong in issues and docs/.
 - No runtime libraries ([ADR-0001](./docs/adr/0001-no-libraries-in-v0-1.md)).
 - Saved data has a `version` field. A change to its shape needs a migration in `Core.lua` and a test.
 - A new `.lua` file must be listed in the TOC, in load order; `spec/toc_spec.lua` fails otherwise.
