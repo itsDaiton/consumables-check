@@ -50,6 +50,7 @@ ns.L = {
     SPEC_AMBIGUOUS = '"%s" fits more than one tree: %s.',
     SPEC_NO_TREES = "Your talent trees can't be read yet, so there's no tree to pick.",
     SPEC_WHICH = "Which tree? For example /ccheck spec fury, or /ccheck spec auto.",
+    DOCKED = "Checklist docked next to the character sheet.",
     MINIMAP_SHOWN = "Minimap button shown.",
     MINIMAP_HIDDEN = "Minimap button hidden. Type /ccheck minimap to show it again.",
     MINIMAP_LEFT = "Left-click: open the character sheet",
@@ -63,5 +64,6 @@ ns.L = {
         "  /ccheck remove <item> - take an item off the list",
         "  /ccheck spec <tree> - use another tree's list on this character; /ccheck spec auto goes back",
         "  /ccheck minimap - show or hide the minimap button",
+        "  /ccheck dock - put a moved checklist back next to the character sheet",
     }, "\n"),
 }

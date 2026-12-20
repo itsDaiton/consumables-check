@@ -29,13 +29,15 @@ The saved table:
 
 ```lua
 ConsumablesCheckDB = {
-  version = 2,                                     -- for migrations; 2 added minimap
+  version = 3,                                     -- for migrations; 2 added minimap, 3 panel
   enabled = true,
   lists = {
     ["WARRIOR:Fury"] = { [13446] = 10 },           -- itemID -> wanted count
   },
   overrides = { ["Name-Realm"] = "WARRIOR:Prot" }, -- manual spec choice
   minimap = { angle = 225, hidden = false },       -- the minimap button, account-wide (#63)
+  panel = { point = "TOPLEFT", relativePoint = "BOTTOMLEFT", x = 812, y = 640 },
+                                                   -- where the panel was dragged; nil = docked (#32)
 }
 ```
 

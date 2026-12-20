@@ -27,6 +27,7 @@ read_globals = {
     "GetNormalizedRealmName",
     "Minimap",
     "ToggleCharacter",
+    "UIParent",
     "UnitClass",
     "UnitName",
 }
@@ -42,5 +43,5 @@ files["spec/"] = {
     -- Tests swap these globals for fakes and restore them.
     globals = { "CreateFrame", "print", "ConsumablesCheckDB", "CharacterFrame", "C_Item", "UnitClass", "BackdropTemplateMixin", "C_ClassTalents", "C_Traits",
         "UnitName", "GetNormalizedRealmName", "Minimap", "ToggleCharacter", "GameTooltip",
-        "ConsumablesCheck_OnAddonCompartmentClick" },
+        "ConsumablesCheck_OnAddonCompartmentClick", "UIParent" },
 }
