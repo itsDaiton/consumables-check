@@ -13,10 +13,6 @@
 Open your character sheet and see, at a glance, which potions, flasks and food you carry for your current
 spec, and which are missing. Switch from Fury to Protection and the list switches with you.
 
-> **Status: first playable version.** The checklist, the commands and spec switching work. Tested on a
-> warrior; the talent-tree order of other classes is still being checked in game, so tell us if the panel
-> names the wrong tree.
-
 ## Install
 
 **CurseForge app:** open the [project page](https://www.curseforge.com/wow/addons/consumables-check) and
