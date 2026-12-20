@@ -12,7 +12,7 @@ local function itemID(text)
     return tonumber(text:match("|Hitem:(%d+)") or text)
 end
 
--- Returns { action = "toggle" | "help" }, { action = "add", itemID, count }, { action = "remove", itemID },
+-- Returns { action = "toggle" | "minimap" | "help" }, { action = "add", itemID, count }, { action = "remove", itemID },
 -- { action = "spec", tree = text } or { action = "spec", auto = true }, or nil and the reason: "item",
 -- "count" or "tree". Whether the numbers are in range is Inventory.setWant's job.
 function Commands.parse(text)
@@ -43,6 +43,9 @@ function Commands.parse(text)
             return { action = "spec", auto = true }
         end
         return { action = "spec", tree = rest }
+    end
+    if command == "minimap" then
+        return { action = "minimap" }
     end
     if command == "remove" then
         local id = itemID(rest)
@@ -96,6 +99,10 @@ function Commands.handle(text, db, listKey, itemLink, spec)
     if action.action == "toggle" then
         db.enabled = not db.enabled
         return db.enabled and L.PANEL_SHOWN or L.PANEL_HIDDEN
+    end
+    if action.action == "minimap" then
+        db.minimap.hidden = not db.minimap.hidden
+        return db.minimap.hidden and L.MINIMAP_HIDDEN or L.MINIMAP_SHOWN
     end
     if action.action == "help" then
         return L.HELP

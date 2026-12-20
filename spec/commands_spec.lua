@@ -86,7 +86,7 @@ local function loadAll()
 end
 
 local function newDB()
-    return { enabled = true, lists = {}, overrides = {} }
+    return { enabled = true, lists = {}, overrides = {}, minimap = { angle = 225, hidden = false } }
 end
 
 -- What Core.lua knows about the character for /ccheck spec.
@@ -157,6 +157,18 @@ describe("Commands.handle", function()
         assert.are.same({}, db.lists)
     end)
 
+    it("hides the minimap button and shows it again, saying how to get it back", function()
+        local db = newDB()
+        assert.are.equal(
+            "Minimap button hidden. Type /ccheck minimap to show it again.",
+            Commands.handle("minimap", db)
+        )
+        assert.is_true(db.minimap.hidden)
+        assert.are.equal("Minimap button shown.", Commands.handle("minimap", db))
+        assert.is_false(db.minimap.hidden)
+        assert.are.equal(225, db.minimap.angle)
+    end)
+
     it("prints the help for anything else and changes nothing", function()
         local db = newDB()
         assert.are.equal(L.HELP, Commands.handle("dance", db, "WARRIOR:Fury"))
@@ -205,6 +217,11 @@ describe("Commands.handle", function()
             Commands.handle("spec fury", db, "WARRIOR:General", nil, spec)
         )
         assert.are.same({}, db.overrides)
+    end)
+
+    it("shows or hides the minimap button with minimap, any case", function()
+        assert.are.same({ action = "minimap" }, Commands.parse("minimap"))
+        assert.are.same({ action = "minimap" }, Commands.parse("  MiniMap "))
     end)
 
     it("asks which tree when spec has nothing after it", function()

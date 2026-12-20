@@ -37,8 +37,13 @@ and how many you want, red while you're short and green once you have enough.
 | `/ccheck remove <item>` | Take an item off the list |
 | `/ccheck spec <tree>` | Use another tree's list on this character, for example `/ccheck spec prot`; `/ccheck spec auto` goes back |
 | `/ccheck` | Turn the panel off or on |
+| `/ccheck minimap` | Hide or show the minimap button |
 
 `/consumablescheck` works wherever `/ccheck` does.
+
+**Minimap button:** left-click opens the character sheet with the checklist, right-click turns the panel
+off or on, and dragging moves the button around the minimap. Its tooltip names the active list. The same
+clicks work on the addon's entry in the addon list at the minimap.
 
 **Which list you see:** each talent tree has its own list, shared by all your characters of that class
 (Fury warriors share one, Protection warriors another). The tree with the most points picks the list, and

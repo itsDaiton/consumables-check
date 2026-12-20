@@ -29,12 +29,13 @@ The saved table:
 
 ```lua
 ConsumablesCheckDB = {
-  version = 1,                                     -- for future migrations
+  version = 2,                                     -- for migrations; 2 added minimap
   enabled = true,
   lists = {
     ["WARRIOR:Fury"] = { [13446] = 10 },           -- itemID -> wanted count
   },
   overrides = { ["Name-Realm"] = "WARRIOR:Prot" }, -- manual spec choice
+  minimap = { angle = 225, hidden = false },       -- the minimap button, account-wide (#63)
 }
 ```
 
