@@ -33,7 +33,6 @@ list checks what they can't.
 13. Lists survive: with items on the list from step 8, `/reload` and press C: the same rows. Log out and back
     in: the same rows. Quit the game completely, start it again, log in and press C: the same rows, and
     `/dump ConsumablesCheckDB.lists` shows them under your class's `:General` key.
-
 14. Spec: press C. The subtitle names your main tree, for example "Fury · from your talents", and the rows
     are that tree's list (step 8 added items to General, so a new character with spent points starts empty).
     `/ccheck add 159 5` adds to this tree's list.
@@ -44,3 +43,6 @@ list checks what they can't.
     `/reload`: still Protection. `/ccheck spec auto`: back to "from your talents".
 17. If you can respec (or spend a free point) so another tree takes the lead, the panel follows. This is the
     one step the probe couldn't test: note whether it updated without reopening the sheet.
+18. The X: press C. The panel has an X in its top-right corner that doesn't cover the title or subtitle. Click
+    it: the panel closes, the sheet stays open. Buy or drop an item: the panel stays closed. Press C twice:
+    the panel is back. Click the X, then `/ccheck` twice (off, on): the panel is back.
