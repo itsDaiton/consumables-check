@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.4.0](https://github.com/itsDaiton/consumables-check/compare/v0.3.1...v0.4.0) (2026-12-20)
+
+
+### Features
+
+* CC-24 add the /ccheck commands for the panel and the list ([#56](https://github.com/itsDaiton/consumables-check/issues/56)) ([4bc8a10](https://github.com/itsDaiton/consumables-check/commit/4bc8a1043e87592fa3afee1b7ee6f356433dd2f5))
+* CC-25 switch lists with the talent spec ([#59](https://github.com/itsDaiton/consumables-check/issues/59)) ([93736c2](https://github.com/itsDaiton/consumables-check/commit/93736c2547bf4248c803353abb0b7a0c44ddac51))
+
+
+### Bug Fixes
+
+* CC-26 keep lists across /reload and restarts ([#58](https://github.com/itsDaiton/consumables-check/issues/58)) ([e8fffe5](https://github.com/itsDaiton/consumables-check/commit/e8fffe5cf9139917bf2c2e823ce60f666104c7d7))
+
 ## [0.3.1](https://github.com/itsDaiton/consumables-check/compare/v0.3.0...v0.3.1) (2026-12-20)
 
 
