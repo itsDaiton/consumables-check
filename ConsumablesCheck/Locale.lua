@@ -53,6 +53,10 @@ ns.L = {
     LIST_HEADER = "%s: %d of %d stocked",
     LIST_ALL_STOCKED = "%s: all stocked",
     ALL_STOCKED = "All stocked",
+    NO_BUFF = "no buff",
+    MISSING_BUFFS = "Missing buffs: %d",
+    -- The buff food gives. Matched by name, because its spell ID differs per food.
+    WELL_FED = "Well Fed",
     MISSING = "%d missing",
     LIST_EMPTY = "%s: nothing on this list yet. Add items with /ccheck add <item> <count>.",
     DOCKED = "Checklist docked next to the character sheet.",

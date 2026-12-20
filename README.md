@@ -30,7 +30,8 @@ click **Install**. Updates then arrive through the app.
 
 Press **C**. The checklist opens to the right of your character sheet: each item with how many you carry
 and how many you want, red while you're short and green once you have enough. The top right says
-**All stocked** in green when you have everything, or how many items are missing in red.
+**All stocked** in green when you have everything, or how many items are missing in red. Flasks, elixirs
+and food whose buff isn't on you get a red **no buff** tag, so you see what to drink or eat before a pull.
 
 | Command | What it does |
 | --- | --- |

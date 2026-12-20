@@ -21,6 +21,8 @@ local FAKED = {
     "Minimap",
     "ToggleCharacter",
     "ConsumablesCheck_OnAddonCompartmentClick",
+    "C_UnitAuras",
+    "InCombatLockdown",
 }
 
 -- game.items[itemID] = { count, name, icon }; an item without a name hasn't loaded yet.
@@ -37,7 +39,9 @@ local function withFakeGame(run)
     end
     local printed = {}
     -- game.talents: the active talent group's nodes, { posX, ranks } each, as the trait API reports them.
-    local game = { items = {}, requested = {}, sheetShown = false, talents = {} }
+    -- game.buffs: { name, spellID } each; game.inCombat. game.items[itemID] may also hold
+    -- class and subclass (the item's type) and spell (its use spell ID, nil until loaded).
+    local game = { items = {}, requested = {}, sheetShown = false, talents = {}, buffs = {}, inCombat = false }
 
     _G.CreateFrame = function()
         return frame
@@ -100,10 +104,30 @@ local function withFakeGame(run)
                 return item.name, ("|cffffffff|Hitem:%d|h[%s]|h|r"):format(itemID, item.name)
             end
         end,
+        GetItemInfoInstant = function(itemID)
+            local item = game.items[itemID] or {}
+            return itemID, nil, nil, nil, 134400, item.class, item.subclass
+        end,
+        GetItemSpell = function(itemID)
+            local item = game.items[itemID]
+            if item and item.spell then
+                return "Spell " .. item.spell, item.spell
+            end
+        end,
         RequestLoadItemDataByID = function(itemID)
             game.requested[#game.requested + 1] = itemID
         end,
     }
+
+    _G.C_UnitAuras = {
+        GetBuffDataByIndex = function(_, index)
+            local buff = game.buffs[index]
+            return buff and { name = buff.name, spellId = buff.spellID }
+        end,
+    }
+    _G.InCombatLockdown = function()
+        return game.inCombat
+    end
 
     local ok, err = pcall(run, frame, printed, game)
     for _, name in ipairs(FAKED) do
@@ -231,6 +255,7 @@ describe("Core", function()
                 assert.are.equal("General · no main tree yet", drawn[1].subtitle)
                 local potion = { icon = 134834, name = "Major Healing Potion", loaded = true, count = "3/10" }
                 potion.stocked = false
+                potion.noBuff = false -- a potion's buff isn't tracked
                 assert.are.same({ potion }, drawn[1].lines)
             end)
         end)
@@ -407,6 +432,102 @@ describe("Core", function()
                 _G.SlashCmdList.CONSUMABLESCHECK("add 13446 10")
                 assert.are.equal(_G.ConsumablesCheckDB, ns.db)
                 assert.are.same({ [POTION] = 10 }, _G.ConsumablesCheckDB.lists["WARRIOR:General"])
+            end)
+        end)
+    end)
+
+    describe("buffs", function()
+        local FLASK, FOOD = 13510, 8952
+        local function buffList()
+            return { version = 3, lists = { ["WARRIOR:General"] = { [FLASK] = 1, [FOOD] = 20, [POTION] = 5 } } }
+        end
+        local function stockUp(game)
+            game.items[FLASK] = { count = 1, name = "Flask of the Titans", class = 0, subclass = 3, spell = 17626 }
+            game.items[FOOD] = { count = 20, name = "Roasted Quail", class = 0, subclass = 5, spell = 1131 }
+            game.items[POTION] = { count = 5, name = "Major Healing Potion", class = 0, subclass = 1, spell = 17534 }
+            game.sheetShown = true
+        end
+        local function noBuff(drawn, name)
+            for _, line in ipairs(drawn[#drawn].lines) do
+                if line.name == name then
+                    return line.noBuff
+                end
+            end
+        end
+
+        it("tags a flask and food whose buffs aren't on you, but never a potion", function()
+            withFakeGame(function(frame, _, game)
+                stockUp(game)
+                local _, drawn = logIn(frame, buffList())
+                game.OnShow()
+                assert.is_true(noBuff(drawn, "Flask of the Titans"))
+                assert.is_true(noBuff(drawn, "Roasted Quail"))
+                assert.is_false(noBuff(drawn, "Major Healing Potion"))
+                assert.are.equal(2, drawn[#drawn].missingBuffs)
+            end)
+        end)
+
+        it("clears the tags when the flask's spell and Well Fed are on you", function()
+            withFakeGame(function(frame, _, game)
+                stockUp(game)
+                game.buffs =
+                    { { name = "Flask of the Titans", spellID = 17626 }, { name = "Well Fed", spellID = 1248422 } }
+                local _, drawn = logIn(frame, buffList())
+                game.OnShow()
+                assert.is_false(noBuff(drawn, "Flask of the Titans"))
+                assert.is_false(noBuff(drawn, "Roasted Quail"))
+                assert.are.equal(0, drawn[#drawn].missingBuffs)
+            end)
+        end)
+
+        it("re-reads your buffs when they change and redraws the open panel, ignoring other units", function()
+            withFakeGame(function(frame, _, game)
+                stockUp(game)
+                local _, drawn = logIn(frame, buffList())
+                game.OnShow()
+                game.buffs = { { name = "Flask of the Titans", spellID = 17626 } }
+                local before = #drawn
+                frame:onEvent("UNIT_AURA", "target")
+                assert.are.equal(before, #drawn)
+                frame:onEvent("UNIT_AURA", "player")
+                assert.is_false(noBuff(drawn, "Flask of the Titans"))
+            end)
+        end)
+
+        it("keeps the last reading in combat and catches up when combat ends", function()
+            withFakeGame(function(frame, _, game)
+                stockUp(game)
+                game.buffs = { { name = "Flask of the Titans", spellID = 17626 } }
+                local _, drawn = logIn(frame, buffList())
+                game.OnShow()
+                game.inCombat = true
+                game.buffs = {}
+                frame:onEvent("UNIT_AURA", "player")
+                assert.is_false(noBuff(drawn, "Flask of the Titans"))
+
+                game.inCombat = false
+                frame:onEvent("PLAYER_REGEN_ENABLED")
+                assert.is_true(noBuff(drawn, "Flask of the Titans"))
+            end)
+        end)
+
+        it("doesn't tag a flask whose spell hasn't loaded yet, and asks for it", function()
+            withFakeGame(function(frame, _, game)
+                stockUp(game)
+                game.items[FLASK].spell = nil
+                local _, drawn = logIn(frame, buffList())
+                game.OnShow()
+                assert.is_false(noBuff(drawn, "Flask of the Titans"))
+                assert.is_true(#game.requested > 0 and game.requested[#game.requested] == FLASK)
+            end)
+        end)
+
+        it("tells the minimap tooltip how many buffs are missing", function()
+            withFakeGame(function(frame, _, game)
+                _G.Minimap = {}
+                stockUp(game)
+                local _, drawn = logIn(frame, buffList())
+                assert.are.equal(2, drawn.button.handlers.missingBuffs())
             end)
         end)
     end)

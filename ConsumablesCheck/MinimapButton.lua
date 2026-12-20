@@ -24,11 +24,14 @@ function MinimapButton.angle(dx, dy)
 end
 
 -- The tooltip's lines: the addon, the active list's subtitle, its status in green or red (from UI.model;
--- nil for an empty list), then what each mouse action does.
-function MinimapButton.tooltip(subtitle, status)
+-- nil for an empty list), how many buffs are missing (if any), then what each mouse action does.
+function MinimapButton.tooltip(subtitle, status, missingBuffs)
     local lines = { L.ADDON_TITLE, subtitle }
     if status then
         lines[#lines + 1] = (status.stocked and "|cff21ff21" or "|cffff2121") .. status.text .. "|r"
+    end
+    if missingBuffs and missingBuffs > 0 then
+        lines[#lines + 1] = "|cffff2121" .. L.MISSING_BUFFS:format(missingBuffs) .. "|r"
     end
     lines[#lines + 1] = L.MINIMAP_LEFT
     lines[#lines + 1] = L.MINIMAP_RIGHT
@@ -65,7 +68,7 @@ local function addTextures(button)
 end
 
 -- Makes the button. settings: the saved { angle, hidden }, changed in place when the button is dragged.
--- handlers.click(mouseButton), handlers.subtitle() and handlers.status() for the tooltip, and
+-- handlers.click(mouseButton), handlers.subtitle(), handlers.status() and handlers.missingBuffs() for the tooltip, and
 -- handlers.cursor() for the cursor's screen position (GetCursorPosition in the game).
 function MinimapButton.create(minimap, settings, handlers)
     local button = CreateFrame("Button", "ConsumablesCheckMinimapButton", minimap)
@@ -81,7 +84,7 @@ function MinimapButton.create(minimap, settings, handlers)
     end)
 
     button:SetScript("OnEnter", function(self)
-        local lines = MinimapButton.tooltip(handlers.subtitle(), handlers.status())
+        local lines = MinimapButton.tooltip(handlers.subtitle(), handlers.status(), handlers.missingBuffs())
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
         GameTooltip:SetText(lines[1])
         for i = 2, #lines do
