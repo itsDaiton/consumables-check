@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.8.0](https://github.com/itsDaiton/consumables-check/compare/v0.7.0...v0.8.0) (2026-12-20)
+
+
+### Features
+
+* CC-30 show an all-stocked signal ([#73](https://github.com/itsDaiton/consumables-check/issues/73)) ([bc9ec39](https://github.com/itsDaiton/consumables-check/commit/bc9ec397811314fb8c2ce0052f7c5e7356f87f59))
+* CC-42 remind about missing flask, elixir and food buffs ([#75](https://github.com/itsDaiton/consumables-check/issues/75)) ([5e20824](https://github.com/itsDaiton/consumables-check/commit/5e20824fa1387867a6956916ddc12d9cf80c35d4))
+
 ## [0.7.0](https://github.com/itsDaiton/consumables-check/compare/v0.6.0...v0.7.0) (2026-12-20)
 
 
