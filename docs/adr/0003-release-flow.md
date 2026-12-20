@@ -6,8 +6,8 @@
 
 ## Context
 
-The addon is published on GitHub releases and CurseForge, where guild members install and update it
-through the CurseForge app. nebula-chat uses release-please (Conventional Commits, `feat` and `fix` only)
+The addon is published on GitHub releases and CurseForge, where it is installed and updated through
+the CurseForge app. nebula-chat uses release-please (Conventional Commits, `feat` and `fix` only)
 and auto-merges its release PR. The BigWigs packager builds WoW addon zips, supports WoW Forever since
 v2.6.0, and uploads to CurseForge, Wago, WoWInterface and GitHub releases.
 
@@ -31,6 +31,12 @@ v2.6.0, and uploads to CurseForge, Wago, WoWInterface and GitHub releases.
   it, releases go to GitHub only. (`CF_API_TOKEN` is the packager's current name; `CF_API_KEY` is
   deprecated.)
 - **Tags are plain semver** (`v0.1.0`, `v0.4.7`), so every release is a full release on CurseForge.
+- **The CurseForge project is unlisted**: it isn't searchable, and only people with its link can see it
+  or install it. A release is therefore also the developer's test build: merging the release PR and
+  updating through the CurseForge app is how a new version is tried in game.
+  - *Changed 2026-12-20:* alpha builds on demand (CC-52) were planned for testing without a release and
+    dropped, because an unlisted project's releases already reach no one else. Listing the project
+    publicly would bring them back into question.
 - **The first release is `0.1.0`**, set by `initial-version` in `release-please-config.json`. Without it,
   release-please ignores the manifest's `0.0.0` (no `v0.0.0` tag exists) and proposes `1.0.0`.
 - **release-please runs with `RELEASE_PLEASE_PAT`**, a fine-grained token on this repository (Contents,
