@@ -23,9 +23,17 @@ function MinimapButton.angle(dx, dy)
     return math.deg(math.atan2(dy, dx)) % 360
 end
 
--- The tooltip's lines: the addon, the active list's subtitle, then what each mouse action does.
-function MinimapButton.tooltip(subtitle)
-    return { L.ADDON_TITLE, subtitle, L.MINIMAP_LEFT, L.MINIMAP_RIGHT, L.MINIMAP_DRAG }
+-- The tooltip's lines: the addon, the active list's subtitle, its status in green or red (from UI.model;
+-- nil for an empty list), then what each mouse action does.
+function MinimapButton.tooltip(subtitle, status)
+    local lines = { L.ADDON_TITLE, subtitle }
+    if status then
+        lines[#lines + 1] = (status.stocked and "|cff21ff21" or "|cffff2121") .. status.text .. "|r"
+    end
+    lines[#lines + 1] = L.MINIMAP_LEFT
+    lines[#lines + 1] = L.MINIMAP_RIGHT
+    lines[#lines + 1] = L.MINIMAP_DRAG
+    return lines
 end
 
 -- Puts the button at settings.angle and shows it unless settings.hidden.
@@ -57,8 +65,8 @@ local function addTextures(button)
 end
 
 -- Makes the button. settings: the saved { angle, hidden }, changed in place when the button is dragged.
--- handlers.click(mouseButton), handlers.subtitle() for the tooltip, and handlers.cursor() for the cursor's
--- screen position (GetCursorPosition in the game).
+-- handlers.click(mouseButton), handlers.subtitle() and handlers.status() for the tooltip, and
+-- handlers.cursor() for the cursor's screen position (GetCursorPosition in the game).
 function MinimapButton.create(minimap, settings, handlers)
     local button = CreateFrame("Button", "ConsumablesCheckMinimapButton", minimap)
     button:SetSize(SIZE, SIZE)
@@ -73,7 +81,7 @@ function MinimapButton.create(minimap, settings, handlers)
     end)
 
     button:SetScript("OnEnter", function(self)
-        local lines = MinimapButton.tooltip(handlers.subtitle())
+        local lines = MinimapButton.tooltip(handlers.subtitle(), handlers.status())
         GameTooltip:SetOwner(self, "ANCHOR_LEFT")
         GameTooltip:SetText(lines[1])
         for i = 2, #lines do

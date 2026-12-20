@@ -64,6 +64,24 @@ describe("UI.model", function()
         }, model.lines)
     end)
 
+    it("says how many are missing, or that all are stocked, and nothing for an empty list", function()
+        local item = itemsKnown({})
+        local short = { { itemID = POTION, want = 10, have = 3, stocked = false } }
+        local mixed = {
+            { itemID = POTION, want = 10, have = 3, stocked = false },
+            { itemID = MONGOOSE, want = 5, have = 0, stocked = false },
+            { itemID = 159, want = 5, have = 5, stocked = true },
+        }
+        local full = { { itemID = MONGOOSE, want = 5, have = 6, stocked = true } }
+        local function status(rows)
+            return UI.model({ listName = "Fury", how = "auto", rows = rows, item = item }).status
+        end
+        assert.are.same({ text = "1 missing", stocked = false }, status(short))
+        assert.are.same({ text = "2 missing", stocked = false }, status(mixed))
+        assert.are.same({ text = "All stocked", stocked = true }, status(full))
+        assert.is_nil(status({}))
+    end)
+
     it("shows the item ID until the game has loaded the item's name", function()
         local rows = { { itemID = MONGOOSE, want = 5, have = 2, stocked = false } }
         local model = UI.model({ listName = "General", how = "fallback", rows = rows, item = itemsKnown({}) })
@@ -85,6 +103,8 @@ local function fakeWidget()
                     self.shown = false
                 elseif method == "SetText" then
                     self.text = ...
+                elseif method == "SetTextColor" then
+                    self.color = { ... }
                 elseif method == "SetHeight" then
                     self.height = ...
                 elseif method == "SetPoint" then
@@ -197,6 +217,24 @@ describe("UI.render", function()
         local sheet = {}
         UI.render({ title = "T", subtitle = "S", lines = {} }, sheet)
         assert.are.same({ "TOPLEFT", sheet, "TOPRIGHT", 56, 0 }, frames[1].point)
+    end)
+
+    it("shows the status at the right of the title line, green or red, clear of the X", function()
+        UI.render({ title = "T", subtitle = "S", lines = {}, status = { text = "2 missing", stocked = false } }, {})
+        local status = panel().status
+        assert.are.equal("2 missing", status.text)
+        assert.are.same({ 1, 0.13, 0.13 }, status.color)
+        assert.is_true(status.shown)
+        local anchor, _, _, x = unpack(status.point)
+        assert.are.equal("TOPRIGHT", anchor)
+        assert.is_true(x <= -28)
+
+        UI.render({ title = "T", subtitle = "S", lines = {}, status = { text = "All stocked", stocked = true } }, {})
+        assert.are.equal("All stocked", status.text)
+        assert.are.same({ 0.13, 1, 0.13 }, status.color)
+
+        UI.render({ title = "T", subtitle = "S", lines = {}, empty = "Nothing here" }, {})
+        assert.is_false(status.shown)
     end)
 
     it("gets a tooltip border when the game has the backdrop template", function()

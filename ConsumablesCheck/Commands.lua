@@ -103,7 +103,9 @@ function Commands.listText(subtitle, rows, summary, itemLink)
     if #rows == 0 then
         return L.LIST_EMPTY:format(subtitle)
     end
-    local lines = { L.LIST_HEADER:format(subtitle, summary.stocked, summary.total) }
+    local header = summary.missing == 0 and L.LIST_ALL_STOCKED:format(subtitle)
+        or L.LIST_HEADER:format(subtitle, summary.stocked, summary.total)
+    local lines = { header }
     for _, row in ipairs(rows) do
         local item = itemLink(row.itemID) or L.ITEM_ID:format(row.itemID)
         local colour = row.stocked and GREEN or RED

@@ -29,7 +29,8 @@ click **Install**. Updates then arrive through the app.
 ## Usage
 
 Press **C**. The checklist opens to the right of your character sheet: each item with how many you carry
-and how many you want, red while you're short and green once you have enough.
+and how many you want, red while you're short and green once you have enough. The top right says
+**All stocked** in green when you have everything, or how many items are missing in red.
 
 | Command | What it does |
 | --- | --- |
