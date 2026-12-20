@@ -14,8 +14,11 @@ globals = {
 -- WoW API the addon reads. Add each new API here when Core.lua starts using it.
 read_globals = {
     "C_AddOns",
+    "C_Item",
+    "CharacterFrame",
     "CreateFrame",
     "GetAddOnMetadata",
+    "UnitClass",
 }
 
 -- The dev-only probe looks up every other WoW name through _G, so it needs only these.
@@ -27,5 +30,5 @@ files["tools/probe/"] = {
 files["spec/"] = {
     std = "+busted",
     -- Tests swap these globals for fakes and restore them.
-    globals = { "CreateFrame", "print", "ConsumablesCheckDB" },
+    globals = { "CreateFrame", "print", "ConsumablesCheckDB", "CharacterFrame", "C_Item", "UnitClass" },
 }
