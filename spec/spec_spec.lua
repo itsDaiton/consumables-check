@@ -2,7 +2,9 @@
 local addon = require("spec.helpers.addon")
 
 local function loadSpec()
-    return addon.load("Spec.lua", {}).Spec
+    local ns = {}
+    addon.load("Locale.lua", ns)
+    return addon.load("Spec.lua", ns).Spec
 end
 
 -- A warrior's three trees. key is the stable token Core.lua will pick; name is what the player reads.
@@ -124,5 +126,78 @@ end)
 describe("Spec.characterKey", function()
     it("joins name and realm the way saved overrides are keyed", function()
         assert.are.equal("Thrall-Silvermoon", loadSpec().characterKey("Thrall", "Silvermoon"))
+    end)
+end)
+
+-- Talent nodes as Core.lua reads them: the node's x position and the ranks bought. The warrior's columns
+-- and spacing are from the game (docs/forever-api.md).
+local function node(posX, ranks)
+    return { posX = posX, ranks = ranks }
+end
+
+describe("Spec.columnPoints", function()
+    local Spec
+
+    before_each(function()
+        Spec = loadSpec()
+    end)
+
+    it("adds up the ranks in each of the three columns, left to right", function()
+        local nodes = {
+            node(1620, 5), -- Arms
+            node(2220, 3),
+            node(6220, 5), -- Fury
+            node(5020, 2),
+            node(9680, 1), -- Protection
+            node(10880, 3),
+            node(10280, 0),
+        }
+        assert.are.same({ 8, 7, 4 }, Spec.columnPoints(nodes))
+    end)
+
+    it("splits the warrior's real layout, where the gap between columns is about 2200 and inside one 600", function()
+        local xs = { 1020, 1620, 2220, 2820, 5020, 5620, 6220, 6820, 9080, 9680, 10280, 10880 }
+        local nodes = {}
+        for i, x in ipairs(xs) do
+            -- 1 rank in each Arms node, 2 in each Fury node, 3 in each Protection node
+            nodes[i] = node(x, math.ceil(i / 4))
+        end
+        nodes[#nodes + 1] = node(9680, 5) -- a second node in a column adds to it
+        assert.are.same({ 4, 8, 17 }, Spec.columnPoints(nodes))
+    end)
+
+    it("finds no columns in a tree with fewer than three x positions", function()
+        assert.is_nil(Spec.columnPoints({}))
+        assert.is_nil(Spec.columnPoints({ node(1020, 5), node(5020, 3) }))
+    end)
+end)
+
+describe("Spec.trees", function()
+    local Spec
+
+    before_each(function()
+        Spec = loadSpec()
+    end)
+
+    local warriorNodes = { node(1620, 5), node(2220, 12), node(6220, 31), node(5020, 3), node(9680, 0) }
+
+    it("names a warrior's columns Arms, Fury and Protection, with their points", function()
+        assert.are.same({
+            { key = "Arms", name = "Arms", points = 17 },
+            { key = "Fury", name = "Fury", points = 34 },
+            { key = "Protection", name = "Protection", points = 0 },
+        }, Spec.trees("WARRIOR", warriorNodes))
+    end)
+
+    it("keeps keys without spaces and shows the full name", function()
+        local trees = Spec.trees("DRUID", warriorNodes)
+        assert.are.equal("Feral", trees[2].key)
+        assert.are.equal("Feral Combat", trees[2].name)
+        assert.are.equal("BeastMastery", Spec.trees("HUNTER", warriorNodes)[1].key)
+    end)
+
+    it("has no trees for a class it doesn't know or a tree without three columns", function()
+        assert.is_nil(Spec.trees("DEMONHUNTER", warriorNodes))
+        assert.is_nil(Spec.trees("WARRIOR", {}))
     end)
 end)

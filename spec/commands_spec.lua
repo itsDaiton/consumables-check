@@ -59,19 +59,47 @@ describe("Commands.parse", function()
         assert.are.same({ action = "add", itemID = POTION, count = 10 }, Commands.parse("  ADD   13446   10  "))
         assert.are.same({ action = "toggle" }, Commands.parse("   "))
     end)
+
+    it("picks a tree by the start of its name, any case", function()
+        assert.are.same({ action = "spec", tree = "Prot" }, Commands.parse("spec Prot"))
+        assert.are.same({ action = "spec", tree = "beast mastery" }, Commands.parse("SPEC beast mastery"))
+    end)
+
+    it("goes back to automatic with spec auto", function()
+        assert.are.same({ action = "spec", auto = true }, Commands.parse("spec AUTO"))
+    end)
+
+    it("asks which tree when spec has nothing after it", function()
+        local action, reason = Commands.parse("spec")
+        assert.is_nil(action)
+        assert.are.equal("tree", reason)
+    end)
 end)
 
 -- Locale, Inventory and Commands share one ns, as they do in the game.
 local function loadAll()
     local ns = {}
-    for _, file in ipairs({ "Locale.lua", "Inventory.lua", "Commands.lua" }) do
+    for _, file in ipairs({ "Locale.lua", "Inventory.lua", "Spec.lua", "Commands.lua" }) do
         addon.load(file, ns)
     end
     return ns
 end
 
 local function newDB()
-    return { enabled = true, lists = {} }
+    return { enabled = true, lists = {}, overrides = {} }
+end
+
+-- What Core.lua knows about the character for /ccheck spec.
+local function warriorSpec(trees)
+    return {
+        classFile = "WARRIOR",
+        character = "Daiton-Realm",
+        trees = trees or {
+            { key = "Arms", name = "Arms", points = 17 },
+            { key = "Fury", name = "Fury", points = 34 },
+            { key = "Protection", name = "Protection", points = 0 },
+        },
+    }
 end
 
 describe("Commands.handle", function()
@@ -133,5 +161,56 @@ describe("Commands.handle", function()
         local db = newDB()
         assert.are.equal(L.HELP, Commands.handle("dance", db, "WARRIOR:Fury"))
         assert.are.same(newDB(), db)
+    end)
+
+    it("sets this character's override to the tree that starts with what was typed", function()
+        local db = newDB()
+        local message = Commands.handle("spec prot", db, "WARRIOR:Fury", nil, warriorSpec())
+        assert.are.equal("WARRIOR:Protection", db.overrides["Daiton-Realm"])
+        assert.are.equal("Using the Protection list on this character. /ccheck spec auto goes back.", message)
+    end)
+
+    it("clears the override with spec auto", function()
+        local db = newDB()
+        db.overrides["Daiton-Realm"] = "WARRIOR:Protection"
+        local message = Commands.handle("spec auto", db, "WARRIOR:Protection", nil, warriorSpec())
+        assert.is_nil(db.overrides["Daiton-Realm"])
+        assert.are.equal("Back to automatic: the list follows your talents.", message)
+    end)
+
+    it("names the trees when nothing or more than one fits, and changes nothing", function()
+        local db = newDB()
+        local trees = {
+            { key = "Fire", name = "Fire", points = 0 },
+            { key = "Frost", name = "Frost", points = 0 },
+            { key = "Arcane", name = "Arcane", points = 0 },
+        }
+        local mage = { classFile = "MAGE", character = "Daiton-Realm", trees = trees }
+        assert.are.equal(
+            'No tree starts with "holy". Your trees: Fire, Frost, Arcane.',
+            Commands.handle("spec holy", db, "MAGE:General", nil, mage)
+        )
+        assert.are.equal(
+            '"f" fits more than one tree: Fire, Frost, Arcane.',
+            Commands.handle("spec f", db, "MAGE:General", nil, mage)
+        )
+        assert.are.same({}, db.overrides)
+    end)
+
+    it("says so when the talents can't be read, and changes nothing", function()
+        local db = newDB()
+        local spec = { classFile = "WARRIOR", character = "Daiton-Realm" }
+        assert.are.equal(
+            "Your talent trees can't be read yet, so there's no tree to pick.",
+            Commands.handle("spec fury", db, "WARRIOR:General", nil, spec)
+        )
+        assert.are.same({}, db.overrides)
+    end)
+
+    it("asks which tree when spec has nothing after it", function()
+        assert.are.equal(
+            "Which tree? For example /ccheck spec fury, or /ccheck spec auto.",
+            Commands.handle("spec", newDB(), "WARRIOR:Fury", nil, warriorSpec())
+        )
     end)
 end)

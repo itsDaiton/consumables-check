@@ -15,11 +15,15 @@ globals = {
 read_globals = {
     "BackdropTemplateMixin",
     "C_AddOns",
+    "C_ClassTalents",
     "C_Item",
+    "C_Traits",
     "CharacterFrame",
     "CreateFrame",
     "GetAddOnMetadata",
+    "GetNormalizedRealmName",
     "UnitClass",
+    "UnitName",
 }
 
 -- The dev-only probe looks up every other WoW name through _G, so it needs only these.
@@ -31,5 +35,6 @@ files["tools/probe/"] = {
 files["spec/"] = {
     std = "+busted",
     -- Tests swap these globals for fakes and restore them.
-    globals = { "CreateFrame", "print", "ConsumablesCheckDB", "CharacterFrame", "C_Item", "UnitClass", "BackdropTemplateMixin" },
+    globals = { "CreateFrame", "print", "ConsumablesCheckDB", "CharacterFrame", "C_Item", "UnitClass", "BackdropTemplateMixin", "C_ClassTalents", "C_Traits",
+        "UnitName", "GetNormalizedRealmName" },
 }
