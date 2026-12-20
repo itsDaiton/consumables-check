@@ -18,8 +18,9 @@ without any setup.
 
 ## First playable version
 
-Tracked in [Epic: first playable version](https://github.com/itsDaiton/consumables-check/issues/22).
-The 0.1.x releases set up the project and contain no checklist yet.
+**Done.** Released in 0.4.0 on 2026-12-20 and checked in game; tracked in
+[Epic: first playable version](https://github.com/itsDaiton/consumables-check/issues/22). Since then,
+0.5.0 added a close button on the panel and 0.6.0 a minimap button.
 
 - A checklist next to the character sheet: each item shows how many you have and how many you want,
   in green or red
@@ -47,7 +48,8 @@ Each group is an epic on GitHub: [list overview](https://github.com/itsDaiton/co
 
 ## Milestones
 
-The same six milestones are on [GitHub](https://github.com/itsDaiton/consumables-check/milestones).
+The same six milestones are on [GitHub](https://github.com/itsDaiton/consumables-check/milestones). All six
+are done and closed.
 
 1. Repository set up, and the empty addon loads in game
 2. Check in game which talent and spec functions Forever has
