@@ -109,7 +109,15 @@ local function listName(key)
     return L.TREES[treeKey] or L.GENERAL
 end
 
--- The active list as the panel's subtitle names it, for example "Fury · from your talents".
+-- What the panel shows for the active list: its subtitle, status and rows (UI.model).
+local function activeModel()
+    local key, how = activeList(readSpec())
+    local rows = ns.Inventory.check(ns.db.lists[key] or {}, countItem)
+    return ns.UI.model({ listName = listName(key), how = how, rows = rows, item = itemInfo })
+end
+
+-- The active list as the panel's subtitle names it, for example "Fury · from your talents". Without rows, so
+-- it doesn't ask the game to load item data it won't show.
 local function subtitle()
     local key, how = activeList(readSpec())
     return ns.UI.model({ listName = listName(key), how = how, rows = {}, item = itemInfo }).subtitle
@@ -121,9 +129,7 @@ function ns.Refresh()
         ns.UI.hide()
         return
     end
-    local key, how = activeList(readSpec())
-    local rows = ns.Inventory.check(ns.db.lists[key] or {}, countItem)
-    local model = ns.UI.model({ listName = listName(key), how = how, rows = rows, item = itemInfo })
+    local model = activeModel()
     ns.UI.render(model, CharacterFrame, {
         position = ns.db.panel,
         moved = function(position)
@@ -172,6 +178,9 @@ local function onLoaded()
         ns.minimapButton = ns.MinimapButton.create(Minimap, ns.db.minimap, {
             click = onClick,
             subtitle = subtitle,
+            status = function()
+                return activeModel().status
+            end,
             cursor = GetCursorPosition,
         })
     end

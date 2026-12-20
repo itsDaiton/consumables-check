@@ -65,3 +65,7 @@ list checks what they can't.
     and "N of M stocked", then one line per item, missing first, counts in red or green. Hover an item: its
     tooltip shows. Shift-click it into the chat box: the link goes in. Turn the panel off with `/ccheck`:
     `/ccheck list` still works. Switch to a tree with an empty list: chat says "nothing on this list yet".
+25. Status: with two items short, the panel's title line shows a red "2 missing" at the right, clear of the
+    X, and the minimap tooltip shows the same under the list name. Buy or loot until everything is stocked:
+    the open panel turns to a green "All stocked" without reopening, and `/ccheck list` starts with "all
+    stocked". On a tree with an empty list there's no status.

@@ -12,11 +12,29 @@ local HOW_TEXT = {
     fallback = L.HOW_FALLBACK,
 }
 
+-- How the list stands: { text = "All stocked" or "N missing", stocked }, or nil for an empty list.
+local function status(rows)
+    if #rows == 0 then
+        return nil
+    end
+    local missing = 0
+    for _, row in ipairs(rows) do
+        if not row.stocked then
+            missing = missing + 1
+        end
+    end
+    if missing == 0 then
+        return { text = L.ALL_STOCKED, stocked = true }
+    end
+    return { text = L.MISSING:format(missing), stocked = false }
+end
+
 -- view: { listName, how ("auto", "manual" or "fallback"), rows (from Inventory.check), item(itemID) -> name, icon }
 function UI.model(view)
     local model = {
         title = L.ADDON_TITLE,
         subtitle = L.SUBTITLE:format(view.listName, HOW_TEXT[view.how]),
+        status = status(view.rows),
         lines = {},
     }
     if #view.rows == 0 then
@@ -149,6 +167,11 @@ local function createPanel(parent)
     frame.title = frame:CreateFontString(nil, "ARTWORK", "GameFontNormal")
     frame.title:SetPoint("TOPLEFT", PADDING, -PADDING)
 
+    -- The status sits at the right of the title line, left of the X.
+    frame.status = frame:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
+    frame.status:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -CLOSE_BUTTON_WIDTH, -PADDING)
+    frame.status:SetJustifyH("RIGHT")
+
     frame.subtitle = frame:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
     frame.subtitle:SetPoint("TOPLEFT", frame.title, "BOTTOMLEFT", 0, -2)
 
@@ -201,6 +224,13 @@ function UI.render(model, parent, layout)
     end
     panel.title:SetText(model.title)
     panel.subtitle:SetText(model.subtitle)
+    if model.status then
+        panel.status:SetText(model.status.text)
+        panel.status:SetTextColor(unpack(model.status.stocked and GREEN or RED))
+        panel.status:Show()
+    else
+        panel.status:Hide()
+    end
 
     for index, line in ipairs(model.lines) do
         local row = getRow(index)

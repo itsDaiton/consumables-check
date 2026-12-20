@@ -266,7 +266,8 @@ describe("Commands.listText", function()
             { itemID = 13452, want = 5, have = 0, stocked = false },
             { itemID = POTION, want = 2, have = 2, stocked = true },
         }
-        local text = Commands.listText("Fury · from your talents", rows, { total = 2, stocked = 1 }, linkOf)
+        local text =
+            Commands.listText("Fury · from your talents", rows, { total = 2, stocked = 1, missing = 1 }, linkOf)
         assert.are.equal(
             table.concat({
                 "Fury · from your talents: 1 of 2 stocked",
@@ -277,14 +278,26 @@ describe("Commands.listText", function()
         )
     end)
 
+    it("says all stocked in the header when nothing is missing", function()
+        local rows = { { itemID = POTION, want = 2, have = 3, stocked = true } }
+        local text =
+            Commands.listText("Fury · from your talents", rows, { total = 1, stocked = 1, missing = 0 }, linkOf)
+        assert.are.equal(
+            "Fury · from your talents: all stocked\n"
+                .. "  |cffffffff|Hitem:13446|h[Major Healing Potion]|h|r |cff21ff21 3/2|r",
+            text
+        )
+    end)
+
     it("names an item by its ID while the game has no link for it", function()
         local rows = { { itemID = 99999, want = 1, have = 0, stocked = false } }
-        local text = Commands.listText("General · no main tree yet", rows, { total = 1, stocked = 0 }, linkOf)
+        local text =
+            Commands.listText("General · no main tree yet", rows, { total = 1, stocked = 0, missing = 1 }, linkOf)
         assert.are.equal("General · no main tree yet: 0 of 1 stocked\n  item 99999 |cffff2121 0/1|r", text)
     end)
 
     it("says how to add items when the list is empty", function()
-        local text = Commands.listText("Fury · from your talents", {}, { total = 0, stocked = 0 }, linkOf)
+        local text = Commands.listText("Fury · from your talents", {}, { total = 0, stocked = 0, missing = 0 }, linkOf)
         assert.are.equal(
             "Fury · from your talents: nothing on this list yet. Add items with /ccheck add <item> <count>.",
             text

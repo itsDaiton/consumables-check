@@ -479,11 +479,13 @@ describe("Core", function()
             end)
         end)
 
-        it("names the active list for the tooltip", function()
-            withFakeGame(function(frame)
+        it("names the active list and its status for the tooltip", function()
+            withFakeGame(function(frame, _, game)
                 _G.Minimap = {}
-                local _, drawn = logIn(frame, { version = 2 })
+                game.items[POTION] = { count = 3, name = "Major Healing Potion" }
+                local _, drawn = logIn(frame, { version = 3, lists = { ["WARRIOR:General"] = { [POTION] = 10 } } })
                 assert.are.equal("General · no main tree yet", drawn.button.handlers.subtitle())
+                assert.are.same({ text = "1 missing", stocked = false }, drawn.button.handlers.status())
             end)
         end)
 
