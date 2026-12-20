@@ -34,13 +34,67 @@ local function getVersion()
     return version
 end
 
+-- What the panel needs to know about an item. A name the client hasn't loaded yet comes back nil:
+-- ask for it, and ITEM_DATA_LOAD_RESULT redraws the panel when it arrives.
+local function itemInfo(itemID)
+    local name = C_Item.GetItemNameByID(itemID)
+    if not name then
+        C_Item.RequestLoadItemDataByID(itemID)
+    end
+    return name, C_Item.GetItemIconByID(itemID)
+end
+
+local function countItem(itemID)
+    return C_Item.GetItemCount(itemID) or 0
+end
+
+-- Draws the active list next to the character sheet. Until spec switching (#25) lands, that is the class's
+-- General list.
+function ns.Refresh()
+    if not ns.db.enabled then
+        ns.UI.hide()
+        return
+    end
+    local _, classFile = UnitClass("player")
+    local key, how = ns.Spec.listKey(classFile, {}, nil)
+    local rows = ns.Inventory.check(ns.db.lists[key] or {}, countItem)
+    local model = ns.UI.model({ listName = L.GENERAL, how = how, rows = rows, item = itemInfo })
+    ns.UI.render(model, CharacterFrame)
+end
+
+local function onLoaded()
+    ConsumablesCheckDB = ns.InitDB(ConsumablesCheckDB)
+    ns.db = ConsumablesCheckDB
+    CharacterFrame:HookScript("OnShow", ns.Refresh)
+    print(L.LOADED:format(L.ADDON_TITLE .. " " .. getVersion()))
+end
+
+-- Bags changed, or an item's name arrived (success is false for an item that doesn't exist: no redraw,
+-- so a bad item ID can't loop). The panel only shows with the sheet, so a closed sheet needs nothing.
+local function onGameChange(event, ...)
+    if not ns.db or not CharacterFrame:IsShown() then
+        return
+    end
+    if event == "ITEM_DATA_LOAD_RESULT" then
+        local _, success = ...
+        if not success then
+            return
+        end
+    end
+    ns.Refresh()
+end
+
 local eventFrame = CreateFrame("Frame")
 eventFrame:RegisterEvent("ADDON_LOADED")
-eventFrame:SetScript("OnEvent", function(self, event, loadedName)
-    if event == "ADDON_LOADED" and loadedName == addonName then
-        self:UnregisterEvent("ADDON_LOADED")
-        ConsumablesCheckDB = ns.InitDB(ConsumablesCheckDB)
-        ns.db = ConsumablesCheckDB
-        print(L.LOADED:format(L.ADDON_TITLE .. " " .. getVersion()))
+eventFrame:RegisterEvent("BAG_UPDATE_DELAYED")
+eventFrame:RegisterEvent("ITEM_DATA_LOAD_RESULT")
+eventFrame:SetScript("OnEvent", function(self, event, ...)
+    if event == "ADDON_LOADED" then
+        if ... == addonName then
+            self:UnregisterEvent("ADDON_LOADED")
+            onLoaded()
+        end
+        return
     end
+    onGameChange(event, ...)
 end)

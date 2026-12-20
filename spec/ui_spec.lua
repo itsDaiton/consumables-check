@@ -1,0 +1,141 @@
+local addon = require("spec.helpers.addon")
+
+local POTION = 13446
+local MONGOOSE = 13452
+
+local function loadUI()
+    local ns = {}
+    addon.load("Locale.lua", ns)
+    addon.load("UI.lua", ns)
+    return ns.UI
+end
+
+-- Item data as the game would give it; an item missing here hasn't loaded yet.
+local function itemsKnown(known)
+    return function(itemID)
+        local item = known[itemID]
+        if item then
+            return item.name, item.icon
+        end
+        return nil, 134400
+    end
+end
+
+describe("UI.model", function()
+    local UI
+
+    before_each(function()
+        UI = loadUI()
+    end)
+
+    it("names the list and says it is the fallback before any tree leads", function()
+        local model = UI.model({ listName = "General", how = "fallback", rows = {}, item = itemsKnown({}) })
+        assert.are.equal("Consumables Check", model.title)
+        assert.are.equal("General · no main tree yet", model.subtitle)
+    end)
+
+    it("says whether the list came from talents or from /cc spec", function()
+        local auto = UI.model({ listName = "Fury", how = "auto", rows = {}, item = itemsKnown({}) })
+        local manual = UI.model({ listName = "Protection", how = "manual", rows = {}, item = itemsKnown({}) })
+        assert.are.equal("Fury · from your talents", auto.subtitle)
+        assert.are.equal("Protection · chosen with /cc spec", manual.subtitle)
+    end)
+
+    it("shows a hint and no lines for an empty list", function()
+        local model = UI.model({ listName = "General", how = "fallback", rows = {}, item = itemsKnown({}) })
+        assert.are.equal("Nothing on this list yet.\nAdd items with /cc add <item> <count>", model.empty)
+        assert.are.same({}, model.lines)
+    end)
+
+    it("turns each row into a line with icon, name and have/want, in the rows' order", function()
+        local rows = {
+            { itemID = POTION, want = 10, have = 3, stocked = false },
+            { itemID = MONGOOSE, want = 5, have = 6, stocked = true },
+        }
+        local item = itemsKnown({
+            [POTION] = { name = "Major Healing Potion", icon = 134834 },
+            [MONGOOSE] = { name = "Elixir of the Mongoose", icon = 134812 },
+        })
+        local model = UI.model({ listName = "General", how = "fallback", rows = rows, item = item })
+        assert.is_nil(model.empty)
+        assert.are.same({
+            { icon = 134834, name = "Major Healing Potion", loaded = true, count = "3/10", stocked = false },
+            { icon = 134812, name = "Elixir of the Mongoose", loaded = true, count = "6/5", stocked = true },
+        }, model.lines)
+    end)
+
+    it("shows the item ID until the game has loaded the item's name", function()
+        local rows = { { itemID = MONGOOSE, want = 5, have = 2, stocked = false } }
+        local model = UI.model({ listName = "General", how = "fallback", rows = rows, item = itemsKnown({}) })
+        assert.are.equal("item 13452", model.lines[1].name)
+        assert.is_false(model.lines[1].loaded)
+        assert.are.equal(134400, model.lines[1].icon)
+    end)
+end)
+
+-- A stand-in for the frame API: every widget accepts any method and remembers what it was given.
+local function fakeWidget()
+    local widget = { shown = false, children = {} }
+    return setmetatable(widget, {
+        __index = function(self, method)
+            return function(_, ...)
+                if method == "Show" then
+                    self.shown = true
+                elseif method == "Hide" then
+                    self.shown = false
+                elseif method == "SetText" then
+                    self.text = ...
+                elseif method == "SetHeight" then
+                    self.height = ...
+                elseif method == "CreateTexture" or method == "CreateFontString" then
+                    return fakeWidget()
+                end
+            end
+        end,
+    })
+end
+
+describe("UI.render", function()
+    local UI, savedCreateFrame, frames
+
+    before_each(function()
+        savedCreateFrame = _G.CreateFrame
+        frames = {}
+        _G.CreateFrame = function()
+            local frame = fakeWidget()
+            frames[#frames + 1] = frame
+            return frame
+        end
+        UI = loadUI()
+    end)
+
+    after_each(function()
+        _G.CreateFrame = savedCreateFrame
+    end)
+
+    local function line(name, count, stocked)
+        return { icon = 134400, name = name, loaded = true, count = count, stocked = stocked }
+    end
+
+    it("sizes the panel to its rows and hides rows left over from a longer list", function()
+        UI.render({ title = "T", subtitle = "S", lines = { line("A", "0/1", false), line("B", "2/2", true) } }, {})
+        local panel, firstRow, secondRow = frames[1], frames[2], frames[3]
+        assert.are.equal(100, panel.height) -- 10 + 40 header + 2 rows of 20 + 10
+        assert.are.equal("A", firstRow.name.text)
+        assert.is_true(secondRow.shown)
+
+        UI.render({ title = "T", subtitle = "S", lines = { line("C", "5/5", true) } }, {})
+        assert.are.equal(3, #frames) -- rows are reused, not made again
+        assert.are.equal("C", firstRow.name.text)
+        assert.is_false(secondRow.shown)
+        assert.are.equal(80, panel.height)
+    end)
+
+    it("shows the empty-list hint instead of rows", function()
+        UI.render({ title = "T", subtitle = "S", lines = {}, empty = "Nothing here" }, {})
+        local panel = frames[1]
+        assert.are.equal("Nothing here", panel.empty.text)
+        assert.is_true(panel.empty.shown)
+        assert.are.equal(100, panel.height) -- 10 + 40 header + 40 hint + 10
+    end)
+end)

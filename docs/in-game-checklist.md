@@ -10,4 +10,19 @@ list checks what they can't.
 5. `/reload`. The message appears again, still without errors.
 6. Log out and in. `/dump ConsumablesCheckDB` shows `version = 1` and the data you had before.
 
-Later milestones add steps here as features land: the panel, `/cc` commands, a dual-spec swap.
+7. Press C. A panel titled "Consumables Check" sits to the right of the character sheet, with
+   "General · no main tree yet" under the title and the hint "Nothing on this list yet." Press C again: the
+   panel closes with the sheet.
+8. Put three items on your class's General list (until `/cc add` works), then press C twice:
+
+   ```text
+   /run local k = select(2, UnitClass("player")) .. ":General" ConsumablesCheckDB.lists[k] = { [159] = 5, [117] = 20, [118] = 3 }
+   ```
+
+   Three rows appear: each has an icon, a name and `have/want`. Red rows (missing) come before green
+   (stocked). A name may show as `item 117` for a moment, then fill in.
+9. With the sheet open, buy or drop one of those items. Its count changes without closing the sheet.
+10. `/run ConsumablesCheckDB.enabled = false`, then press C twice: no panel. `/run ConsumablesCheckDB.enabled = true`
+    brings it back on the next open.
+
+Later milestones add steps here as features land: `/cc` commands, a dual-spec swap.

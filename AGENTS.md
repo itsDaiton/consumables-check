@@ -46,7 +46,7 @@ update them; bump them by hand.
 | File | Responsibility |
 | --- | --- |
 | `Locale.lua` | The `L` table with every player-visible string |
-| `Core.lua` | Events, initialization, saved variables; the only file that calls the WoW API |
+| `Core.lua` | Events, initialization, saved variables; the only file that reads game data |
 | `Inventory.lua` | Item counts and checklist state; pure Lua |
 | `Spec.lua` | Resolves the active list key from talent points and the manual override; pure Lua |
 | `UI.lua` | Panel and rows |
@@ -57,7 +57,8 @@ Files that don't exist yet arrive with their milestone. The saved table's shape 
 
 - Every file in `ConsumablesCheck/` starts with `local addonName, ns = ...` and shares state through
   `ns`. Globals are only the ones the game requires: `ConsumablesCheckDB` and the `SLASH_` names.
-- **All WoW API calls live in `Core.lua`.** Logic files (`Inventory.lua`, `Spec.lua`) are pure Lua and
+- **All WoW API calls live in `Core.lua`**, except the frame API (`CreateFrame` and widget methods), which
+  `UI.lua` uses to draw. Logic files (`Inventory.lua`, `Spec.lua`) are pure Lua and
   take what they need as arguments, for example a function that counts an item. That keeps them
   testable with busted without stubbing WoW.
 - Every string the player sees comes from `ns.L` in `Locale.lua`. English only for now.
