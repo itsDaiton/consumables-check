@@ -61,3 +61,7 @@ list checks what they can't.
 23. `/reload`, press C: still where you left it. `/ccheck dock`: chat says "Checklist docked next to the
     character sheet." and the open panel jumps back next to the sheet. `/dump ConsumablesCheckDB.version`
     shows 3.
+24. `/ccheck list` with a few items on the active list, some short and some stocked: chat shows the subtitle
+    and "N of M stocked", then one line per item, missing first, counts in red or green. Hover an item: its
+    tooltip shows. Shift-click it into the chat box: the link goes in. Turn the panel off with `/ccheck`:
+    `/ccheck list` still works. Switch to a tree with an empty list: chat says "nothing on this list yet".

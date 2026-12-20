@@ -37,6 +37,7 @@ and how many you want, red while you're short and green once you have enough.
 | `/ccheck remove <item>` | Take an item off the list |
 | `/ccheck spec <tree>` | Use another tree's list on this character, for example `/ccheck spec prot`; `/ccheck spec auto` goes back |
 | `/ccheck` | Turn the panel off or on |
+| `/ccheck list` | Print the active list in chat, missing items first, with clickable item links |
 | `/ccheck minimap` | Hide or show the minimap button |
 | `/ccheck dock` | Put a moved checklist back next to the character sheet |
 
