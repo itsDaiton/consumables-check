@@ -30,5 +30,8 @@ list checks what they can't.
     prints the help.
 12. `/ccheck`: chat says "Checklist hidden. Type /ccheck to show it again." and the open panel disappears.
     `/reload`, press C: still hidden. `/consumablescheck` shows it again.
+13. Lists survive: with items on the list from step 8, `/reload` and press C: the same rows. Log out and back
+    in: the same rows. Quit the game completely, start it again, log in and press C: the same rows, and
+    `/dump ConsumablesCheckDB.lists` shows them under your class's `:General` key.
 
 Later milestones add steps here as features land: a dual-spec swap.
