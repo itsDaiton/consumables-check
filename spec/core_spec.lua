@@ -4,7 +4,17 @@ local POTION = 13446
 local MONGOOSE = 13452
 
 -- Core.lua touches these globals. Fake only those, and put the originals back.
-local FAKED = { "CreateFrame", "print", "ConsumablesCheckDB", "CharacterFrame", "C_Item", "UnitClass" }
+local FAKED = {
+    "CreateFrame",
+    "print",
+    "ConsumablesCheckDB",
+    "CharacterFrame",
+    "C_Item",
+    "UnitClass",
+    "SlashCmdList",
+    "SLASH_CONSUMABLESCHECK1",
+    "SLASH_CONSUMABLESCHECK2",
+}
 
 -- game.items[itemID] = { count, name, icon }; an item without a name hasn't loaded yet.
 local function withFakeGame(run)
@@ -27,6 +37,7 @@ local function withFakeGame(run)
     _G.print = function(message)
         printed[#printed + 1] = message
     end
+    _G.SlashCmdList = {}
     _G.UnitClass = function()
         return "Warrior", "WARRIOR", 1
     end
@@ -189,6 +200,53 @@ describe("Core", function()
                 local _, drawn = logIn(frame, { version = 1, lists = { ["WARRIOR:General"] = { [MONGOOSE] = 5 } } })
                 game.sheetShown = true
                 frame:onEvent("ITEM_DATA_LOAD_RESULT", MONGOOSE, false)
+                assert.are.equal(0, #drawn)
+            end)
+        end)
+    end)
+
+    describe("/ccheck", function()
+        it("is registered as /ccheck and /consumablescheck", function()
+            withFakeGame(function(frame)
+                logIn(frame, { version = 1 })
+                assert.are.equal("/ccheck", _G.SLASH_CONSUMABLESCHECK1)
+                assert.are.equal("/consumablescheck", _G.SLASH_CONSUMABLESCHECK2)
+                assert.is_function(_G.SlashCmdList.CONSUMABLESCHECK)
+            end)
+        end)
+
+        it("adds a shift-clicked item to the General list, says so and redraws the open panel", function()
+            withFakeGame(function(frame, printed, game)
+                game.items[POTION] = { count = 3, name = "Major Healing Potion", icon = 134834 }
+                local ns, drawn = logIn(frame, { version = 1 })
+                game.sheetShown = true
+                local link = "|cffffffff|Hitem:13446::::::::60:::::|h[Major Healing Potion]|h|r"
+                _G.SlashCmdList.CONSUMABLESCHECK("add " .. link .. " 10")
+                assert.are.same({ [POTION] = 10 }, ns.db.lists["WARRIOR:General"])
+                assert.are.equal("Major Healing Potion: want 10.", printed[#printed])
+                assert.are.equal("3/10", drawn[#drawn].lines[1].count)
+            end)
+        end)
+
+        it("turns the panel off and on, and keeps the choice in saved data", function()
+            withFakeGame(function(frame, printed, game)
+                local ns, drawn = logIn(frame, { version = 1 })
+                game.sheetShown = true
+                _G.SlashCmdList.CONSUMABLESCHECK("")
+                assert.is_false(ns.db.enabled)
+                assert.are.equal("Checklist hidden. Type /ccheck to show it again.", printed[#printed])
+                assert.are.equal("hidden", drawn[#drawn])
+
+                _G.SlashCmdList.CONSUMABLESCHECK("")
+                assert.is_true(ns.db.enabled)
+                assert.are.equal("General · no main tree yet", drawn[#drawn].subtitle)
+            end)
+        end)
+
+        it("doesn't redraw while the sheet is closed", function()
+            withFakeGame(function(frame)
+                local _, drawn = logIn(frame, { version = 1 })
+                _G.SlashCmdList.CONSUMABLESCHECK("add 13446 10")
                 assert.are.equal(0, #drawn)
             end)
         end)

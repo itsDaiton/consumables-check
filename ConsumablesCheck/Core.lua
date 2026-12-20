@@ -48,15 +48,20 @@ local function countItem(itemID)
     return C_Item.GetItemCount(itemID) or 0
 end
 
--- Draws the active list next to the character sheet. Until spec switching (#25) lands, that is the class's
+-- The active list's key and how it was chosen. Until spec switching (#25) lands, that is the class's
 -- General list.
+local function activeList()
+    local _, classFile = UnitClass("player")
+    return ns.Spec.listKey(classFile, {}, nil)
+end
+
+-- Draws the active list next to the character sheet.
 function ns.Refresh()
     if not ns.db.enabled then
         ns.UI.hide()
         return
     end
-    local _, classFile = UnitClass("player")
-    local key, how = ns.Spec.listKey(classFile, {}, nil)
+    local key, how = activeList()
     local rows = ns.Inventory.check(ns.db.lists[key] or {}, countItem)
     local model = ns.UI.model({ listName = L.GENERAL, how = how, rows = rows, item = itemInfo })
     ns.UI.render(model, CharacterFrame)
@@ -82,6 +87,21 @@ local function onGameChange(event, ...)
         end
     end
     ns.Refresh()
+end
+
+-- /ccheck and /consumablescheck. The game finds the handler by name: SLASH_<NAME>1, 2, ... list the
+-- commands, and SlashCmdList.<NAME> runs with the text typed after them.
+SLASH_CONSUMABLESCHECK1 = "/ccheck"
+SLASH_CONSUMABLESCHECK2 = "/consumablescheck"
+SlashCmdList.CONSUMABLESCHECK = function(text)
+    if not ns.db then
+        return
+    end
+    local key = activeList()
+    print(ns.Commands.handle(text, ns.db, key, C_Item.GetItemNameByID))
+    if CharacterFrame:IsShown() then
+        ns.Refresh()
+    end
 end
 
 local eventFrame = CreateFrame("Frame")

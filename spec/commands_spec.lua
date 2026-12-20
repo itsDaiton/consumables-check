@@ -1,4 +1,4 @@
--- Tests for Commands.lua: turning what the player types after /cc into an action.
+-- Tests for Commands.lua: turning what the player types after /ccheck into an action.
 local addon = require("spec.helpers.addon")
 
 local POTION = 13446
@@ -15,7 +15,7 @@ describe("Commands.parse", function()
         Commands = loadCommands()
     end)
 
-    it("toggles the panel when /cc has nothing after it", function()
+    it("toggles the panel when /ccheck has nothing after it", function()
         assert.are.same({ action = "toggle" }, Commands.parse(""))
     end)
 

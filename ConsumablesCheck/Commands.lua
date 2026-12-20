@@ -1,4 +1,4 @@
--- Slash command parsing: turns what the player types after /cc into an action table. Pure Lua: Core.lua
+-- Slash command parsing: turns what the player types after /ccheck into an action table. Pure Lua: Core.lua
 -- carries the action out, so this file never touches the WoW API.
 local _, ns = ...
 
@@ -47,7 +47,7 @@ end
 -- The Locale key for each reason parse and Inventory.setWant give.
 local REFUSALS = { item = "BAD_ITEM", count = "BAD_COUNT" }
 
--- Carries out what the player typed after /cc and returns the line to print in chat.
+-- Carries out what the player typed after /ccheck and returns the line to print in chat.
 -- db: the saved table. listKey: the active list, for example "WARRIOR:Fury" (from Spec.listKey).
 -- itemLink(itemID), optional: the item's link for the message; without it the message names the ID.
 -- A refused command changes nothing, and an empty list is only saved once something is added to it.

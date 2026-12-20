@@ -22,7 +22,7 @@ shape is decided before v0.1.
 2. **Lists are account-wide and keyed `CLASS:Tree`** (for example `WARRIOR:Fury`). All characters of a
    class share the list for a tree. Future presets (v0.4) use the same keys.
 3. **A per-character override only chooses the active list** (`overrides["Name-Realm"] = "WARRIOR:Prot"`),
-   set with `/cc spec <tree>` and cleared with `/cc spec auto`. Per-character list contents wait until
+   set with `/ccheck spec <tree>` and cleared with `/ccheck spec auto`. Per-character list contents wait until
    they're needed.
 
 The saved table:

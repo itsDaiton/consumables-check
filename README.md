@@ -34,12 +34,12 @@ These commands arrive with the first full version:
 
 | Command | What it does |
 | --- | --- |
-| `/cc` | Turn the panel on or off |
-| `/cc add <item> <count>` | Add an item to your current spec's list: shift-click the item, or give its ID |
-| `/cc remove <item>` | Remove an item from the list |
-| `/cc spec <tree>` | Use another tree's list on this character; `/cc spec auto` goes back to automatic |
+| `/ccheck` | Turn the panel on or off |
+| `/ccheck add <item> <count>` | Add an item to your current spec's list: shift-click the item, or give its ID |
+| `/ccheck remove <item>` | Remove an item from the list |
+| `/ccheck spec <tree>` | Use another tree's list on this character; `/ccheck spec auto` goes back to automatic |
 
-`/consumablescheck` works wherever `/cc` does.
+`/consumablescheck` works wherever `/ccheck` does.
 
 ## Bugs and ideas
 
