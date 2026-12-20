@@ -36,7 +36,8 @@ function UI.model(view)
 end
 
 -- Drawing. Sizes match the mockups in the #23 PR and its follow-up. The panel is parented to the character
--- sheet, so the game shows and hides it with the sheet.
+-- sheet, so the game shows and hides it with the sheet. Where it sits is separate: docked next to the sheet,
+-- or, once dragged by its header, anchored to the screen (UIParent) where it was dropped.
 local PANEL_WIDTH = 220
 local PADDING = 10
 local HEADER_HEIGHT = 40
@@ -66,6 +67,12 @@ local panel
 local rowFrames = {}
 -- Set by the X; the panel then stays hidden until the character sheet opens again (UI.sheetOpened).
 local dismissed = false
+-- The latest layout from UI.render: { position, moved(position) }. The drag handlers read it.
+local currentLayout = {}
+-- True while the header is being dragged, so a redraw doesn't put the panel back under the cursor.
+local dragging = false
+-- How much of the header's right end is left to the X, so the X still takes clicks.
+local CLOSE_BUTTON_WIDTH = 28
 
 local function dismiss()
     dismissed = true
@@ -83,12 +90,51 @@ local function addCloseButton(frame)
     button:SetScript("OnClick", dismiss)
 end
 
+-- Docked (no position): next to the sheet, past its tab column. Moved: where it was dropped on the screen.
+local function place(frame, parent, position)
+    frame:ClearAllPoints()
+    if position then
+        frame:SetPoint(position.point, UIParent, position.relativePoint, position.x, position.y)
+    else
+        frame:SetPoint("TOPLEFT", parent, "TOPRIGHT", SHEET_GAP, 0)
+    end
+end
+
+-- An invisible strip over the title and subtitle that takes drags. Rows don't, so dragging from a row does
+-- nothing. StartMoving lets the cursor carry the panel; StopMovingOrSizing drops it, and the game then
+-- anchors it to the screen, which GetPoint reports.
+local function addHeader(frame)
+    local header = CreateFrame("Frame", nil, frame)
+    header:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 0)
+    header:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -CLOSE_BUTTON_WIDTH, 0)
+    header:SetHeight(PADDING + HEADER_HEIGHT)
+    header:EnableMouse(true)
+    header:RegisterForDrag("LeftButton")
+    header:SetScript("OnDragStart", function()
+        dragging = true
+        frame:StartMoving()
+    end)
+    header:SetScript("OnDragStop", function()
+        frame:StopMovingOrSizing()
+        dragging = false
+        local point, _, relativePoint, x, y = frame:GetPoint(1)
+        if currentLayout.moved then
+            currentLayout.moved({ point = point, relativePoint = relativePoint, x = x, y = y })
+        end
+    end)
+end
+
 local function createPanel(parent)
     -- BackdropTemplate works on Forever (0.5.0); still use it only if the game has it, else a plain box.
     local hasBackdrop = BackdropTemplateMixin ~= nil
     local frame = CreateFrame("Frame", "ConsumablesCheckPanel", parent, hasBackdrop and "BackdropTemplate" or nil)
     frame:SetWidth(PANEL_WIDTH)
-    frame:SetPoint("TOPLEFT", parent, "TOPRIGHT", SHEET_GAP, 0)
+    frame:SetMovable(true)
+    frame:SetClampedToScreen(true)
+    -- The game would also remember a dragged frame's spot in its own layout file; the saved data does that.
+    if frame.SetDontSavePosition then
+        frame:SetDontSavePosition(true)
+    end
 
     if hasBackdrop then
         frame:SetBackdrop(BACKDROP)
@@ -111,6 +157,7 @@ local function createPanel(parent)
     frame.empty:SetWidth(PANEL_WIDTH - 2 * PADDING)
     frame.empty:SetJustifyH("LEFT")
 
+    addHeader(frame)
     addCloseButton(frame)
     return frame
 end
@@ -143,10 +190,15 @@ local function getRow(index)
     return row
 end
 
--- Shows a model from UI.model next to parent (the character sheet). A panel closed with the X stays hidden,
--- but its contents are still kept up to date.
-function UI.render(model, parent)
+-- Shows a model from UI.model with parent (the character sheet). A panel closed with the X stays hidden,
+-- but its contents are still kept up to date. layout, optional: { position (where it was dropped, nil when
+-- docked), moved(position) (called when a drag ends) }.
+function UI.render(model, parent, layout)
     panel = panel or createPanel(parent)
+    currentLayout = layout or {}
+    if not dragging then
+        place(panel, parent, currentLayout.position)
+    end
     panel.title:SetText(model.title)
     panel.subtitle:SetText(model.subtitle)
 

@@ -121,8 +121,9 @@ local function logIn(frame, saved)
     _G.ConsumablesCheckDB = saved
     local ns = loadCore()
     local drawn = {}
-    ns.UI.render = function(model)
+    ns.UI.render = function(model, _, layout)
         drawn[#drawn + 1] = model
+        drawn.layout = layout
     end
     ns.UI.hide = function()
         drawn[#drawn + 1] = "hidden"
@@ -146,7 +147,7 @@ describe("Core", function()
                 local ns = loadCore()
                 local db = ns.InitDB(nil)
                 assert.are.same({
-                    version = 2,
+                    version = 3,
                     enabled = true,
                     lists = {},
                     overrides = {},
@@ -155,12 +156,25 @@ describe("Core", function()
             end)
         end)
 
+        it("moves version 2 data to version 3, which leaves the panel docked", function()
+            withFakeGame(function()
+                local ns = loadCore()
+                local minimap = { angle = 90, hidden = true }
+                local saved = { version = 2, enabled = false, lists = {}, overrides = {}, minimap = minimap }
+                local db = ns.InitDB(saved)
+                assert.are.equal(3, db.version)
+                assert.is_nil(db.panel)
+                assert.are.equal(minimap, db.minimap)
+                assert.is_false(db.enabled)
+            end)
+        end)
+
         it("moves version 1 data to version 2 by adding the minimap button's settings", function()
             withFakeGame(function()
                 local ns = loadCore()
                 local saved = { version = 1, enabled = true, lists = { ["WARRIOR:Fury"] = { [13446] = 10 } } }
                 local db = ns.InitDB(saved)
-                assert.are.equal(2, db.version)
+                assert.are.equal(3, db.version)
                 assert.are.same({ angle = 225, hidden = false }, db.minimap)
                 assert.are.equal(10, db.lists["WARRIOR:Fury"][13446])
             end)
@@ -185,7 +199,7 @@ describe("Core", function()
                 local ns = loadCore()
                 frame:onEvent("ADDON_LOADED", addon.NAME)
                 assert.are.equal(ns.db, _G.ConsumablesCheckDB)
-                assert.are.equal(2, ns.db.version)
+                assert.are.equal(3, ns.db.version)
                 assert.are.equal("Consumables Check dev loaded.", printed[1])
             end)
         end)
@@ -352,7 +366,7 @@ describe("Core", function()
                 assert.are.same({ [POTION] = 10 }, ns.db.lists["WARRIOR:General"])
                 assert.is_false(ns.db.enabled)
                 assert.are.equal("WARRIOR:Fury", ns.db.overrides["Daiton-Realm"])
-                assert.are.equal(2, ns.db.version)
+                assert.are.equal(3, ns.db.version)
             end)
         end)
 
@@ -362,6 +376,32 @@ describe("Core", function()
                 _G.SlashCmdList.CONSUMABLESCHECK("add 13446 10")
                 assert.are.equal(_G.ConsumablesCheckDB, ns.db)
                 assert.are.same({ [POTION] = 10 }, _G.ConsumablesCheckDB.lists["WARRIOR:General"])
+            end)
+        end)
+    end)
+
+    describe("the panel's position", function()
+        it("draws the panel where it was dropped, and keeps a new drop in saved data", function()
+            withFakeGame(function(frame, _, game)
+                local spot = { point = "TOPLEFT", relativePoint = "BOTTOMLEFT", x = 812, y = 640 }
+                local ns, drawn = logIn(frame, { version = 3, panel = spot })
+                game.OnShow()
+                assert.are.equal(spot, drawn.layout.position)
+
+                local newSpot = { point = "CENTER", relativePoint = "CENTER", x = 0, y = 0 }
+                drawn.layout.moved(newSpot)
+                assert.are.equal(newSpot, ns.db.panel)
+            end)
+        end)
+
+        it("docks the open panel again with /ccheck dock", function()
+            withFakeGame(function(frame, printed, game)
+                local ns, drawn = logIn(frame, { version = 3, panel = { point = "CENTER", x = 0, y = 0 } })
+                game.sheetShown = true
+                _G.SlashCmdList.CONSUMABLESCHECK("dock")
+                assert.is_nil(ns.db.panel)
+                assert.are.equal("Checklist docked next to the character sheet.", printed[#printed])
+                assert.is_nil(drawn.layout.position)
             end)
         end)
     end)

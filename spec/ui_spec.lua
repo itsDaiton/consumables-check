@@ -89,8 +89,23 @@ local function fakeWidget()
                     self.height = ...
                 elseif method == "SetPoint" then
                     self.point = { ... }
+                    local points = rawget(self, "points") or {}
+                    points[(...)] = { ... }
+                    self.points = points
                 elseif method == "SetBackdrop" then
                     self.backdrop = ...
+                elseif method == "ClearAllPoints" then
+                    self.point = nil
+                elseif method == "SetMovable" then
+                    self.movable = ...
+                elseif method == "SetClampedToScreen" then
+                    self.clamped = ...
+                elseif method == "RegisterForDrag" then
+                    self.dragButton = ...
+                elseif method == "StartMoving" then
+                    self.moving = true
+                elseif method == "StopMovingOrSizing" then
+                    self.moving = false
                 elseif method == "SetScript" then
                     local script, handler = ...
                     self.scripts[script] = handler
@@ -124,7 +139,8 @@ describe("UI.render", function()
         UI = loadUI()
     end)
 
-    -- The panel is the first frame made; rows are the plain frames after it; buttons are separate.
+    -- The panel is the first frame made; rows are the plain frames after it, except the header (the one that
+    -- takes drags); buttons are separate.
     local function panel()
         return frames[1]
     end
@@ -140,7 +156,7 @@ describe("UI.render", function()
     local function rows()
         local found = {}
         for i = 2, #frames do
-            if frames[i].frameType == "Frame" then
+            if frames[i].frameType == "Frame" and not rawget(frames[i], "dragButton") then
                 found[#found + 1] = frames[i]
             end
         end
@@ -195,6 +211,72 @@ describe("UI.render", function()
         UI.render({ title = "T", subtitle = "S", lines = {} }, {})
         assert.is_nil(rawget(frames[1], "template"))
         assert.is_nil(rawget(frames[1], "backdrop"))
+    end)
+
+    describe("moving", function()
+        local MODEL = { title = "T", subtitle = "S", lines = {} }
+
+        local function header()
+            for i = 2, #frames do
+                if rawget(frames[i], "dragButton") then
+                    return frames[i]
+                end
+            end
+        end
+
+        it("is movable, clamped to the screen, and dragged by its header with the left button", function()
+            UI.render(MODEL, {})
+            assert.is_true(panel().movable)
+            assert.is_true(panel().clamped)
+            assert.are.equal("LeftButton", header().dragButton)
+        end)
+
+        it("leaves the X out of the header, so a click on the X still closes the panel", function()
+            UI.render(MODEL, {})
+            local _, _, _, right = unpack(header().points.TOPRIGHT)
+            assert.is_true(right <= -24)
+        end)
+
+        it("moves with the cursor while the header is dragged and reports where it was dropped", function()
+            local moved = {}
+            UI.render(MODEL, {}, {
+                moved = function(position)
+                    moved[#moved + 1] = position
+                end,
+            })
+            header().scripts.OnDragStart(header())
+            assert.is_true(panel().moving)
+            panel().GetPoint = function()
+                return "TOPLEFT", nil, "BOTTOMLEFT", 812, 640
+            end
+            header().scripts.OnDragStop(header())
+            assert.is_false(panel().moving)
+            assert.are.same({ { point = "TOPLEFT", relativePoint = "BOTTOMLEFT", x = 812, y = 640 } }, moved)
+        end)
+
+        it("sits on the screen where it was dropped", function()
+            local screen = {}
+            _G.UIParent = screen
+            local position = { point = "TOPLEFT", relativePoint = "BOTTOMLEFT", x = 812, y = 640 }
+            UI.render(MODEL, {}, { position = position })
+            _G.UIParent = nil
+            assert.are.same({ "TOPLEFT", screen, "BOTTOMLEFT", 812, 640 }, panel().point)
+        end)
+
+        it("docks next to the sheet again when the position is cleared", function()
+            local sheet = {}
+            UI.render(MODEL, sheet, { position = { point = "CENTER", relativePoint = "CENTER", x = 0, y = 0 } })
+            UI.render(MODEL, sheet, {})
+            assert.are.same({ "TOPLEFT", sheet, "TOPRIGHT", 56, 0 }, panel().point)
+        end)
+
+        it("isn't put back in place by a redraw while it is being dragged", function()
+            UI.render(MODEL, {})
+            header().scripts.OnDragStart(header())
+            panel().point = "under the cursor"
+            UI.render(MODEL, {})
+            assert.are.equal("under the cursor", panel().point)
+        end)
     end)
 
     describe("the X", function()

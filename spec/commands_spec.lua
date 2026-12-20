@@ -169,6 +169,13 @@ describe("Commands.handle", function()
         assert.are.equal(225, db.minimap.angle)
     end)
 
+    it("docks a moved panel next to the character sheet again", function()
+        local db = newDB()
+        db.panel = { point = "CENTER", relativePoint = "CENTER", x = 10, y = 20 }
+        assert.are.equal("Checklist docked next to the character sheet.", Commands.handle("dock", db))
+        assert.is_nil(db.panel)
+    end)
+
     it("prints the help for anything else and changes nothing", function()
         local db = newDB()
         assert.are.equal(L.HELP, Commands.handle("dance", db, "WARRIOR:Fury"))
@@ -222,6 +229,11 @@ describe("Commands.handle", function()
     it("shows or hides the minimap button with minimap, any case", function()
         assert.are.same({ action = "minimap" }, Commands.parse("minimap"))
         assert.are.same({ action = "minimap" }, Commands.parse("  MiniMap "))
+    end)
+
+    it("docks the panel with dock, any case", function()
+        assert.are.same({ action = "dock" }, Commands.parse("dock"))
+        assert.are.same({ action = "dock" }, Commands.parse(" DOCK "))
     end)
 
     it("asks which tree when spec has nothing after it", function()

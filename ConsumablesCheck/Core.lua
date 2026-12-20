@@ -2,7 +2,7 @@
 local addonName, ns = ...
 local L = ns.L
 
-local DB_VERSION = 2
+local DB_VERSION = 3
 
 local function newDefaults()
     return {
@@ -12,11 +12,13 @@ local function newDefaults()
         overrides = {},
         -- Version 2: the minimap button. Angle in degrees, 0 to the right and counterclockwise.
         minimap = { angle = 225, hidden = false },
+        -- Version 3: panel, where the panel was dragged to ({ point, relativePoint, x, y }). It has no
+        -- default: nil means docked next to the character sheet.
     }
 end
 
 -- Fills in anything missing from the saved table and keeps everything already there. That is also the
--- whole migration from version 1: it only adds minimap.
+-- whole migration: version 2 only added minimap, and version 3's panel starts out nil (docked).
 function ns.InitDB(saved)
     local db = type(saved) == "table" and saved or {}
     for key, value in pairs(newDefaults()) do
@@ -112,7 +114,12 @@ function ns.Refresh()
     local key, how = activeList(readSpec())
     local rows = ns.Inventory.check(ns.db.lists[key] or {}, countItem)
     local model = ns.UI.model({ listName = listName(key), how = how, rows = rows, item = itemInfo })
-    ns.UI.render(model, CharacterFrame)
+    ns.UI.render(model, CharacterFrame, {
+        position = ns.db.panel,
+        moved = function(position)
+            ns.db.panel = position
+        end,
+    })
 end
 
 -- Carries out what was typed after /ccheck, prints the answer and redraws what it changed.

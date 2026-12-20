@@ -38,8 +38,12 @@ and how many you want, red while you're short and green once you have enough.
 | `/ccheck spec <tree>` | Use another tree's list on this character, for example `/ccheck spec prot`; `/ccheck spec auto` goes back |
 | `/ccheck` | Turn the panel off or on |
 | `/ccheck minimap` | Hide or show the minimap button |
+| `/ccheck dock` | Put a moved checklist back next to the character sheet |
 
 `/consumablescheck` works wherever `/ccheck` does.
+
+**Moving the checklist:** drag it by its title to place it anywhere on the screen; it still opens and
+closes with the character sheet, and stays where you put it. `/ccheck dock` puts it back next to the sheet.
 
 **Minimap button:** left-click opens the character sheet with the checklist, right-click turns the panel
 off or on, and dragging moves the button around the minimap. Its tooltip names the active list. The same

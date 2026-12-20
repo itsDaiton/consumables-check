@@ -55,3 +55,9 @@ list checks what they can't.
     `/ccheck minimap` again: it's back. `/dump ConsumablesCheckDB.version` shows 2.
 21. Addon compartment: click the addon list button at the minimap. "Consumables Check" is listed with the
     potion icon. Left-click it: the character sheet opens. Right-click it: the panel turns off (or on).
+22. Moving: press C and drag the panel by its title to the middle of the screen. Dragging from an item row
+    does nothing. The X still closes it. Press C twice: the panel opens where you left it, not next to the
+    sheet. Try to drag it off the screen's edge: it stops at the edge.
+23. `/reload`, press C: still where you left it. `/ccheck dock`: chat says "Checklist docked next to the
+    character sheet." and the open panel jumps back next to the sheet. `/dump ConsumablesCheckDB.version`
+    shows 3.
