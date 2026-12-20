@@ -13,12 +13,14 @@
 Open your character sheet and see, at a glance, which potions, flasks and food you carry for your current
 spec, and which are missing. Switch from Fury to Protection and the list switches with you.
 
-> **Status: early development.** Current releases only set the addon up and print a message when it loads.
-> The checklist panel and the commands below are being built now.
+> **Status: first playable version.** The checklist, the commands and spec switching work. Tested on a
+> warrior; the talent-tree order of other classes is still being checked in game, so tell us if the panel
+> names the wrong tree.
 
 ## Install
 
-**CurseForge app:** coming soon. The project is waiting for CurseForge's review.
+**CurseForge app:** open the [project page](https://www.curseforge.com/wow/addons/consumables-check) and
+click **Install**. Updates then arrive through the app.
 
 **Manual:**
 
@@ -28,18 +30,24 @@ spec, and which are missing. Switch from Fury to Protection and the list switche
    `...\_forever_\Interface\AddOns\ConsumablesCheck\ConsumablesCheck.toc`.
 3. Start the game. On the character screen, open **AddOns** and check that Consumables Check is enabled.
 
-## Usage (planned)
+## Usage
 
-These commands arrive with the first full version:
+Press **C**. The checklist opens to the right of your character sheet: each item with how many you carry
+and how many you want, red while you're short and green once you have enough.
 
 | Command | What it does |
 | --- | --- |
-| `/ccheck` | Turn the panel on or off |
-| `/ccheck add <item> <count>` | Add an item to your current spec's list: shift-click the item, or give its ID |
-| `/ccheck remove <item>` | Remove an item from the list |
-| `/ccheck spec <tree>` | Use another tree's list on this character; `/ccheck spec auto` goes back to automatic |
+| `/ccheck add <item> <count>` | Want `<count>` of an item on your current spec's list: shift-click the item into chat, or type its ID |
+| `/ccheck remove <item>` | Take an item off the list |
+| `/ccheck spec <tree>` | Use another tree's list on this character, for example `/ccheck spec prot`; `/ccheck spec auto` goes back |
+| `/ccheck` | Turn the panel off or on |
 
 `/consumablescheck` works wherever `/ccheck` does.
+
+**Which list you see:** each talent tree has its own list, shared by all your characters of that class
+(Fury warriors share one, Protection warriors another). The tree with the most points picks the list, and
+a dual-spec swap switches it. Before you spend points, or when two trees tie, you see the class's General
+list. Lists are saved between sessions.
 
 ## Bugs and ideas
 
