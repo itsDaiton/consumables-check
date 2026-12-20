@@ -101,10 +101,26 @@ wait.
 - `UnitClass("player")` and `UnitClassBase("player")` return the class token, such as "WARRIOR".
 - `GetNormalizedRealmName()` returns the realm name without spaces, so `Name-Realm` works as a key.
 
+## Checked through the addon
+
+The in-game checklist passed on 0.5.0. Besides the probe's calls above, that confirms what the addon
+itself uses:
+
+- `UnitName("player")`, for the character key.
+- `C_Item.RequestLoadItemDataByID(itemID)` and `ITEM_DATA_LOAD_RESULT`: a name shown as `item <id>`
+  fills in by itself.
+- `C_Item.GetItemCount(itemID)` above 0, and the count changes on `BAG_UPDATE_DELAYED` while the sheet
+  is open.
+- `C_AddOns.GetAddOnMetadata`, for the version in the loaded message.
+- The `BackdropTemplate` frame template (`BackdropTemplateMixin` exists) and the `UIPanelCloseButton`
+  button template.
+- A dual-spec swap redraws the open panel, and so does a respec inside a talent group. The addon listens
+  to `PLAYER_TALENT_UPDATE` and `TRAIT_CONFIG_UPDATED` for that; which of them fires on a respec is
+  still unknown.
+
 ## Exists, not called yet
 
-`C_AddOns.GetAddOnMetadata`, `C_Container.GetContainerItemInfo`, `C_Item.RequestLoadItemDataByID`,
-`GetItemInfoFromHyperlink`, `ChatEdit_InsertLink`, `hooksecurefunc`, `GetNumSpecializations`,
+`C_Container.GetContainerItemInfo`, `GetItemInfoFromHyperlink`, `ChatEdit_InsertLink`, `hooksecurefunc`, `GetNumSpecializations`,
 `GetPrimarySpecialization`, `C_SpecializationInfo.GetSpecIDs`, `C_ClassTalents.GetConfigIDsBySpecID`,
 `C_Traits.GetSubTreeInfo`.
 
@@ -116,5 +132,5 @@ These are nil on Forever: `GetAddOnMetadata` (use `C_AddOns.GetAddOnMetadata`), 
 ## Still open
 
 - Other classes: the three-column layout has been checked on the warrior only.
-- An item count above 0, and the bank count.
-- A respec inside a talent group, and which event it fires.
+- The bank count.
+- Which event fires on a respec inside a talent group (the panel follows; see above).

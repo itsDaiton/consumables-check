@@ -72,7 +72,7 @@ local function dismiss()
     panel:Hide()
 end
 
--- The game's standard X. UIPanelCloseButton isn't verified on Forever, and CreateFrame throws for a
+-- The game's standard X. UIPanelCloseButton works on Forever (0.5.0), but CreateFrame throws for a
 -- template the game doesn't have, so the panel goes without an X rather than breaking.
 local function addCloseButton(frame)
     local ok, button = pcall(CreateFrame, "Button", nil, frame, "UIPanelCloseButton")
@@ -84,7 +84,7 @@ local function addCloseButton(frame)
 end
 
 local function createPanel(parent)
-    -- BackdropTemplate isn't verified on Forever: use it only if the game has it, else a plain dark box.
+    -- BackdropTemplate works on Forever (0.5.0); still use it only if the game has it, else a plain box.
     local hasBackdrop = BackdropTemplateMixin ~= nil
     local frame = CreateFrame("Frame", "ConsumablesCheckPanel", parent, hasBackdrop and "BackdropTemplate" or nil)
     frame:SetWidth(PANEL_WIDTH)
