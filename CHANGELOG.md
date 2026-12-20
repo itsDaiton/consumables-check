@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/itsDaiton/consumables-check/compare/v0.3.0...v0.3.1) (2026-12-20)
+
+
+### Bug Fixes
+
+* move the panel clear of the sheet's side tabs ([#54](https://github.com/itsDaiton/consumables-check/issues/54)) ([14d2081](https://github.com/itsDaiton/consumables-check/commit/14d20818bb8addf15ac98f499b4ff6e255dc1a2c))
+
 ## [0.3.0](https://github.com/itsDaiton/consumables-check/compare/v0.2.0...v0.3.0) (2026-12-20)
 
 
