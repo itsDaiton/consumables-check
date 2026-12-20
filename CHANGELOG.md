@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.6.0](https://github.com/itsDaiton/consumables-check/compare/v0.5.0...v0.6.0) (2026-12-20)
+
+
+### Features
+
+* CC-63 add a minimap button ([#67](https://github.com/itsDaiton/consumables-check/issues/67)) ([0be7a02](https://github.com/itsDaiton/consumables-check/commit/0be7a0228d3f237ca78ee5356aadbde45484ee30))
+
+
+### Bug Fixes
+
+* CC-27 record what the in-game checklist confirmed ([#65](https://github.com/itsDaiton/consumables-check/issues/65)) ([3fed4e0](https://github.com/itsDaiton/consumables-check/commit/3fed4e02bddfe118956f0ea0728d10b019fe0732))
+
 ## [0.5.0](https://github.com/itsDaiton/consumables-check/compare/v0.4.0...v0.5.0) (2026-12-20)
 
 
