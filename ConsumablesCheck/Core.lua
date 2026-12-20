@@ -2,7 +2,7 @@
 local addonName, ns = ...
 local L = ns.L
 
-local DB_VERSION = 1
+local DB_VERSION = 2
 
 local function newDefaults()
     return {
@@ -10,16 +10,22 @@ local function newDefaults()
         enabled = true,
         lists = {},
         overrides = {},
+        -- Version 2: the minimap button. Angle in degrees, 0 to the right and counterclockwise.
+        minimap = { angle = 225, hidden = false },
     }
 end
 
--- Fills in anything missing from the saved table and keeps everything already there.
+-- Fills in anything missing from the saved table and keeps everything already there. That is also the
+-- whole migration from version 1: it only adds minimap.
 function ns.InitDB(saved)
     local db = type(saved) == "table" and saved or {}
     for key, value in pairs(newDefaults()) do
         if db[key] == nil then
             db[key] = value
         end
+    end
+    if db.version < DB_VERSION then
+        db.version = DB_VERSION
     end
     return db
 end
@@ -91,6 +97,12 @@ local function listName(key)
     return L.TREES[treeKey] or L.GENERAL
 end
 
+-- The active list as the panel's subtitle names it, for example "Fury · from your talents".
+local function subtitle()
+    local key, how = activeList(readSpec())
+    return ns.UI.model({ listName = listName(key), how = how, rows = {}, item = itemInfo }).subtitle
+end
+
 -- Draws the active list next to the character sheet.
 function ns.Refresh()
     if not ns.db.enabled then
@@ -103,6 +115,29 @@ function ns.Refresh()
     ns.UI.render(model, CharacterFrame)
 end
 
+-- Carries out what was typed after /ccheck, prints the answer and redraws what it changed.
+local function runCommand(text)
+    local spec = readSpec()
+    local key = activeList(spec)
+    print(ns.Commands.handle(text, ns.db, key, C_Item.GetItemNameByID, spec))
+    if ns.minimapButton then
+        ns.MinimapButton.update(ns.minimapButton, Minimap, ns.db.minimap)
+    end
+    if CharacterFrame:IsShown() then
+        ns.Refresh()
+    end
+end
+
+-- A click on the minimap button or the addon compartment entry: left opens the character sheet, which
+-- shows the panel; right turns the panel off or on, like /ccheck.
+local function onClick(mouseButton)
+    if mouseButton == "RightButton" then
+        runCommand("")
+    elseif ToggleCharacter then
+        ToggleCharacter("PaperDollFrame")
+    end
+end
+
 local function onLoaded()
     ConsumablesCheckDB = ns.InitDB(ConsumablesCheckDB)
     ns.db = ConsumablesCheckDB
@@ -110,7 +145,22 @@ local function onLoaded()
         ns.UI.sheetOpened()
         ns.Refresh()
     end)
+    if Minimap then
+        ns.minimapButton = ns.MinimapButton.create(Minimap, ns.db.minimap, {
+            click = onClick,
+            subtitle = subtitle,
+            cursor = GetCursorPosition,
+        })
+    end
     print(L.LOADED:format(L.ADDON_TITLE .. " " .. getVersion()))
+end
+
+-- The TOC's AddonCompartmentFunc names this global: the game calls it when the addon's entry in the
+-- compartment (the addon list at the minimap) is clicked, with the addon's name and the mouse button.
+function ConsumablesCheck_OnAddonCompartmentClick(_, mouseButton)
+    if ns.db then
+        onClick(mouseButton)
+    end
 end
 
 -- Bags changed, talents changed (a dual-spec swap or a respec), or an item's name arrived (success is
@@ -134,14 +184,8 @@ end
 SLASH_CONSUMABLESCHECK1 = "/ccheck"
 SLASH_CONSUMABLESCHECK2 = "/consumablescheck"
 SlashCmdList.CONSUMABLESCHECK = function(text)
-    if not ns.db then
-        return
-    end
-    local spec = readSpec()
-    local key = activeList(spec)
-    print(ns.Commands.handle(text, ns.db, key, C_Item.GetItemNameByID, spec))
-    if CharacterFrame:IsShown() then
-        ns.Refresh()
+    if ns.db then
+        runCommand(text)
     end
 end
 
@@ -150,8 +194,8 @@ eventFrame:RegisterEvent("ADDON_LOADED")
 eventFrame:RegisterEvent("BAG_UPDATE_DELAYED")
 eventFrame:RegisterEvent("ITEM_DATA_LOAD_RESULT")
 -- A dual-spec swap fires ACTIVE_TALENT_GROUP_CHANGED (seen in game). PLAYER_TALENT_UPDATE and
--- TRAIT_CONFIG_UPDATED are for a respec inside a group: they register on Forever, but a respec isn't
--- tested in game yet.
+-- TRAIT_CONFIG_UPDATED are for a respec inside a group: the panel follows a respec in game, but which of
+-- the two fires is still unknown.
 eventFrame:RegisterEvent("ACTIVE_TALENT_GROUP_CHANGED")
 eventFrame:RegisterEvent("PLAYER_TALENT_UPDATE")
 eventFrame:RegisterEvent("TRAIT_CONFIG_UPDATED")

@@ -5,6 +5,7 @@ exclude_files = { ".luarocks/", ".release/", ".claude/", "lua_modules/" }
 
 -- Globals the addon owns. The game reads and writes them by name.
 globals = {
+    "ConsumablesCheck_OnAddonCompartmentClick",
     "ConsumablesCheckDB",
     "SLASH_CONSUMABLESCHECK1",
     "SLASH_CONSUMABLESCHECK2",
@@ -20,8 +21,12 @@ read_globals = {
     "C_Traits",
     "CharacterFrame",
     "CreateFrame",
+    "GameTooltip",
     "GetAddOnMetadata",
+    "GetCursorPosition",
     "GetNormalizedRealmName",
+    "Minimap",
+    "ToggleCharacter",
     "UnitClass",
     "UnitName",
 }
@@ -36,5 +41,6 @@ files["spec/"] = {
     std = "+busted",
     -- Tests swap these globals for fakes and restore them.
     globals = { "CreateFrame", "print", "ConsumablesCheckDB", "CharacterFrame", "C_Item", "UnitClass", "BackdropTemplateMixin", "C_ClassTalents", "C_Traits",
-        "UnitName", "GetNormalizedRealmName" },
+        "UnitName", "GetNormalizedRealmName", "Minimap", "ToggleCharacter", "GameTooltip",
+        "ConsumablesCheck_OnAddonCompartmentClick" },
 }

@@ -51,15 +51,17 @@ update them; bump them by hand.
 | `Inventory.lua` | Item counts and checklist state; pure Lua |
 | `Spec.lua` | Resolves the active list key from talent points and the manual override; pure Lua |
 | `UI.lua` | Panel and rows |
+| `MinimapButton.lua` | The minimap button: position math (pure) and the button |
 | `Commands.lua` | Slash command parsing |
 
 Files that don't exist yet arrive with their milestone. The saved table's shape is in
 [ADR-0002](./docs/adr/0002-lists-keyed-by-class-and-talent-tree.md).
 
 - Every file in `ConsumablesCheck/` starts with `local addonName, ns = ...` and shares state through
-  `ns`. Globals are only the ones the game requires: `ConsumablesCheckDB` and the `SLASH_` names.
+  `ns`. Globals are only the ones the game requires: `ConsumablesCheckDB`, the `SLASH_` names, and
+  `ConsumablesCheck_OnAddonCompartmentClick`, which the TOC's `AddonCompartmentFunc` names.
 - **All WoW API calls live in `Core.lua`**, except the frame API (`CreateFrame` and widget methods), which
-  `UI.lua` uses to draw. Logic files (`Inventory.lua`, `Spec.lua`) are pure Lua and
+  `UI.lua` and `MinimapButton.lua` use to draw. Logic files (`Inventory.lua`, `Spec.lua`) are pure Lua and
   take what they need as arguments, for example a function that counts an item. That keeps them
   testable with busted without stubbing WoW.
 - Every string the player sees comes from `ns.L` in `Locale.lua`. English only for now.

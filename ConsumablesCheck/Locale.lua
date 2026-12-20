@@ -50,6 +50,11 @@ ns.L = {
     SPEC_AMBIGUOUS = '"%s" fits more than one tree: %s.',
     SPEC_NO_TREES = "Your talent trees can't be read yet, so there's no tree to pick.",
     SPEC_WHICH = "Which tree? For example /ccheck spec fury, or /ccheck spec auto.",
+    MINIMAP_SHOWN = "Minimap button shown.",
+    MINIMAP_HIDDEN = "Minimap button hidden. Type /ccheck minimap to show it again.",
+    MINIMAP_LEFT = "Left-click: open the character sheet",
+    MINIMAP_RIGHT = "Right-click: turn the checklist on or off",
+    MINIMAP_DRAG = "Drag: move this button",
     BAD_COUNT = "The count must be a whole number from 1 to 1000.",
     HELP = table.concat({
         "Consumables Check commands:",
@@ -57,5 +62,6 @@ ns.L = {
         "  /ccheck add <item> <count> - want <count> of an item; shift-click the item or type its ID",
         "  /ccheck remove <item> - take an item off the list",
         "  /ccheck spec <tree> - use another tree's list on this character; /ccheck spec auto goes back",
+        "  /ccheck minimap - show or hide the minimap button",
     }, "\n"),
 }

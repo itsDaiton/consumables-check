@@ -101,6 +101,14 @@ wait.
 - `UnitClass("player")` and `UnitClassBase("player")` return the class token, such as "WARRIOR".
 - `GetNormalizedRealmName()` returns the realm name without spaces, so `Name-Realm` works as a key.
 
+## Minimap
+
+- `Minimap` is 198 × 198, the retail size. `GetMinimapShape` is nil (only square-minimap addons define it),
+  so the minimap is round.
+- `AddonCompartmentFrame` exists: the retail addon compartment, which the TOC's `AddonCompartmentFunc`
+  and `IconTexture` fill. Not tried yet: the addon's own entry.
+- `Minimap:GetParent()` has no name.
+
 ## Checked through the addon
 
 The in-game checklist passed on 0.5.0. Besides the probe's calls above, that confirms what the addon

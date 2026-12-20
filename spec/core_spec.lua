@@ -18,6 +18,9 @@ local FAKED = {
     "GetNormalizedRealmName",
     "SLASH_CONSUMABLESCHECK1",
     "SLASH_CONSUMABLESCHECK2",
+    "Minimap",
+    "ToggleCharacter",
+    "ConsumablesCheck_OnAddonCompartmentClick",
 }
 
 -- game.items[itemID] = { count, name, icon }; an item without a name hasn't loaded yet.
@@ -124,6 +127,14 @@ local function logIn(frame, saved)
     ns.UI.hide = function()
         drawn[#drawn + 1] = "hidden"
     end
+    -- The minimap button: what it was made with, and each update since.
+    ns.MinimapButton.create = function(minimap, settings, handlers)
+        drawn.button = { minimap = minimap, settings = settings, handlers = handlers, updates = 0 }
+        return drawn.button
+    end
+    ns.MinimapButton.update = function(button)
+        button.updates = button.updates + 1
+    end
     frame:onEvent("ADDON_LOADED", addon.NAME)
     return ns, drawn
 end
@@ -134,7 +145,24 @@ describe("Core", function()
             withFakeGame(function()
                 local ns = loadCore()
                 local db = ns.InitDB(nil)
-                assert.are.same({ version = 1, enabled = true, lists = {}, overrides = {} }, db)
+                assert.are.same({
+                    version = 2,
+                    enabled = true,
+                    lists = {},
+                    overrides = {},
+                    minimap = { angle = 225, hidden = false },
+                }, db)
+            end)
+        end)
+
+        it("moves version 1 data to version 2 by adding the minimap button's settings", function()
+            withFakeGame(function()
+                local ns = loadCore()
+                local saved = { version = 1, enabled = true, lists = { ["WARRIOR:Fury"] = { [13446] = 10 } } }
+                local db = ns.InitDB(saved)
+                assert.are.equal(2, db.version)
+                assert.are.same({ angle = 225, hidden = false }, db.minimap)
+                assert.are.equal(10, db.lists["WARRIOR:Fury"][13446])
             end)
         end)
 
@@ -157,7 +185,7 @@ describe("Core", function()
                 local ns = loadCore()
                 frame:onEvent("ADDON_LOADED", addon.NAME)
                 assert.are.equal(ns.db, _G.ConsumablesCheckDB)
-                assert.are.equal(1, ns.db.version)
+                assert.are.equal(2, ns.db.version)
                 assert.are.equal("Consumables Check dev loaded.", printed[1])
             end)
         end)
@@ -324,7 +352,7 @@ describe("Core", function()
                 assert.are.same({ [POTION] = 10 }, ns.db.lists["WARRIOR:General"])
                 assert.is_false(ns.db.enabled)
                 assert.are.equal("WARRIOR:Fury", ns.db.overrides["Daiton-Realm"])
-                assert.are.equal(1, ns.db.version)
+                assert.are.equal(2, ns.db.version)
             end)
         end)
 
@@ -334,6 +362,81 @@ describe("Core", function()
                 _G.SlashCmdList.CONSUMABLESCHECK("add 13446 10")
                 assert.are.equal(_G.ConsumablesCheckDB, ns.db)
                 assert.are.same({ [POTION] = 10 }, _G.ConsumablesCheckDB.lists["WARRIOR:General"])
+            end)
+        end)
+    end)
+
+    describe("the minimap button", function()
+        it("is made on the minimap with the saved settings", function()
+            withFakeGame(function(frame)
+                _G.Minimap = { name = "Minimap" }
+                local ns, drawn = logIn(frame, { version = 2, minimap = { angle = 90, hidden = false } })
+                assert.are.equal(_G.Minimap, drawn.button.minimap)
+                assert.are.equal(ns.db.minimap, drawn.button.settings)
+            end)
+        end)
+
+        it("isn't made when the game has no minimap", function()
+            withFakeGame(function(frame)
+                local _, drawn = logIn(frame, { version = 2 })
+                assert.is_nil(drawn.button)
+            end)
+        end)
+
+        it("opens the character sheet on a left-click", function()
+            withFakeGame(function(frame)
+                _G.Minimap = {}
+                local opened = {}
+                _G.ToggleCharacter = function(tab)
+                    opened[#opened + 1] = tab
+                end
+                local _, drawn = logIn(frame, { version = 2 })
+                drawn.button.handlers.click("LeftButton")
+                assert.are.same({ "PaperDollFrame" }, opened)
+            end)
+        end)
+
+        it("turns the panel off and on with a right-click, like /ccheck", function()
+            withFakeGame(function(frame, printed, game)
+                _G.Minimap = {}
+                local ns, drawn = logIn(frame, { version = 2 })
+                game.sheetShown = true
+                drawn.button.handlers.click("RightButton")
+                assert.is_false(ns.db.enabled)
+                assert.are.equal("Checklist hidden. Type /ccheck to show it again.", printed[#printed])
+                assert.are.equal("hidden", drawn[#drawn])
+            end)
+        end)
+
+        it("names the active list for the tooltip", function()
+            withFakeGame(function(frame)
+                _G.Minimap = {}
+                local _, drawn = logIn(frame, { version = 2 })
+                assert.are.equal("General · no main tree yet", drawn.button.handlers.subtitle())
+            end)
+        end)
+
+        it("is updated after /ccheck minimap", function()
+            withFakeGame(function(frame)
+                _G.Minimap = {}
+                local ns, drawn = logIn(frame, { version = 2 })
+                _G.SlashCmdList.CONSUMABLESCHECK("minimap")
+                assert.is_true(ns.db.minimap.hidden)
+                assert.are.equal(1, drawn.button.updates)
+            end)
+        end)
+
+        it("gives the addon compartment the same clicks", function()
+            withFakeGame(function(frame)
+                local opened = {}
+                _G.ToggleCharacter = function(tab)
+                    opened[#opened + 1] = tab
+                end
+                local ns = logIn(frame, { version = 2 })
+                _G.ConsumablesCheck_OnAddonCompartmentClick(addon.NAME, "LeftButton")
+                _G.ConsumablesCheck_OnAddonCompartmentClick(addon.NAME, "RightButton")
+                assert.are.same({ "PaperDollFrame" }, opened)
+                assert.is_false(ns.db.enabled)
             end)
         end)
     end)

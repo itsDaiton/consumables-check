@@ -46,3 +46,12 @@ list checks what they can't.
 18. The X: press C. The panel has an X in its top-right corner that doesn't cover the title or subtitle. Click
     it: the panel closes, the sheet stays open. Buy or drop an item: the panel stays closed. Press C twice:
     the panel is back. Click the X, then `/ccheck` twice (off, on): the panel is back.
+19. Minimap button: a potion icon in a gold ring sits on the minimap's bottom-left edge. Hover it: the
+    tooltip says "Consumables Check", the active list, and what left-click, right-click and drag do.
+    Left-click: the character sheet opens with the panel; left-click again closes it. Right-click: chat says
+    "Checklist hidden…"; right-click again shows it.
+20. Drag the button around the minimap: it follows the edge. `/reload`: it's where you left it.
+    `/ccheck minimap`: it disappears and chat says how to get it back. `/reload`: still hidden.
+    `/ccheck minimap` again: it's back. `/dump ConsumablesCheckDB.version` shows 2.
+21. Addon compartment: click the addon list button at the minimap. "Consumables Check" is listed with the
+    potion icon. Left-click it: the character sheet opens. Right-click it: the panel turns off (or on).
