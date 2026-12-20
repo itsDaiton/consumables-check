@@ -177,12 +177,39 @@ describe("Core", function()
                 local ns = loadCore()
                 local db = ns.InitDB(nil)
                 assert.are.same({
-                    version = 3,
+                    version = 4,
                     enabled = true,
                     lists = {},
                     overrides = {},
                     minimap = { angle = 225, hidden = false },
                 }, db)
+            end)
+        end)
+
+        it("moves version 3 lists to rows of one item each, merging nothing", function()
+            withFakeGame(function()
+                local ns = loadCore()
+                local saved = {
+                    version = 3,
+                    lists = { ["WARRIOR:Fury"] = { [12451] = 3, [9206] = 2 }, ["WARRIOR:Arms"] = {} },
+                }
+                local db = ns.InitDB(saved)
+                assert.are.equal(4, db.version)
+                -- Juju Power and Elixir of Greater Strength share a slot, but stay two rows until the next add.
+                assert.are.same(
+                    { { items = { 9206 }, want = 2 }, { items = { 12451 }, want = 3 } },
+                    db.lists["WARRIOR:Fury"]
+                )
+                assert.are.same({}, db.lists["WARRIOR:Arms"])
+            end)
+        end)
+
+        it("leaves version 4 lists as they are", function()
+            withFakeGame(function()
+                local ns = loadCore()
+                local rows = { { items = { 20452, 250070 }, want = 12 } }
+                local db = ns.InitDB({ version = 4, lists = { ["WARRIOR:Fury"] = rows } })
+                assert.are.equal(rows, db.lists["WARRIOR:Fury"])
             end)
         end)
 
@@ -192,7 +219,7 @@ describe("Core", function()
                 local minimap = { angle = 90, hidden = true }
                 local saved = { version = 2, enabled = false, lists = {}, overrides = {}, minimap = minimap }
                 local db = ns.InitDB(saved)
-                assert.are.equal(3, db.version)
+                assert.are.equal(4, db.version)
                 assert.is_nil(db.panel)
                 assert.are.equal(minimap, db.minimap)
                 assert.is_false(db.enabled)
@@ -204,9 +231,9 @@ describe("Core", function()
                 local ns = loadCore()
                 local saved = { version = 1, enabled = true, lists = { ["WARRIOR:Fury"] = { [13446] = 10 } } }
                 local db = ns.InitDB(saved)
-                assert.are.equal(3, db.version)
+                assert.are.equal(4, db.version)
                 assert.are.same({ angle = 225, hidden = false }, db.minimap)
-                assert.are.equal(10, db.lists["WARRIOR:Fury"][13446])
+                assert.are.same({ { items = { 13446 }, want = 10 } }, db.lists["WARRIOR:Fury"])
             end)
         end)
 
@@ -216,7 +243,7 @@ describe("Core", function()
                 local saved = { version = 1, enabled = false, lists = { ["WARRIOR:Fury"] = { [13446] = 10 } } }
                 local db = ns.InitDB(saved)
                 assert.is_false(db.enabled)
-                assert.are.equal(10, db.lists["WARRIOR:Fury"][13446])
+                assert.are.same({ { items = { 13446 }, want = 10 } }, db.lists["WARRIOR:Fury"])
                 assert.are.same({}, db.overrides)
             end)
         end)
@@ -229,7 +256,7 @@ describe("Core", function()
                 local ns = loadCore()
                 frame:onEvent("ADDON_LOADED", addon.NAME)
                 assert.are.equal(ns.db, _G.ConsumablesCheckDB)
-                assert.are.equal(3, ns.db.version)
+                assert.are.equal(4, ns.db.version)
                 assert.are.equal("Consumables Check dev loaded.", printed[1])
             end)
         end)
@@ -256,6 +283,7 @@ describe("Core", function()
                 local potion = { icon = 134834, name = "Major Healing Potion", loaded = true, count = "3/10" }
                 potion.stocked = false
                 potion.noBuff = false -- a potion's buff isn't tracked
+                potion.more = 0
                 assert.are.same({ potion }, drawn[1].lines)
             end)
         end)
@@ -352,7 +380,7 @@ describe("Core", function()
                 game.sheetShown = true
                 local link = "|cffffffff|Hitem:13446::::::::60:::::|h[Major Healing Potion]|h|r"
                 _G.SlashCmdList.CONSUMABLESCHECK("add " .. link .. " 10")
-                assert.are.same({ [POTION] = 10 }, ns.db.lists["WARRIOR:General"])
+                assert.are.same({ { items = { POTION }, want = 10 } }, ns.db.lists["WARRIOR:General"])
                 assert.are.equal("Major Healing Potion: want 10.", printed[#printed])
                 assert.are.equal("3/10", drawn[#drawn].lines[1].count)
             end)
@@ -419,10 +447,10 @@ describe("Core", function()
                 written.overrides["Daiton-Realm"] = "WARRIOR:Fury"
 
                 local ns = logIn(frame, written)
-                assert.are.same({ [POTION] = 10 }, ns.db.lists["WARRIOR:General"])
+                assert.are.same({ { items = { POTION }, want = 10 } }, ns.db.lists["WARRIOR:General"])
                 assert.is_false(ns.db.enabled)
                 assert.are.equal("WARRIOR:Fury", ns.db.overrides["Daiton-Realm"])
-                assert.are.equal(3, ns.db.version)
+                assert.are.equal(4, ns.db.version)
             end)
         end)
 
@@ -431,7 +459,7 @@ describe("Core", function()
                 local ns = logIn(frame, { version = 1, lists = {} })
                 _G.SlashCmdList.CONSUMABLESCHECK("add 13446 10")
                 assert.are.equal(_G.ConsumablesCheckDB, ns.db)
-                assert.are.same({ [POTION] = 10 }, _G.ConsumablesCheckDB.lists["WARRIOR:General"])
+                assert.are.same({ { items = { POTION }, want = 10 } }, _G.ConsumablesCheckDB.lists["WARRIOR:General"])
             end)
         end)
     end)
@@ -519,6 +547,24 @@ describe("Core", function()
                 game.OnShow()
                 assert.is_false(noBuff(drawn, "Flask of the Titans"))
                 assert.is_true(#game.requested > 0 and game.requested[#game.requested] == FLASK)
+            end)
+        end)
+
+        it("counts a slot row's buff as on when any of its items' buff is on", function()
+            withFakeGame(function(frame, _, game)
+                game.items[13452] =
+                    { count = 2, name = "Elixir of the Mongoose", class = 0, subclass = 2, spell = 17538 }
+                game.items[9187] =
+                    { count = 2, name = "Elixir of Greater Agility", class = 0, subclass = 2, spell = 11334 }
+                game.buffs = { { name = "Greater Agility", spellID = 11334 } }
+                game.sheetShown = true
+                local _, drawn = logIn(
+                    frame,
+                    { version = 4, lists = { ["WARRIOR:General"] = { { items = { 13452, 9187 }, want = 3 } } } }
+                )
+                game.OnShow()
+                assert.is_false(drawn[#drawn].lines[1].noBuff)
+                assert.are.equal(1, drawn[#drawn].lines[1].more)
             end)
         end)
 
@@ -696,7 +742,10 @@ describe("Core", function()
                 game.talents = PROTECTION
                 local ns = logIn(frame, savedLists())
                 _G.SlashCmdList.CONSUMABLESCHECK("add 159 5")
-                assert.are.same({ [MONGOOSE] = 5, [159] = 5 }, ns.db.lists["WARRIOR:Protection"])
+                assert.are.same(
+                    { { items = { MONGOOSE }, want = 5 }, { items = { 159 }, want = 5 } },
+                    ns.db.lists["WARRIOR:Protection"]
+                )
             end)
         end)
 

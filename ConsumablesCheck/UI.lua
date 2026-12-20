@@ -52,6 +52,7 @@ function UI.model(view)
             count = row.have .. "/" .. row.want,
             stocked = row.stocked,
             noBuff = row.buff == false,
+            more = row.items and #row.items - 1 or 0,
         }
         if row.buff == false then
             model.missingBuffs = model.missingBuffs + 1
@@ -247,7 +248,7 @@ function UI.render(model, parent, layout)
     for index, line in ipairs(model.lines) do
         local row = getRow(index)
         row.icon:SetTexture(line.icon)
-        row.name:SetText(line.name)
+        row.name:SetText((line.more or 0) > 0 and ("%s |cff9e9e9e+%d|r"):format(line.name, line.more) or line.name)
         row.name:SetTextColor(unpack(line.loaded and WHITE or GREY))
         row.count:SetText(line.count)
         row.count:SetTextColor(unpack(line.stocked and GREEN or RED))

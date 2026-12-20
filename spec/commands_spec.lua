@@ -79,7 +79,7 @@ end)
 -- Locale, Inventory and Commands share one ns, as they do in the game.
 local function loadAll()
     local ns = {}
-    for _, file in ipairs({ "Locale.lua", "Inventory.lua", "Spec.lua", "Commands.lua" }) do
+    for _, file in ipairs({ "Locale.lua", "Inventory.lua", "Slots.lua", "Spec.lua", "Commands.lua" }) do
         addon.load(file, ns)
     end
     return ns
@@ -119,7 +119,14 @@ describe("Commands.handle", function()
     it("adds an item to the active list, starting the list if it is new", function()
         local db = newDB()
         assert.are.equal("item 13446: want 10.", Commands.handle("add 13446 10", db, "WARRIOR:Fury"))
-        assert.are.same({ ["WARRIOR:Fury"] = { [POTION] = 10 } }, db.lists)
+        assert.are.same({ ["WARRIOR:Fury"] = { { items = { POTION }, want = 10 } } }, db.lists)
+    end)
+
+    it("joins an item to the row of another item that fills the same slot", function()
+        local db = newDB()
+        Commands.handle("add 20452 12", db, "WARRIOR:Fury") -- Smoked Desert Dumplings
+        Commands.handle("add 250070 10", db, "WARRIOR:Fury") -- Bear Bruscitti: same Strength food slot
+        assert.are.same({ { items = { 20452, 250070 }, want = 10 } }, db.lists["WARRIOR:Fury"])
     end)
 
     it("names the item with the lookup Core passes in", function()
@@ -132,9 +139,9 @@ describe("Commands.handle", function()
 
     it("refuses a count out of range and leaves the list alone", function()
         local db = newDB()
-        db.lists["WARRIOR:Fury"] = { [POTION] = 10 }
+        db.lists["WARRIOR:Fury"] = { { items = { POTION }, want = 10 } }
         assert.are.equal(L.BAD_COUNT, Commands.handle("add 13446 5000", db, "WARRIOR:Fury"))
-        assert.are.same({ [POTION] = 10 }, db.lists["WARRIOR:Fury"])
+        assert.are.same({ { items = { POTION }, want = 10 } }, db.lists["WARRIOR:Fury"])
     end)
 
     it("refuses what the parser refuses", function()
@@ -146,8 +153,18 @@ describe("Commands.handle", function()
 
     it("removes an item from the active list", function()
         local db = newDB()
-        db.lists["WARRIOR:Fury"] = { [POTION] = 10 }
+        db.lists["WARRIOR:Fury"] = { { items = { POTION }, want = 10 } }
         assert.are.equal("item 13446 removed.", Commands.handle("remove 13446", db, "WARRIOR:Fury"))
+        assert.are.same({}, db.lists["WARRIOR:Fury"])
+    end)
+
+    it("removes a whole slot row and names the other items that went with it", function()
+        local db = newDB()
+        db.lists["WARRIOR:Fury"] = { { items = { 20452, 250070, 250071 }, want = 12 } }
+        assert.are.equal(
+            "item 250070 removed, with item 20452 and item 250071.",
+            Commands.handle("remove 250070", db, "WARRIOR:Fury")
+        )
         assert.are.same({}, db.lists["WARRIOR:Fury"])
     end)
 
@@ -285,6 +302,17 @@ describe("Commands.listText", function()
         assert.are.equal(
             "Fury · from your talents: all stocked\n"
                 .. "  |cffffffff|Hitem:13446|h[Major Healing Potion]|h|r |cff21ff21 3/2|r",
+            text
+        )
+    end)
+
+    it("names the other items of a slot row after its count", function()
+        local rows = { { itemID = 13452, items = { 13452, 9187 }, want = 5, have = 2, stocked = false } }
+        local text =
+            Commands.listText("Fury · from your talents", rows, { total = 1, stocked = 0, missing = 1 }, linkOf)
+        assert.are.equal(
+            "Fury · from your talents: 0 of 1 stocked\n"
+                .. "  |cffffffff|Hitem:13452|h[Elixir of the Mongoose]|h|r |cffff2121 2/5|r, or item 9187",
             text
         )
     end)

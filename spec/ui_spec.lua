@@ -66,6 +66,7 @@ describe("UI.model", function()
                 count = "3/10",
                 stocked = false,
                 noBuff = false,
+                more = 0,
             },
             {
                 icon = 134812,
@@ -74,6 +75,7 @@ describe("UI.model", function()
                 count = "6/5",
                 stocked = true,
                 noBuff = false,
+                more = 0,
             },
         }, model.lines)
     end)
@@ -109,6 +111,12 @@ describe("UI.model", function()
         assert.is_false(model.lines[3].noBuff)
         assert.are.equal(2, model.missingBuffs)
         assert.are.same({ text = "1 missing", stocked = false }, model.status) -- buffs don't count as missing
+    end)
+
+    it("counts the other items of a slot row", function()
+        local rows = { { itemID = 20452, items = { 20452, 250070, 250071 }, want = 12, have = 14, stocked = true } }
+        local model = UI.model({ listName = "Fury", how = "auto", rows = rows, item = itemsKnown({}) })
+        assert.are.equal(2, model.lines[1].more)
     end)
 
     it("shows the item ID until the game has loaded the item's name", function()
@@ -246,6 +254,17 @@ describe("UI.render", function()
         noBuff.noBuff = false
         UI.render({ title = "T", subtitle = "S", lines = { noBuff } }, {})
         assert.are.equal("", row.buffTag.text)
+    end)
+
+    it("adds a grey +N after the name of a slot row", function()
+        local slot = line("Smoked Desert Dumplings", "14/12", true)
+        slot.more = 2
+        UI.render({ title = "T", subtitle = "S", lines = { slot } }, {})
+        assert.are.equal("Smoked Desert Dumplings |cff9e9e9e+2|r", rows()[1].name.text)
+
+        slot.more = 0
+        UI.render({ title = "T", subtitle = "S", lines = { slot } }, {})
+        assert.are.equal("Smoked Desert Dumplings", rows()[1].name.text)
     end)
 
     it("shows the empty-list hint instead of rows", function()

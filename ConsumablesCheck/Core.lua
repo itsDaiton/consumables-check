@@ -2,7 +2,7 @@
 local addonName, ns = ...
 local L = ns.L
 
-local DB_VERSION = 3
+local DB_VERSION = 4
 
 local function newDefaults()
     return {
@@ -18,12 +18,19 @@ local function newDefaults()
 end
 
 -- Fills in anything missing from the saved table and keeps everything already there. That is also the
--- whole migration: version 2 only added minimap, and version 3's panel starts out nil (docked).
+-- whole migration up to version 3: version 2 only added minimap, and version 3's panel starts out nil
+-- (docked). Version 4 reshapes the lists, below.
 function ns.InitDB(saved)
     local db = type(saved) == "table" and saved or {}
     for key, value in pairs(newDefaults()) do
         if db[key] == nil then
             db[key] = value
+        end
+    end
+    -- Version 4: each list became an array of rows (CC-76). Older lists were { [itemID] = count }.
+    if db.version < 4 then
+        for key, list in pairs(db.lists) do
+            db.lists[key] = ns.Inventory.fromMap(list)
         end
     end
     if db.version < DB_VERSION then
@@ -147,11 +154,26 @@ local function buffOf(itemID)
     return ns.Buffs.active(kind, spellID, auras)
 end
 
+-- A row's buff: on (true) when any of its items' buff is on, missing (false) when it is tracked and none is
+-- on, nil when none of its items is tracked.
+local function rowBuff(items)
+    local buff
+    for _, itemID in ipairs(items) do
+        local active = buffOf(itemID)
+        if active then
+            return true
+        elseif active == false then
+            buff = false
+        end
+    end
+    return buff
+end
+
 local function activeModel()
     local key, how = activeList(readSpec())
     local rows = ns.Inventory.check(ns.db.lists[key] or {}, countItem)
     for _, row in ipairs(rows) do
-        row.buff = buffOf(row.itemID)
+        row.buff = rowBuff(row.items)
     end
     return ns.UI.model({ listName = listName(key), how = how, rows = rows, item = itemInfo })
 end
