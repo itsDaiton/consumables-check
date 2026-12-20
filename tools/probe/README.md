@@ -30,8 +30,10 @@ comes first: if the game doesn't load saved data, a restart would wipe the snaps
 
 ## Send the result
 
-Attach this file to [issue #3](https://github.com/itsDaiton/consumables-check/issues/3), and write
-what chat said in steps 3 and 4:
+The file holds data about your character, so keep it out of GitHub: don't attach it to an issue or
+commit it. Give it to the agent directly, with what chat said in steps 3 and 4. The agent keeps the
+character-specific values private and puts only general facts in
+[docs/forever-api.md](../../docs/forever-api.md).
 
 ```text
 <WoW>\_forever_\WTF\Account\<ACCOUNT>\SavedVariables\ConsumablesCheckProbe.lua

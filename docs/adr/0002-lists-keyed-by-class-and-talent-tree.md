@@ -1,6 +1,6 @@
 # ADR-0002: Lists are keyed by class and talent tree, account-wide
 
-- **Status:** Accepted
+- **Status:** Accepted; how a tree is found: [ADR-0004](./0004-talent-trees-are-columns.md)
 - **Date:** 2026-12-13
 - **Deciders:** @itsDaiton
 
