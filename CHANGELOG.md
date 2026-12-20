@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.3.0](https://github.com/itsDaiton/consumables-check/compare/v0.2.0...v0.3.0) (2026-12-20)
+
+
+### Features
+
+* CC-23 show the checklist panel next to the character sheet ([#51](https://github.com/itsDaiton/consumables-check/issues/51)) ([23cc787](https://github.com/itsDaiton/consumables-check/commit/23cc787a8faf2f943669387dcb75ef77cb138829))
+* CC-24 carry out /cc commands on the saved lists ([#48](https://github.com/itsDaiton/consumables-check/issues/48)) ([97fff95](https://github.com/itsDaiton/consumables-check/commit/97fff95798b1d4fda6ac1cf9191f2e7a828a1500))
+
+
+### Bug Fixes
+
+* CC-3 record the WoW Forever API probe results ([#50](https://github.com/itsDaiton/consumables-check/issues/50)) ([cd18708](https://github.com/itsDaiton/consumables-check/commit/cd187084f3a2c9df01e45440a7caf6f50205869c))
+* record that the CurseForge project is unlisted in ADR-0003 ([#53](https://github.com/itsDaiton/consumables-check/issues/53)) ([b55e85c](https://github.com/itsDaiton/consumables-check/commit/b55e85cddbf7ef44575f891601ce222f99b653f9))
+
 ## [0.2.0](https://github.com/itsDaiton/consumables-check/compare/v0.1.6...v0.2.0) (2026-12-18)
 
 
