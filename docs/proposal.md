@@ -24,7 +24,7 @@ The 0.1.x releases set up the project and contain no checklist yet.
 - A checklist next to the character sheet: each item shows how many you have and how many you want,
   in green or red
 - One list per class and spec, picked automatically from your talents, and you can pick a different one
-- Add and remove items with a slash command, `/cc`
+- Add and remove items with a slash command, `/ccheck`
 - Your lists are remembered between sessions
 
 ## Later

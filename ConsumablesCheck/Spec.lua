@@ -41,7 +41,7 @@ local function trim(text)
     return (text:gsub("^%s+", ""):gsub("%s+$", ""))
 end
 
--- The tree whose name starts with what the player typed (any case, spaces ignored), as in "/cc spec prot".
+-- The tree whose name starts with what the player typed (any case, spaces ignored), as in "/ccheck spec prot".
 -- Returns the tree, or nil and the reason: "none" or "ambiguous" (the start fits more than one tree).
 function Spec.findTree(trees, typed)
     local wanted = trim(typed or ""):lower()

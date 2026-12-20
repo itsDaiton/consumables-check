@@ -13,16 +13,22 @@ list checks what they can't.
 7. Press C. A panel titled "Consumables Check" sits to the right of the character sheet, with
    "General · no main tree yet" under the title and the hint "Nothing on this list yet." Press C again: the
    panel closes with the sheet.
-8. Put three items on your class's General list (until `/cc add` works), then press C twice:
+8. Close the sheet and add three items to the General list. Each command answers in chat, for example
+   "Refreshing Spring Water: want 5.":
 
    ```text
-   /run local k = select(2, UnitClass("player")) .. ":General" ConsumablesCheckDB.lists[k] = { [159] = 5, [117] = 20, [118] = 3 }
+   /ccheck add 159 5
+   /ccheck add 117 20
    ```
 
-   Three rows appear: each has an icon, a name and `have/want`. Red rows (missing) come before green
-   (stocked). A name may show as `item 117` for a moment, then fill in.
+   Then shift-click any item from your bags into the chat line after `/ccheck add ` and type ` 3`. Press C:
+   three rows, each with an icon, a name and `have/want`. Red rows (missing) come before green (stocked).
+   A name may show as `item 117` for a moment, then fill in.
 9. With the sheet open, buy or drop one of those items. Its count changes without closing the sheet.
-10. `/run ConsumablesCheckDB.enabled = false`, then press C twice: no panel. `/run ConsumablesCheckDB.enabled = true`
-    brings it back on the next open.
+10. With the sheet open, `/ccheck remove 117`: chat says "Tough Jerky removed." and its row goes away.
+11. `/ccheck add 159 0` and `/ccheck add 159`: chat explains the count, and nothing changes. `/ccheck hello`
+    prints the help.
+12. `/ccheck`: chat says "Checklist hidden. Type /ccheck to show it again." and the open panel disappears.
+    `/reload`, press C: still hidden. `/consumablescheck` shows it again.
 
-Later milestones add steps here as features land: `/cc` commands, a dual-spec swap.
+Later milestones add steps here as features land: a dual-spec swap.
