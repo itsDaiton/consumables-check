@@ -96,6 +96,26 @@ end
 local RED = "|cffff2121"
 local GREEN = "|cff21ff21"
 
+-- The names of items for a chat message: each item's link, or its ID while the game has no link.
+local function names(itemIDs, itemLink, separator)
+    local out = {}
+    for i, id in ipairs(itemIDs) do
+        out[i] = (itemLink and itemLink(id)) or L.ITEM_ID:format(id)
+    end
+    return table.concat(out, separator)
+end
+
+-- A row's items other than the one it shows.
+local function others(row)
+    local out = {}
+    for _, id in ipairs(row.items or {}) do
+        if id ~= row.itemID then
+            out[#out + 1] = id
+        end
+    end
+    return out
+end
+
 -- /ccheck list: the active list as one chat message, a line per item. subtitle: what the panel's subtitle
 -- says, for example "Fury · from your talents". rows and summary: from Inventory.check, missing first.
 -- itemLink(itemID): the item's clickable link, or nil while the game hasn't loaded it.
@@ -109,7 +129,12 @@ function Commands.listText(subtitle, rows, summary, itemLink)
     for _, row in ipairs(rows) do
         local item = itemLink(row.itemID) or L.ITEM_ID:format(row.itemID)
         local colour = row.stocked and GREEN or RED
-        lines[#lines + 1] = ("  %s %s %d/%d|r"):format(item, colour, row.have, row.want)
+        local line = ("  %s %s %d/%d|r"):format(item, colour, row.have, row.want)
+        local more = others(row)
+        if #more > 0 then
+            line = line .. L.LIST_ALSO:format(names(more, itemLink, L.OR))
+        end
+        lines[#lines + 1] = line
     end
     return table.concat(lines, "\n")
 end
@@ -146,7 +171,7 @@ function Commands.handle(text, db, listKey, itemLink, spec)
     local item = (itemLink and itemLink(action.itemID)) or L.ITEM_ID:format(action.itemID)
     if action.action == "add" then
         local list = db.lists[listKey] or {}
-        local ok, refused = ns.Inventory.setWant(list, action.itemID, action.count)
+        local ok, refused = ns.Inventory.setWant(list, action.itemID, action.count, ns.Slots.groupOf)
         if not ok then
             return L[REFUSALS[refused]]
         end
@@ -155,7 +180,12 @@ function Commands.handle(text, db, listKey, itemLink, spec)
     end
     if action.action == "remove" then
         local list = db.lists[listKey]
-        if list and ns.Inventory.remove(list, action.itemID) then
+        local row = list and ns.Inventory.remove(list, action.itemID)
+        if row then
+            local rest = others({ itemID = action.itemID, items = row.items })
+            if #rest > 0 then
+                return L.REMOVED_WITH:format(item, names(rest, itemLink, L.AND))
+            end
             return L.REMOVED:format(item)
         end
         return L.NOT_ON_LIST:format(item)

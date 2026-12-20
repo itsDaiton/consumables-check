@@ -74,3 +74,8 @@ list checks what they can't.
     "Missing buffs: 2". Drink the flask with the sheet open: its tag goes away. Eat until Well Fed: the food
     tag goes away. Enter combat and let a buff run out (or cancel it): the tag stays until combat ends, then
     comes back.
+27. Slots: `/ccheck add` Smoked Desert Dumplings (20452) with 12, then Bear Bruscitti (250070) with 12. Chat
+    confirms both, and the panel has **one** row with a grey "+1", counting both foods. With some of each in
+    your bags, the row shows the one you carry more of. `/ccheck list` names both. `/ccheck remove 250070`:
+    chat says it was removed with Smoked Desert Dumplings, and the row is gone. `/dump
+    ConsumablesCheckDB.version` shows 4, and lists from before still show the same rows.

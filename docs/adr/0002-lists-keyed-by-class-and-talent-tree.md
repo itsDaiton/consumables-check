@@ -29,10 +29,13 @@ The saved table:
 
 ```lua
 ConsumablesCheckDB = {
-  version = 3,                                     -- for migrations; 2 added minimap, 3 panel
+  version = 4,                                     -- for migrations; 2 minimap, 3 panel, 4 rows
   enabled = true,
   lists = {
-    ["WARRIOR:Fury"] = { [13446] = 10 },           -- itemID -> wanted count
+    ["WARRIOR:Fury"] = {                           -- rows; any item of a row counts (#76)
+      { items = { 13446 }, want = 10 },
+      { items = { 20452, 250070 }, want = 12 },    -- a slot: either Strength food
+    },
   },
   overrides = { ["Name-Realm"] = "WARRIOR:Prot" }, -- manual spec choice
   minimap = { angle = 225, hidden = false },       -- the minimap button, account-wide (#63)

@@ -11,6 +11,7 @@
 
 Locale.lua
 Inventory.lua
+Slots.lua
 Buffs.lua
 Spec.lua
 Commands.lua
