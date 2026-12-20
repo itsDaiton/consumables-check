@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.5.0](https://github.com/itsDaiton/consumables-check/compare/v0.4.0...v0.5.0) (2026-12-20)
+
+
+### Features
+
+* CC-62 add an X that hides the panel until the sheet opens again ([#64](https://github.com/itsDaiton/consumables-check/issues/64)) ([fa97daa](https://github.com/itsDaiton/consumables-check/commit/fa97daa499f60f97aba20bf32a496300f8cb82bb))
+
+
+### Bug Fixes
+
+* CC-27 describe what works in the README ([#60](https://github.com/itsDaiton/consumables-check/issues/60)) ([edfb0c7](https://github.com/itsDaiton/consumables-check/commit/edfb0c760f8c13585cd85c5c37adbe6ecffe4d1c))
+
 ## [0.4.0](https://github.com/itsDaiton/consumables-check/compare/v0.3.1...v0.4.0) (2026-12-20)
 
 
