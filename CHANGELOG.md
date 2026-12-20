@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.7.0](https://github.com/itsDaiton/consumables-check/compare/v0.6.0...v0.7.0) (2026-12-20)
+
+
+### Features
+
+* CC-29 print the active list with /ccheck list ([#72](https://github.com/itsDaiton/consumables-check/issues/72)) ([cdc8cc8](https://github.com/itsDaiton/consumables-check/commit/cdc8cc87f8a3db5d59961133963b49b30803c7a7))
+* CC-32 drag the panel by its header and dock it again ([#71](https://github.com/itsDaiton/consumables-check/issues/71)) ([a63af32](https://github.com/itsDaiton/consumables-check/commit/a63af322031cd83748c120837b68f94cec90eb21))
+
+
+### Bug Fixes
+
+* mark the first playable version done in the proposal ([#70](https://github.com/itsDaiton/consumables-check/issues/70)) ([02106ae](https://github.com/itsDaiton/consumables-check/commit/02106aed55f5e21c1289bfd238bfe2e20c330a3b))
+* record the minimap checks from the in-game checklist ([#68](https://github.com/itsDaiton/consumables-check/issues/68)) ([c82bc13](https://github.com/itsDaiton/consumables-check/commit/c82bc1383f31f9910170ee2fc9763de2538f4ef9))
+
 ## [0.6.0](https://github.com/itsDaiton/consumables-check/compare/v0.5.0...v0.6.0) (2026-12-20)
 
 
