@@ -29,10 +29,24 @@ local function status(rows)
     return { text = L.MISSING:format(missing), stocked = false }
 end
 
+-- The items of a slot row besides the one it shows, for its tooltip.
+local function otherItems(row, view)
+    local others = {}
+    for _, itemID in ipairs(row.items or {}) do
+        if itemID ~= row.itemID then
+            local name = view.item(itemID)
+            others[#others + 1] = { name = name or L.ITEM_ID:format(itemID), count = view.count(itemID) }
+        end
+    end
+    return others
+end
+
 -- view: { listName, how ("auto", "manual" or "fallback"), rows (from Inventory.check), item(itemID) -> name, icon,
--- hasPreset (whether the list's spec has a preset, which an empty list then offers) }
+-- count(itemID) -> how many you carry (needed for slot rows), hasPreset (whether the list's spec has a preset,
+-- which an empty list then offers) }
 -- A row's buff field, if Core.lua set it: false when the item's buff isn't on you (the line gets noBuff and
 -- counts in missingBuffs), true when it is, nil when it isn't tracked.
+-- Each line's others: the items that fill the same slot as the shown one, { name, count } each.
 function UI.model(view)
     local model = {
         title = L.ADDON_TITLE,
@@ -47,13 +61,14 @@ function UI.model(view)
     for i, row in ipairs(view.rows) do
         local name, icon = view.item(row.itemID)
         model.lines[i] = {
+            itemID = row.itemID,
             icon = icon,
             name = name or L.ITEM_ID:format(row.itemID),
             loaded = name ~= nil,
             count = row.have .. "/" .. row.want,
             stocked = row.stocked,
             noBuff = row.buff == false,
-            more = row.items and #row.items - 1 or 0,
+            others = otherItems(row, view),
         }
         if row.buff == false then
             model.missingBuffs = model.missingBuffs + 1
@@ -73,6 +88,8 @@ local ROW_HEIGHT = 20
 local ICON_SIZE = 16
 local COUNT_WIDTH = 50
 local EMPTY_HEIGHT = 40
+-- With less room than this right of a row, its tooltip opens to the left. Item tooltips are narrower.
+local TOOLTIP_ROOM = 320
 -- Forever puts a column of tab buttons, about 50 px wide, on the sheet's right edge; start past it.
 local SHEET_GAP = 56
 
@@ -99,6 +116,8 @@ local dismissed = false
 local currentLayout = {}
 -- True while the header is being dragged, so a redraw doesn't put the panel back under the cursor.
 local dragging = false
+-- The row under the cursor, or nil. A redraw while it is set redraws its tooltip too.
+local hoveredRow
 -- How much of the header's right end is left to the X, so the X still takes clicks.
 local CLOSE_BUTTON_WIDTH = 28
 
@@ -195,6 +214,36 @@ local function createPanel(parent)
     return frame
 end
 
+-- The game's own tooltip for the row's item, then the other items a slot row accepts. SetOwner empties the
+-- tooltip, so calling this again redraws it.
+local function showTooltip(row)
+    local line = row.line
+    local right, screenRight = row:GetRight(), UIParent:GetRight()
+    local onLeft = right and screenRight and screenRight - right < TOOLTIP_ROOM
+    GameTooltip:SetOwner(row, onLeft and "ANCHOR_LEFT" or "ANCHOR_RIGHT")
+    if GameTooltip.SetItemByID then
+        GameTooltip:SetItemByID(line.itemID)
+    else
+        GameTooltip:SetText(line.name)
+    end
+    if #line.others > 0 then
+        GameTooltip:AddLine(" ")
+        GameTooltip:AddLine(L.ALSO_COUNTS)
+        for _, other in ipairs(line.others) do
+            GameTooltip:AddLine(L.ITEM_COUNT:format(other.name, other.count), 1, 1, 1)
+        end
+    end
+    GameTooltip:Show()
+end
+
+-- Only the hovered row may hide the tooltip: by then it can belong to something else.
+local function hideTooltip(row)
+    if hoveredRow == row then
+        hoveredRow = nil
+        GameTooltip:Hide()
+    end
+end
+
 -- Rows are made once and reused, so a redraw never creates frames the game can't free.
 local function getRow(index)
     if rowFrames[index] then
@@ -224,6 +273,15 @@ local function getRow(index)
     row.name:SetJustifyH("LEFT")
     row.name:SetWordWrap(false)
 
+    row:EnableMouse(true)
+    row:SetScript("OnEnter", function(self)
+        hoveredRow = self
+        showTooltip(self)
+    end)
+    row:SetScript("OnLeave", hideTooltip)
+    -- A row can go away under the cursor: its item is removed, or the sheet closes.
+    row:SetScript("OnHide", hideTooltip)
+
     rowFrames[index] = row
     return row
 end
@@ -250,7 +308,8 @@ function UI.render(model, parent, layout)
     for index, line in ipairs(model.lines) do
         local row = getRow(index)
         row.icon:SetTexture(line.icon)
-        row.name:SetText((line.more or 0) > 0 and ("%s |cff9e9e9e+%d|r"):format(line.name, line.more) or line.name)
+        row.line = line
+        row.name:SetText(line.name)
         row.name:SetTextColor(unpack(line.loaded and WHITE or GREY))
         row.count:SetText(line.count)
         row.count:SetTextColor(unpack(line.stocked and GREEN or RED))
@@ -259,6 +318,10 @@ function UI.render(model, parent, layout)
     end
     for index = #model.lines + 1, #rowFrames do
         rowFrames[index]:Hide()
+    end
+
+    if hoveredRow then
+        showTooltip(hoveredRow)
     end
 
     local bodyHeight = #model.lines * ROW_HEIGHT
