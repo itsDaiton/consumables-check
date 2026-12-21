@@ -111,9 +111,10 @@ Checked in game with one-line probes for #42:
   has loaded (like `GetItemNameByID`). Flask of the Titans (13510): "Flask of the Titans", 17626. Food
   (8952): "Food", 1131, the eating spell, not the buff.
 - `C_Item.GetItemInfoInstant` gives class 0, subclass 3 for a flask: the retail numbering (2 elixir,
-  3 flask, 5 food and drink). Elixir and food subclasses are assumed from it, not seen yet.
-- An elixir's buff has the elixir's use spell ID (Elixir of the Mongoose 17538, Greater Strength 11405
-  from Elixir of Giants), as in the game data; the item side of that match is from the data, not called.
+  3 flask, 5 food and drink). Elixirs and food follow it too: the addon tags both, and leaves potions and
+  sharpening stones alone.
+- An elixir's buff has the elixir's use spell ID: Elixir of the Mongoose 17538, Elixir of the Phalanx
+  1250920, Greater Strength 11405 (from item 9206).
 - Well Fed has a Forever-only spell ID (1248422), so food is matched by the buff's name.
 
 ## Minimap
@@ -148,6 +149,16 @@ itself uses:
   (0.9.1, CC-80). The redraw that does it runs on `ACTIVE_COMBAT_CONFIG_CHANGED`, the last event of a
   swap. Redrawing on `ACTIVE_TALENT_GROUP_CHANGED` alone wasn't enough: in 0.9.0 the panel kept the old
   list until the sheet was reopened, because at that event the trait API still reads the old group.
+
+Checklist steps 22-28 passed on 0.9.1, which adds:
+
+- Dragging the panel: `SetMovable`, `StartMoving`, `StopMovingOrSizing`, `SetClampedToScreen` and
+  `GetPoint`. The place survives `/reload`.
+- `C_Item.GetItemInfo(itemID)`: its second result is the item's link, which works when printed to chat
+  (tooltip, shift-click).
+- `UNIT_AURA` for "player" fires when a buff starts, and the open panel's "no buff" tag goes away.
+- `InCombatLockdown()` is true in a fight, so the buffs aren't read. `PLAYER_REGEN_ENABLED` fires when
+  combat ends, and a buff cancelled in the fight gets its tag then.
 
 ## Exists, not called yet
 
