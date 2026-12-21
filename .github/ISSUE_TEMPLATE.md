@@ -8,7 +8,6 @@ A ticket is written before implementation, for an agent that has no other contex
     whether it is verified in game (AGENTS.md → WoW Forever facts). No code snippets or line numbers.
   • Title: `type: summary`. Once the issue has a number, edit it to `type: CC-<n> summary`
     (feat or fix; `!` for a breaking change). It becomes the PR title.
-  • Milestone: one of the six on GitHub.
 -->
 
 ## Change type
