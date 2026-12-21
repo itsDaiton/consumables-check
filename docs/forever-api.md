@@ -144,10 +144,10 @@ itself uses:
   button template.
 - A respec inside a talent group redraws the open panel. The addon listens to `PLAYER_TALENT_UPDATE` and
   `TRAIT_CONFIG_UPDATED` for that; which of them fires on a respec is still unknown.
-- A dual-spec swap with the sheet open did **not** switch the panel in 0.9.0: it kept the old list until
-  the sheet was reopened. Redrawing on `ACTIVE_TALENT_GROUP_CHANGED` seems to run before the trait API
-  reads the new group. CC-80 redraws on `ACTIVE_COMBAT_CONFIG_CHANGED` too, the last event of a swap;
-  not yet checked in game.
+- A dual-spec swap with the sheet open switches the panel to the new tree's list when the cast ends
+  (0.9.1, CC-80). The redraw that does it runs on `ACTIVE_COMBAT_CONFIG_CHANGED`, the last event of a
+  swap. Redrawing on `ACTIVE_TALENT_GROUP_CHANGED` alone wasn't enough: in 0.9.0 the panel kept the old
+  list until the sheet was reopened, because at that event the trait API still reads the old group.
 
 ## Exists, not called yet
 
