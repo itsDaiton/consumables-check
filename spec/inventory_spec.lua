@@ -160,6 +160,34 @@ describe("Inventory.setWant", function()
     end)
 end)
 
+describe("Inventory.addItem", function()
+    local Inventory
+
+    before_each(function()
+        Inventory = loadInventory()
+    end)
+
+    it("starts a new row with the given count", function()
+        local list = { { items = { FLASK }, want = 1 } }
+        assert.are.equal("added", (Inventory.addItem(list, POTION, 10, groupOf)))
+        assert.are.same({ { items = { FLASK }, want = 1 }, { items = { POTION }, want = 10 } }, list)
+    end)
+
+    it("joins the row of its slot, which keeps its count", function()
+        local list = { { items = { DUMPLINGS }, want = 12 } }
+        local result, row = Inventory.addItem(list, BRUSCITTI, 5, groupOf)
+        assert.are.equal("joined", result)
+        assert.are.equal(list[1], row)
+        assert.are.same({ { items = { DUMPLINGS, BRUSCITTI }, want = 12 } }, list)
+    end)
+
+    it("changes nothing when the item is already on the list", function()
+        local list = { { items = { DUMPLINGS, BRUSCITTI }, want = 12 } }
+        assert.are.equal("present", (Inventory.addItem(list, BRUSCITTI, 5, groupOf)))
+        assert.are.same({ { items = { DUMPLINGS, BRUSCITTI }, want = 12 } }, list)
+    end)
+end)
+
 describe("Inventory.changeWant", function()
     local Inventory
 

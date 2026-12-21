@@ -21,9 +21,11 @@ read_globals = {
     "C_Traits",
     "C_UnitAuras",
     "CharacterFrame",
+    "ClearCursor",
     "CreateFrame",
     "GameTooltip",
     "GetAddOnMetadata",
+    "GetCursorInfo",
     "GetCursorPosition",
     "GetNormalizedRealmName",
     "InCombatLockdown",
@@ -47,5 +49,5 @@ files["spec/"] = {
     globals = { "CreateFrame", "print", "ConsumablesCheckDB", "CharacterFrame", "C_Item", "UnitClass", "BackdropTemplateMixin", "C_ClassTalents", "C_Traits",
         "UnitName", "GetNormalizedRealmName", "Minimap", "ToggleCharacter", "GameTooltip",
         "ConsumablesCheck_OnAddonCompartmentClick", "UIParent",
-        "C_UnitAuras", "InCombatLockdown", "IsShiftKeyDown" },
+        "C_UnitAuras", "InCombatLockdown", "IsShiftKeyDown", "GetCursorInfo", "ClearCursor" },
 }

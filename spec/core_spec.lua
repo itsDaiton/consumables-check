@@ -24,6 +24,8 @@ local FAKED = {
     "C_UnitAuras",
     "InCombatLockdown",
     "IsShiftKeyDown",
+    "GetCursorInfo",
+    "ClearCursor",
 }
 
 -- game.items[itemID] = { count, name, icon }; an item without a name hasn't loaded yet.
@@ -134,6 +136,13 @@ local function withFakeGame(run)
     end
     _G.IsShiftKeyDown = function()
         return game.shift
+    end
+    -- game.cursor: what is on the cursor, for example { "item", 13446, link }.
+    _G.GetCursorInfo = function()
+        return unpack(game.cursor or {})
+    end
+    _G.ClearCursor = function()
+        game.cursor = nil
     end
 
     local ok, err = pcall(run, frame, printed, game)
@@ -633,6 +642,85 @@ describe("Core", function()
                 assert.are.same({ { items = { MONGOOSE }, want = 3 } }, ns.db.lists["WARRIOR:General"])
                 assert.are.equal("Major Healing Potion removed.", printed[#printed])
                 assert.are.equal(1, #drawn[#drawn].lines)
+            end)
+        end)
+    end)
+
+    describe("dropping an item on the panel", function()
+        local FURY_TALENTS = { { posX = 1020, ranks = 0 }, { posX = 5020, ranks = 31 }, { posX = 9080, ranks = 0 } }
+        local BRUTE_FORCE, RAGE_POTION = 13453, 13442
+
+        local function open(frame, game, lists)
+            game.sheetShown = true
+            local ns, drawn = logIn(frame, { version = 4, lists = lists or {} })
+            game.OnShow()
+            return ns, drawn
+        end
+
+        it("adds it with 5 when no preset has it, clears the cursor, says so and redraws", function()
+            withFakeGame(function(frame, printed, game)
+                game.items[POTION] = { count = 2, name = "Major Healing Potion" }
+                local ns, drawn = open(frame, game)
+                game.cursor = { "item", POTION, "link" }
+                drawn.layout.drop()
+                assert.are.same({ { items = { POTION }, want = 5 } }, ns.db.lists["WARRIOR:General"])
+                assert.is_nil(game.cursor)
+                assert.are.equal("Major Healing Potion: want 5.", printed[#printed])
+                assert.are.equal("2/5", drawn[#drawn].lines[1].count)
+            end)
+        end)
+
+        it("starts with the count the spec's preset has for the item's slot", function()
+            withFakeGame(function(frame, _, game)
+                game.talents = FURY_TALENTS
+                local ns, drawn = open(frame, game)
+                game.cursor = { "item", RAGE_POTION }
+                drawn.layout.drop()
+                game.cursor = { "item", BRUTE_FORCE } -- not in the Fury preset
+                drawn.layout.drop()
+                assert.are.same(
+                    { { items = { RAGE_POTION }, want = 10 }, { items = { BRUTE_FORCE }, want = 5 } },
+                    ns.db.lists["WARRIOR:Fury"]
+                )
+            end)
+        end)
+
+        it("joins the row of its slot and names it, or says the item is already there", function()
+            withFakeGame(function(frame, printed, game)
+                game.items[20452] = { name = "Smoked Desert Dumplings" }
+                game.items[250070] = { name = "Bear Bruscitti" }
+                local ns, drawn = open(frame, game, { ["WARRIOR:General"] = { { items = { 20452 }, want = 8 } } })
+                game.cursor = { "item", 250070 }
+                drawn.layout.drop()
+                assert.are.same({ { items = { 20452, 250070 }, want = 8 } }, ns.db.lists["WARRIOR:General"])
+                assert.are.equal("Bear Bruscitti now counts for the Smoked Desert Dumplings row.", printed[#printed])
+
+                game.cursor = { "item", 250070 }
+                drawn.layout.drop()
+                assert.are.same({ { items = { 20452, 250070 }, want = 8 } }, ns.db.lists["WARRIOR:General"])
+                assert.are.equal("Bear Bruscitti is already on this list.", printed[#printed])
+            end)
+        end)
+
+        it("leaves anything but an item on the cursor, and does nothing with an empty one", function()
+            withFakeGame(function(frame, printed, game)
+                local ns, drawn = open(frame, game)
+                local before = #printed
+                drawn.layout.drop()
+                game.cursor = { "spell", 1 }
+                drawn.layout.drop()
+                assert.are.same({ "spell", 1 }, game.cursor)
+                assert.is_nil(ns.db.lists["WARRIOR:General"])
+                assert.are.equal(before, #printed)
+            end)
+        end)
+
+        it("does nothing when the game has no GetCursorInfo", function()
+            withFakeGame(function(frame, _, game)
+                _G.GetCursorInfo = nil
+                local ns, drawn = open(frame, game)
+                drawn.layout.drop()
+                assert.is_nil(ns.db.lists["WARRIOR:General"])
             end)
         end)
     end)
