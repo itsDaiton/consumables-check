@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.9.0](https://github.com/itsDaiton/consumables-check/compare/v0.8.0...v0.9.0) (2026-12-21)
+
+
+### Features
+
+* CC-37 offer a preset list for each spec ([#79](https://github.com/itsDaiton/consumables-check/issues/79)) ([33f5363](https://github.com/itsDaiton/consumables-check/commit/33f53639f2317e6378e2951e82970de22f73e889))
+* CC-76 let a list row accept any of several items ([#77](https://github.com/itsDaiton/consumables-check/issues/77)) ([4aaa81e](https://github.com/itsDaiton/consumables-check/commit/4aaa81eec9bffba0d86643a6dd687af338917aac))
+
 ## [0.8.0](https://github.com/itsDaiton/consumables-check/compare/v0.7.0...v0.8.0) (2026-12-20)
 
 
