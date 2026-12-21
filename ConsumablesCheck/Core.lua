@@ -192,6 +192,22 @@ local function subtitle()
     return ns.UI.model({ listName = listName(key), how = how, rows = {}, item = itemInfo }).subtitle
 end
 
+-- Defined below; the panel's x runs the same command as typing it.
+local runCommand
+
+-- How far one click on the panel's - or + goes with Shift held.
+local SHIFT_STEP = 5
+
+-- A click on a row's - or +: direction is -1 or 1.
+local function changeWant(itemID, direction)
+    local shift = IsShiftKeyDown and IsShiftKeyDown()
+    local list = ns.db.lists[activeList(readSpec())]
+    if list then
+        ns.Inventory.changeWant(list, itemID, direction * (shift and SHIFT_STEP or 1))
+        ns.Refresh()
+    end
+end
+
 -- Draws the active list next to the character sheet.
 function ns.Refresh()
     if not ns.db.enabled then
@@ -204,11 +220,15 @@ function ns.Refresh()
         moved = function(position)
             ns.db.panel = position
         end,
+        change = changeWant,
+        remove = function(itemID)
+            runCommand("remove " .. itemID)
+        end,
     })
 end
 
 -- Carries out what was typed after /ccheck, prints the answer and redraws what it changed.
-local function runCommand(text)
+function runCommand(text)
     local spec = readSpec()
     local key = activeList(spec)
     local action = ns.Commands.parse(text)

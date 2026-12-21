@@ -61,6 +61,14 @@ function Inventory.setWant(list, itemID, count, groupOf)
     return true
 end
 
+-- Changes the wanted count of itemID's row by step (negative to lower it), keeping it between 1 and MAX_WANT.
+function Inventory.changeWant(list, itemID, step)
+    local row = rowWith(list, itemID)
+    if row then
+        row.want = math.max(1, math.min(MAX_WANT, row.want + step))
+    end
+end
+
 -- Takes the row holding itemID off the list, whichever of its items was named. Returns the row, or nil.
 function Inventory.remove(list, itemID)
     local row, index = rowWith(list, itemID)

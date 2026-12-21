@@ -23,6 +23,7 @@ local FAKED = {
     "ConsumablesCheck_OnAddonCompartmentClick",
     "C_UnitAuras",
     "InCombatLockdown",
+    "IsShiftKeyDown",
 }
 
 -- game.items[itemID] = { count, name, icon }; an item without a name hasn't loaded yet.
@@ -130,6 +131,9 @@ local function withFakeGame(run)
     }
     _G.InCombatLockdown = function()
         return game.inCombat
+    end
+    _G.IsShiftKeyDown = function()
+        return game.shift
     end
 
     local ok, err = pcall(run, frame, printed, game)
@@ -287,6 +291,8 @@ describe("Core", function()
                 potion.stocked = false
                 potion.noBuff = false -- a potion's buff isn't tracked
                 potion.itemID = POTION
+                potion.key = POTION
+                potion.want = 10
                 potion.others = {}
                 assert.are.same({ potion }, drawn[1].lines)
             end)
@@ -578,6 +584,55 @@ describe("Core", function()
                 stockUp(game)
                 local _, drawn = logIn(frame, buffList())
                 assert.are.equal(2, drawn.button.handlers.missingBuffs())
+            end)
+        end)
+    end)
+
+    describe("editing on the panel", function()
+        local function twoRows()
+            return {
+                version = 4,
+                lists = {
+                    ["WARRIOR:General"] = { { items = { POTION }, want = 10 }, { items = { MONGOOSE }, want = 3 } },
+                },
+            }
+        end
+
+        it("changes the wanted count by one, or by five with Shift, and redraws", function()
+            withFakeGame(function(frame, _, game)
+                local ns, drawn = logIn(frame, twoRows())
+                game.sheetShown = true
+                game.OnShow()
+                local list = ns.db.lists["WARRIOR:General"]
+                drawn.layout.change(POTION, 1)
+                assert.are.equal(11, list[1].want)
+                assert.are.equal("0/11", drawn[#drawn].lines[1].count)
+                game.shift = true
+                drawn.layout.change(POTION, -1)
+                assert.are.equal(6, list[1].want)
+            end)
+        end)
+
+        it("steps by one when the game has no IsShiftKeyDown", function()
+            withFakeGame(function(frame, _, game)
+                _G.IsShiftKeyDown = nil
+                local ns, drawn = logIn(frame, twoRows())
+                game.OnShow()
+                drawn.layout.change(MONGOOSE, 1)
+                assert.are.equal(4, ns.db.lists["WARRIOR:General"][2].want)
+            end)
+        end)
+
+        it("removes a row, says so in chat, and redraws", function()
+            withFakeGame(function(frame, printed, game)
+                game.items[POTION] = { count = 0, name = "Major Healing Potion" }
+                local ns, drawn = logIn(frame, twoRows())
+                game.sheetShown = true
+                game.OnShow()
+                drawn.layout.remove(POTION)
+                assert.are.same({ { items = { MONGOOSE }, want = 3 } }, ns.db.lists["WARRIOR:General"])
+                assert.are.equal("Major Healing Potion removed.", printed[#printed])
+                assert.are.equal(1, #drawn[#drawn].lines)
             end)
         end)
     end)

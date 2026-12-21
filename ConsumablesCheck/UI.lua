@@ -46,6 +46,7 @@ end
 -- which an empty list then offers) }
 -- A row's buff field, if Core.lua set it: false when the item's buff isn't on you (the line gets noBuff and
 -- counts in missingBuffs), true when it is, nil when it isn't tracked.
+-- Each line's key is its row's first item: it stays the same when the row shows another of its items.
 -- Each line's others: the items that fill the same slot as the shown one, { name, count } each.
 function UI.model(view)
     local model = {
@@ -62,6 +63,8 @@ function UI.model(view)
         local name, icon = view.item(row.itemID)
         model.lines[i] = {
             itemID = row.itemID,
+            key = row.items and row.items[1] or row.itemID,
+            want = row.want,
             icon = icon,
             name = name or L.ITEM_ID:format(row.itemID),
             loaded = name ~= nil,
@@ -88,6 +91,9 @@ local ROW_HEIGHT = 20
 local ICON_SIZE = 16
 local COUNT_WIDTH = 50
 local EMPTY_HEIGHT = 40
+-- The edit controls: each button, and the wanted number between - and + (up to four digits).
+local BUTTON_WIDTH = 20
+local WANT_WIDTH = 30
 -- With less room than this right of a row, its tooltip opens to the left. Item tooltips are narrower.
 local TOOLTIP_ROOM = 320
 -- Forever puts a column of tab buttons, about 50 px wide, on the sheet's right edge; start past it.
@@ -107,19 +113,27 @@ local GREEN = { 0.13, 1, 0.13 }
 local RED = { 1, 0.13, 0.13 }
 local WHITE = { 1, 1, 1 }
 local GREY = { 0.62, 0.62, 0.62 }
+local GOLD = { 1, 0.82, 0 }
 
 local panel
 local rowFrames = {}
 -- Set by the X; the panel then stays hidden until the character sheet opens again (UI.sheetOpened).
 local dismissed = false
--- The latest layout from UI.render: { position, moved(position) }. The drag handlers read it.
+-- The latest layout from UI.render (see there). The drag handlers and the row buttons read it.
 local currentLayout = {}
 -- True while the header is being dragged, so a redraw doesn't put the panel back under the cursor.
 local dragging = false
 -- The row under the cursor, or nil. A redraw while it is set redraws its tooltip too.
 local hoveredRow
--- How much of the header's right end is left to the X, so the X still takes clicks.
+-- How much of the header's right end is left to the X and the Edit button, so they still take clicks.
 local CLOSE_BUTTON_WIDTH = 28
+local EDIT_BUTTON_WIDTH = 40
+
+-- The latest model from UI.render, which the Edit button draws again.
+local currentModel
+-- While the list is being edited: { subtitle (the list's), places (line key -> place), count }; else nil.
+-- The places keep the rows where they were when editing started, so none jumps away from the cursor.
+local editing
 
 local function dismiss()
     dismissed = true
@@ -153,7 +167,7 @@ end
 local function addHeader(frame)
     local header = CreateFrame("Frame", nil, frame)
     header:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 0)
-    header:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -CLOSE_BUTTON_WIDTH, 0)
+    header:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -(CLOSE_BUTTON_WIDTH + EDIT_BUTTON_WIDTH), 0)
     header:SetHeight(PADDING + HEADER_HEIGHT)
     header:EnableMouse(true)
     header:RegisterForDrag("LeftButton")
@@ -169,6 +183,64 @@ local function addHeader(frame)
             currentLayout.moved({ point = point, relativePoint = relativePoint, x = x, y = y })
         end
     end)
+end
+
+-- A button that is only text, so it needs no template from the game. It turns white under the cursor.
+local function textButton(parent, label, width, onClick)
+    local button = CreateFrame("Button", nil, parent)
+    button:SetSize(width, ROW_HEIGHT)
+    button.text = button:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+    button.text:SetPoint("CENTER")
+    button.text:SetText(label)
+    button.text:SetTextColor(unpack(GOLD))
+    button:SetScript("OnEnter", function()
+        button.text:SetTextColor(unpack(WHITE))
+    end)
+    button:SetScript("OnLeave", function()
+        button.text:SetTextColor(unpack(GOLD))
+    end)
+    button:SetScript("OnClick", onClick)
+    return button
+end
+
+local function setShown(widget, shown)
+    if shown then
+        widget:Show()
+    else
+        widget:Hide()
+    end
+end
+
+-- The lines in the order to draw them: as given, or while editing in the places they had when it started,
+-- with new lines at the end. Returns a new array, so the model keeps its own order for Done.
+local function inOrder(lines)
+    if not editing then
+        return lines
+    end
+    local ordered = {}
+    for i, line in ipairs(lines) do
+        if not editing.places[line.key] then
+            editing.count = editing.count + 1
+            editing.places[line.key] = editing.count
+        end
+        ordered[i] = line
+    end
+    table.sort(ordered, function(a, b)
+        return editing.places[a.key] < editing.places[b.key]
+    end)
+    return ordered
+end
+
+-- Defined below UI.render's helpers; the Edit button draws the current model again.
+local draw
+
+local function toggleEditing()
+    if editing then
+        editing = nil
+    else
+        editing = { subtitle = currentModel.subtitle, places = {}, count = 0 }
+    end
+    draw(currentModel)
 end
 
 local function createPanel(parent)
@@ -196,9 +268,9 @@ local function createPanel(parent)
     frame.title = frame:CreateFontString(nil, "ARTWORK", "GameFontNormal")
     frame.title:SetPoint("TOPLEFT", PADDING, -PADDING)
 
-    -- The status sits at the right of the title line, left of the X.
+    -- The status sits at the right of the title line, left of the Edit button and the X.
     frame.status = frame:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
-    frame.status:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -CLOSE_BUTTON_WIDTH, -PADDING)
+    frame.status:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -(CLOSE_BUTTON_WIDTH + EDIT_BUTTON_WIDTH + 4), -PADDING)
     frame.status:SetJustifyH("RIGHT")
 
     frame.subtitle = frame:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
@@ -210,6 +282,8 @@ local function createPanel(parent)
     frame.empty:SetJustifyH("LEFT")
 
     addHeader(frame)
+    frame.edit = textButton(frame, L.EDIT, EDIT_BUTTON_WIDTH, toggleEditing)
+    frame.edit:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -CLOSE_BUTTON_WIDTH, -6)
     addCloseButton(frame)
     return frame
 end
@@ -244,6 +318,32 @@ local function hideTooltip(row)
     end
 end
 
+-- A row's edit controls, right-aligned where the count is: minus, the wanted number, plus, x. The buttons
+-- report the item of the line the row shows at the time of the click.
+local function addControls(row)
+    local controls = CreateFrame("Frame", nil, row)
+    controls:SetSize(3 * BUTTON_WIDTH + WANT_WIDTH, ROW_HEIGHT)
+    controls:SetPoint("RIGHT")
+
+    controls.remove = textButton(controls, "x", BUTTON_WIDTH, function()
+        currentLayout.remove(row.line.itemID)
+    end)
+    controls.remove:SetPoint("RIGHT")
+    controls.plus = textButton(controls, "+", BUTTON_WIDTH, function()
+        currentLayout.change(row.line.itemID, 1)
+    end)
+    controls.plus:SetPoint("RIGHT", controls.remove, "LEFT")
+    controls.want = controls:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    controls.want:SetWidth(WANT_WIDTH)
+    controls.want:SetJustifyH("CENTER")
+    controls.want:SetPoint("RIGHT", controls.plus, "LEFT")
+    controls.minus = textButton(controls, "-", BUTTON_WIDTH, function()
+        currentLayout.change(row.line.itemID, -1)
+    end)
+    controls.minus:SetPoint("RIGHT", controls.want, "LEFT")
+    return controls
+end
+
 -- Rows are made once and reused, so a redraw never creates frames the game can't free.
 local function getRow(index)
     if rowFrames[index] then
@@ -269,9 +369,10 @@ local function getRow(index)
 
     row.name = row:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
     row.name:SetPoint("LEFT", row.icon, "RIGHT", 6, 0)
-    row.name:SetPoint("RIGHT", row.buffTag, "LEFT", -4, 0)
     row.name:SetJustifyH("LEFT")
     row.name:SetWordWrap(false)
+
+    row.controls = addControls(row)
 
     row:EnableMouse(true)
     row:SetScript("OnEnter", function(self)
@@ -286,15 +387,43 @@ local function getRow(index)
     return row
 end
 
+-- Puts a line on its row. While editing, the controls take the place of the count and the buff tag, and
+-- the name reaches up to them.
+local function drawLine(row, line)
+    row.line = line
+    row.icon:SetTexture(line.icon)
+    row.name:SetText(line.name)
+    row.name:SetTextColor(unpack(line.loaded and WHITE or GREY))
+    row.name:SetPoint("RIGHT", editing and row.controls or row.buffTag, "LEFT", -4, 0)
+    row.count:SetText(line.count)
+    row.count:SetTextColor(unpack(line.stocked and GREEN or RED))
+    row.buffTag:SetText(line.noBuff and L.NO_BUFF or "")
+    row.controls.want:SetText(tostring(line.want))
+    setShown(row.count, not editing)
+    setShown(row.buffTag, not editing)
+    setShown(row.controls, editing)
+    row:Show()
+end
+
 -- Shows a model from UI.model with parent (the character sheet). A panel closed with the X stays hidden,
 -- but its contents are still kept up to date. layout, optional: { position (where it was dropped, nil when
--- docked), moved(position) (called when a drag ends) }.
+-- docked), moved(position) (called when a drag ends), change(itemID, direction) (a click on - or +: -1 or 1),
+-- remove(itemID) (a click on x) }.
 function UI.render(model, parent, layout)
     panel = panel or createPanel(parent)
     currentLayout = layout or {}
     if not dragging then
         place(panel, parent, currentLayout.position)
     end
+    -- Another list shows, or nothing is left to edit: that ends the editing.
+    if editing and (editing.subtitle ~= model.subtitle or #model.lines == 0) then
+        editing = nil
+    end
+    draw(model)
+end
+
+function draw(model)
+    currentModel = model
     panel.title:SetText(model.title)
     panel.subtitle:SetText(model.subtitle)
     if model.status then
@@ -305,16 +434,10 @@ function UI.render(model, parent, layout)
         panel.status:Hide()
     end
 
-    for index, line in ipairs(model.lines) do
-        local row = getRow(index)
-        row.icon:SetTexture(line.icon)
-        row.line = line
-        row.name:SetText(line.name)
-        row.name:SetTextColor(unpack(line.loaded and WHITE or GREY))
-        row.count:SetText(line.count)
-        row.count:SetTextColor(unpack(line.stocked and GREEN or RED))
-        row.buffTag:SetText(line.noBuff and L.NO_BUFF or "")
-        row:Show()
+    panel.edit.text:SetText(editing and L.DONE or L.EDIT)
+    setShown(panel.edit, #model.lines > 0)
+    for index, line in ipairs(inOrder(model.lines)) do
+        drawLine(getRow(index), line)
     end
     for index = #model.lines + 1, #rowFrames do
         rowFrames[index]:Hide()
@@ -338,14 +461,16 @@ function UI.render(model, parent, layout)
     end
 end
 
--- The character sheet opened: a panel closed with the X comes back.
+-- The character sheet opened: a panel closed with the X comes back, and editing starts over.
 function UI.sheetOpened()
     dismissed = false
+    editing = nil
 end
 
 -- The panel is turned off (/ccheck). That ends a dismissal by the X, so turning it on shows it again.
 function UI.hide()
     dismissed = false
+    editing = nil
     if panel then
         panel:Hide()
     end

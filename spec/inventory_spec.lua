@@ -160,6 +160,35 @@ describe("Inventory.setWant", function()
     end)
 end)
 
+describe("Inventory.changeWant", function()
+    local Inventory
+
+    before_each(function()
+        Inventory = loadInventory()
+    end)
+
+    it("steps the wanted count of the item's row up or down, whichever of its items is named", function()
+        local list = { { items = { POTION }, want = 10 }, { items = { DUMPLINGS, BRUSCITTI }, want = 12 } }
+        Inventory.changeWant(list, POTION, -1)
+        Inventory.changeWant(list, BRUSCITTI, 5)
+        assert.are.same({ { items = { POTION }, want = 9 }, { items = { DUMPLINGS, BRUSCITTI }, want = 17 } }, list)
+    end)
+
+    it("stays between 1 and 1000", function()
+        local list = { { items = { POTION }, want = 3 }, { items = { FLASK }, want = 998 } }
+        Inventory.changeWant(list, POTION, -5)
+        Inventory.changeWant(list, FLASK, 5)
+        assert.are.equal(1, list[1].want)
+        assert.are.equal(1000, list[2].want)
+    end)
+
+    it("does nothing for an item that isn't on the list", function()
+        local list = { { items = { FLASK }, want = 1 } }
+        Inventory.changeWant(list, POTION, 1)
+        assert.are.same({ { items = { FLASK }, want = 1 } }, list)
+    end)
+end)
+
 describe("Inventory.remove", function()
     local Inventory
 

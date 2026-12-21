@@ -50,6 +50,10 @@ and food whose buff isn't on you get a red **no buff** tag, so you see what to d
 cheaper stand-in (Juju Power or Elixir of Greater Strength, for example), share one row. Adding the second
 one joins the first one's row; the row counts both and shows the one you carry most of.
 
+**Editing the list:** click **Edit** at the top of the checklist. Every row then has **-** and **+** to change
+how many you want (hold Shift for steps of five) and an **x** to take it off the list. Click **Done** when
+you're finished.
+
 **Tooltips:** hover a row to see the item's tooltip. When other items count for the row too, the tooltip
 lists them with how many of each you carry.
 

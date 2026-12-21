@@ -66,6 +66,8 @@ describe("UI.model", function()
         assert.are.same({
             {
                 itemID = POTION,
+                key = POTION,
+                want = 10,
                 icon = 134834,
                 name = "Major Healing Potion",
                 loaded = true,
@@ -76,6 +78,8 @@ describe("UI.model", function()
             },
             {
                 itemID = MONGOOSE,
+                key = MONGOOSE,
+                want = 5,
                 icon = 134812,
                 name = "Elixir of the Mongoose",
                 loaded = true,
@@ -137,6 +141,7 @@ describe("UI.model", function()
             end,
         })
         assert.are.equal("Bear Bruscitti", model.lines[1].name)
+        assert.are.equal(20452, model.lines[1].key) -- the row's first item, whichever one it shows
         assert.are.same({
             { name = "Smoked Desert Dumplings", count = 0 },
             { name = "item 250071", count = 5 }, -- its name hasn't loaded yet
@@ -232,7 +237,7 @@ describe("UI.render", function()
 
     local function closeButton()
         for _, frame in ipairs(frames) do
-            if frame.frameType == "Button" then
+            if frame.frameType == "Button" and rawget(frame, "template") then
                 return frame
             end
         end
@@ -241,7 +246,7 @@ describe("UI.render", function()
     local function rows()
         local found = {}
         for i = 2, #frames do
-            if frames[i].frameType == "Frame" and not rawget(frames[i], "dragButton") then
+            if frames[i].frameType == "Frame" and rawget(frames[i], "name") then
                 found[#found + 1] = frames[i]
             end
         end
@@ -468,6 +473,139 @@ describe("UI.render", function()
         UI.render({ title = "T", subtitle = "S", lines = {} }, {})
         assert.is_nil(rawget(frames[1], "template"))
         assert.is_nil(rawget(frames[1], "backdrop"))
+    end)
+
+    describe("editing", function()
+        local changes, removed
+
+        before_each(function()
+            changes, removed = {}, {}
+        end)
+
+        local function editLine(key, name, want, stocked)
+            local result = line(name, "1/" .. want, stocked)
+            result.itemID, result.key, result.want, result.others = key, key, want, {}
+            return result
+        end
+
+        local function render(subtitle, ...)
+            UI.render({ title = "T", subtitle = subtitle, lines = { ... } }, {}, {
+                change = function(itemID, step)
+                    changes[#changes + 1] = { itemID, step }
+                end,
+                remove = function(itemID)
+                    removed[#removed + 1] = itemID
+                end,
+            })
+        end
+
+        local function click(button)
+            button.scripts.OnClick(button)
+        end
+
+        local function names()
+            local found = {}
+            for i, row in ipairs(rows()) do
+                found[i] = row.shown and row.name.text or nil
+            end
+            return found
+        end
+
+        it("swaps the count and the tag for the wanted number and its buttons, and back on Done", function()
+            local mongoose = editLine(MONGOOSE, "Elixir of the Mongoose", 5, false)
+            mongoose.noBuff = true
+            render("Fury", mongoose)
+            local row, edit = rows()[1], panel().edit
+            assert.are.equal("Edit", edit.text.text)
+            assert.is_false(row.controls.shown)
+            assert.is_true(row.count.shown)
+
+            click(edit)
+            assert.are.equal("Done", edit.text.text)
+            assert.is_true(row.controls.shown)
+            assert.are.equal("5", row.controls.want.text)
+            assert.is_false(row.count.shown)
+            assert.is_false(row.buffTag.shown)
+
+            click(edit)
+            assert.are.equal("Edit", edit.text.text)
+            assert.is_false(row.controls.shown)
+            assert.is_true(row.count.shown)
+            assert.is_true(row.buffTag.shown)
+        end)
+
+        it("reports a click on minus, plus and x with the row's item", function()
+            render("Fury", editLine(POTION, "Potion", 10, false), editLine(MONGOOSE, "Mongoose", 5, false))
+            click(panel().edit)
+            local controls = rows()[2].controls
+            click(controls.minus)
+            click(controls.plus)
+            click(controls.remove)
+            assert.are.same({ { MONGOOSE, -1 }, { MONGOOSE, 1 } }, changes)
+            assert.are.same({ MONGOOSE }, removed)
+        end)
+
+        it("keeps the rows in place while editing, and sorts them again on Done", function()
+            render("Fury", editLine(1, "A", 5, false), editLine(2, "B", 5, false), editLine(3, "C", 5, true))
+            click(panel().edit)
+            -- A is stocked now, so the checked list puts it last; item 4 is new.
+            local sorted = {
+                editLine(2, "B", 5, false),
+                editLine(4, "D", 5, false),
+                editLine(1, "A", 1, true),
+                editLine(3, "C", 5, true),
+            }
+            render("Fury", unpack(sorted))
+            assert.are.same({ "A", "B", "C", "D" }, names())
+            click(panel().edit)
+            assert.are.same({ "B", "D", "A", "C" }, names())
+        end)
+
+        it("ends when another list shows, the sheet opens again, or the panel is turned off", function()
+            local function editing()
+                return rows()[1].controls.shown
+            end
+            local potion = editLine(POTION, "Potion", 10, false)
+            render("Fury", potion)
+            click(panel().edit)
+            render("Fury", potion)
+            assert.is_true(editing())
+            render("Protection", potion)
+            assert.is_false(editing())
+
+            click(panel().edit)
+            UI.sheetOpened()
+            render("Protection", potion)
+            assert.is_false(editing())
+
+            click(panel().edit)
+            UI.hide()
+            render("Protection", potion)
+            assert.is_false(editing())
+        end)
+
+        it("has no Edit button on an empty list, and ends when the last row is removed", function()
+            local potion = editLine(POTION, "Potion", 10, false)
+            render("Fury", potion)
+            assert.is_true(panel().edit.shown)
+            click(panel().edit)
+            render("Fury")
+            assert.is_false(panel().edit.shown)
+            render("Fury", potion)
+            assert.is_true(panel().edit.shown)
+            assert.is_false(rows()[1].controls.shown)
+        end)
+
+        it("leaves the Edit button out of the header, so a click on it doesn't start a drag", function()
+            render("Fury")
+            local header
+            for _, frame in ipairs(frames) do
+                header = rawget(frame, "dragButton") and frame or header
+            end
+            local _, _, _, headerRight = unpack(header.points.TOPRIGHT)
+            local _, _, _, editRight = unpack(panel().edit.points.TOPRIGHT)
+            assert.is_true(headerRight <= editRight - panel().edit.width)
+        end)
     end)
 
     describe("moving", function()

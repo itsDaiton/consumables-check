@@ -62,6 +62,8 @@ ns.L = {
     LIST_ALL_STOCKED = "%s: all stocked",
     ALL_STOCKED = "All stocked",
     NO_BUFF = "no buff",
+    EDIT = "Edit",
+    DONE = "Done",
     MISSING_BUFFS = "Missing buffs: %d",
     -- The buff food gives. Matched by name, because its spell ID differs per food.
     WELL_FED = "Well Fed",
