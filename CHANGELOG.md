@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.1](https://github.com/itsDaiton/consumables-check/compare/v0.9.0...v0.9.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* CC-80 redraw the open panel after a dual-spec swap ([#84](https://github.com/itsDaiton/consumables-check/issues/84)) ([a5d9277](https://github.com/itsDaiton/consumables-check/commit/a5d927746a0e08277e58c31e1bd35dc109478873))
+
 ## [0.9.0](https://github.com/itsDaiton/consumables-check/compare/v0.8.0...v0.9.0) (2026-12-21)
 
 
