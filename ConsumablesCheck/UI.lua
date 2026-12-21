@@ -65,7 +65,8 @@ end
 -- Drawing. Sizes match the mockups in the #23 PR and its follow-up. The panel is parented to the character
 -- sheet, so the game shows and hides it with the sheet. Where it sits is separate: docked next to the sheet,
 -- or, once dragged by its header, anchored to the screen (UIParent) where it was dropped.
-local PANEL_WIDTH = 220
+-- Fits the longest preset name (Dirge's Kickin' Chimaerok Chops, about 165 px) next to the tag and the count.
+local PANEL_WIDTH = 320
 local PADDING = 10
 local HEADER_HEIGHT = 40
 local ROW_HEIGHT = 20

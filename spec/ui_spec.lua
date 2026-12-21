@@ -149,6 +149,10 @@ local function fakeWidget()
                     self.color = { ... }
                 elseif method == "SetHeight" then
                     self.height = ...
+                elseif method == "SetWidth" then
+                    self.width = ...
+                elseif method == "SetSize" then
+                    self.width, self.height = ...
                 elseif method == "SetPoint" then
                     self.point = { ... }
                     local points = rawget(self, "points") or {}
@@ -246,6 +250,15 @@ describe("UI.render", function()
         assert.are.equal("C", firstRow.name.text)
         assert.is_false(secondRow.shown)
         assert.are.equal(80, panel().height)
+    end)
+
+    it("is wide enough for the longest preset name next to the no buff tag and the count", function()
+        UI.render(
+            { title = "T", subtitle = "S", lines = { line("Dirge's Kickin' Chimaerok Chops", "12/12", true) } },
+            {}
+        )
+        assert.are.equal(320, panel().width)
+        assert.are.equal(300, rows()[1].width) -- 10 px of padding on each side
     end)
 
     it("tags a row whose buff isn't on you with a red no buff, and clears it once the buff is on", function()

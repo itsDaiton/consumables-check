@@ -76,8 +76,7 @@ list checks what they can't.
     tag goes away. Enter combat and cancel a buff (or let it run out): its row gets no tag during the fight, and
     "no buff" when combat ends.
 27. Slots: `/ccheck add` Smoked Desert Dumplings (20452) with 12, then Bear Bruscitti (250070) with 12. Chat
-    confirms both, and the panel has **one** row, counting both foods, with a grey "+1" (a long name that is
-    cut off hides it). With some of each in
+    confirms both, and the panel has **one** row, counting both foods, with a grey "+1". With some of each in
     your bags, the row shows the one you carry more of. `/ccheck list` names both. `/ccheck remove 250070`:
     chat says it was removed with Smoked Desert Dumplings, and the row is gone. `/dump
     ConsumablesCheckDB.version` shows 4, and lists from before still show the same rows.
@@ -88,3 +87,6 @@ list checks what they can't.
     elixir's row comes back, with no flask. It shows the elixir you carry most of, else the cheaper one. `/ccheck spec prot`, then `/ccheck preset`: the rows
     include Elixir of Brute Force (13453) and Dirge's Kickin' Chimaerok Chops (21023) under those names.
     `/ccheck spec auto` goes back.
+29. Width: `/ccheck spec prot`, `/ccheck preset`, press C. Every name shows in full next to its "no buff" tag
+    and count, none ends in "...". The docked panel doesn't cover the character sheet or its tabs, and fits on
+    the screen. `/ccheck spec auto` goes back.
