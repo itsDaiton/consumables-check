@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.10.0](https://github.com/itsDaiton/consumables-check/compare/v0.9.1...v0.10.0) (2026-12-21)
+
+
+### Features
+
+* CC-81 make the panel wide enough for full item names ([#91](https://github.com/itsDaiton/consumables-check/issues/91)) ([de7ca98](https://github.com/itsDaiton/consumables-check/commit/de7ca98cc67ae4aacda9a927f013fc033e5584b9))
+* CC-86 show a row's item tooltip, with what else counts for it ([#92](https://github.com/itsDaiton/consumables-check/issues/92)) ([b220287](https://github.com/itsDaiton/consumables-check/commit/b2202870a8f0a39aa9ddb0d7cec48a07450d4a34))
+
+
+### Bug Fixes
+
+* correct outdated expectations in the in-game checklist ([#89](https://github.com/itsDaiton/consumables-check/issues/89)) ([aee3b6b](https://github.com/itsDaiton/consumables-check/commit/aee3b6ba8ebb493216f2b674c94168c5d5df8754))
+* record in-game checklist steps 22-28 as verified ([#90](https://github.com/itsDaiton/consumables-check/issues/90)) ([ca33403](https://github.com/itsDaiton/consumables-check/commit/ca33403cc42c56133edf00fb60539ea7dba57eb9))
+* record the dual-spec swap redraw as verified in game ([#87](https://github.com/itsDaiton/consumables-check/issues/87)) ([6e87ea1](https://github.com/itsDaiton/consumables-check/commit/6e87ea156de3392fe2d8e9463a0858b67baf7054))
+
 ## [0.9.1](https://github.com/itsDaiton/consumables-check/compare/v0.9.0...v0.9.1) (2026-12-21)
 
 
