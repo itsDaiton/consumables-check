@@ -309,10 +309,12 @@ local eventFrame = CreateFrame("Frame")
 eventFrame:RegisterEvent("ADDON_LOADED")
 eventFrame:RegisterEvent("BAG_UPDATE_DELAYED")
 eventFrame:RegisterEvent("ITEM_DATA_LOAD_RESULT")
--- A dual-spec swap fires ACTIVE_TALENT_GROUP_CHANGED (seen in game). PLAYER_TALENT_UPDATE and
--- TRAIT_CONFIG_UPDATED are for a respec inside a group: the panel follows a respec in game, but which of
--- the two fires is still unknown.
+-- A dual-spec swap fires ACTIVE_TALENT_GROUP_CHANGED and, last, ACTIVE_COMBAT_CONFIG_CHANGED (both seen in
+-- game). Only by the last one does the trait API read the new group's talents, so an open panel drawn on
+-- the earlier events still showed the old list (CC-80). PLAYER_TALENT_UPDATE and TRAIT_CONFIG_UPDATED are
+-- for a respec inside a group: the panel follows a respec in game, but which of the two fires is unknown.
 eventFrame:RegisterEvent("ACTIVE_TALENT_GROUP_CHANGED")
+eventFrame:RegisterEvent("ACTIVE_COMBAT_CONFIG_CHANGED")
 eventFrame:RegisterEvent("PLAYER_TALENT_UPDATE")
 eventFrame:RegisterEvent("TRAIT_CONFIG_UPDATED")
 eventFrame:RegisterEvent("UNIT_AURA")

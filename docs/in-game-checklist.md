@@ -37,7 +37,8 @@ list checks what they can't.
     are that tree's list (step 8 added items to General, so a new character with spent points starts empty).
     `/ccheck add 159 5` adds to this tree's list.
 15. With the sheet open, switch to your other talent group. When the cast ends, the subtitle and rows change
-    to the other tree's list without closing the sheet. Switch back: the first list returns.
+    to the other tree's list without closing the sheet, and the minimap tooltip names the new tree. Switch
+    back: the first list returns, again without closing the sheet.
 16. `/ccheck spec prot` (or the start of any of your trees): "Using the Protection list on this
     character…", subtitle "Protection · chosen with /ccheck spec". `/ccheck spec x`: chat lists your trees.
     `/reload`: still Protection. `/ccheck spec auto`: back to "from your talents".

@@ -142,9 +142,12 @@ itself uses:
 - `C_AddOns.GetAddOnMetadata`, for the version in the loaded message.
 - The `BackdropTemplate` frame template (`BackdropTemplateMixin` exists) and the `UIPanelCloseButton`
   button template.
-- A dual-spec swap redraws the open panel, and so does a respec inside a talent group. The addon listens
-  to `PLAYER_TALENT_UPDATE` and `TRAIT_CONFIG_UPDATED` for that; which of them fires on a respec is
-  still unknown.
+- A respec inside a talent group redraws the open panel. The addon listens to `PLAYER_TALENT_UPDATE` and
+  `TRAIT_CONFIG_UPDATED` for that; which of them fires on a respec is still unknown.
+- A dual-spec swap with the sheet open did **not** switch the panel in 0.9.0: it kept the old list until
+  the sheet was reopened. Redrawing on `ACTIVE_TALENT_GROUP_CHANGED` seems to run before the trait API
+  reads the new group. CC-80 redraws on `ACTIVE_COMBAT_CONFIG_CHANGED` too, the last event of a swap;
+  not yet checked in game.
 
 ## Exists, not called yet
 
