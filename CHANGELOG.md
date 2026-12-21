@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.11.0](https://github.com/itsDaiton/consumables-check/compare/v0.10.0...v0.11.0) (2026-12-21)
+
+
+### Features
+
+* CC-34 add items by dropping them on the panel ([#98](https://github.com/itsDaiton/consumables-check/issues/98)) ([ed39ccd](https://github.com/itsDaiton/consumables-check/commit/ed39ccd79f40cb217ed91d09628b926b764f9dd7))
+* CC-95 edit counts and remove items on the panel ([#97](https://github.com/itsDaiton/consumables-check/issues/97)) ([5cabf2f](https://github.com/itsDaiton/consumables-check/commit/5cabf2fa204f33886f65adc6b24587ad95bece20))
+
+
+### Bug Fixes
+
+* correct outdated agent instructions ([#93](https://github.com/itsDaiton/consumables-check/issues/93)) ([55b373a](https://github.com/itsDaiton/consumables-check/commit/55b373a04c6516f8f62178886d2801a9cac139d6))
+
 ## [0.10.0](https://github.com/itsDaiton/consumables-check/compare/v0.9.1...v0.10.0) (2026-12-21)
 
 
