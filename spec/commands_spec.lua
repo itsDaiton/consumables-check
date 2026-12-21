@@ -74,12 +74,25 @@ describe("Commands.parse", function()
         assert.is_nil(action)
         assert.are.equal("tree", reason)
     end)
+
+    it("adds the best preset when /ccheck preset names no tier", function()
+        assert.are.same({ action = "preset", tier = "best" }, Commands.parse("preset"))
+    end)
+
+    it("adds the budget preset, in any case", function()
+        assert.are.same({ action = "preset", tier = "budget" }, Commands.parse("preset Budget"))
+        assert.are.same({ action = "preset", tier = "best" }, Commands.parse("preset best"))
+    end)
+
+    it("refuses a preset tier it doesn't know", function()
+        assert.are.same({ nil, "tier" }, { Commands.parse("preset cheap") })
+    end)
 end)
 
 -- Locale, Inventory and Commands share one ns, as they do in the game.
 local function loadAll()
     local ns = {}
-    for _, file in ipairs({ "Locale.lua", "Inventory.lua", "Slots.lua", "Spec.lua", "Commands.lua" }) do
+    for _, file in ipairs({ "Locale.lua", "Inventory.lua", "Slots.lua", "Spec.lua", "Presets.lua", "Commands.lua" }) do
         addon.load(file, ns)
     end
     return ns
@@ -108,6 +121,43 @@ describe("Commands.handle", function()
     before_each(function()
         local ns = loadAll()
         Commands, L = ns.Commands, ns.L
+    end)
+
+    it("adds the spec's best preset to the active list and counts what it added", function()
+        local db = newDB()
+        assert.are.equal("Best preset: 7 added, 0 already on your list.", Commands.handle("preset", db, "WARRIOR:Fury"))
+        assert.are.equal(7, #db.lists["WARRIOR:Fury"])
+        assert.are.same({ items = { 13510 }, want = 2 }, db.lists["WARRIOR:Fury"][1]) -- Flask of the Titans
+    end)
+
+    it("adds the budget preset around what the list already has", function()
+        local db = newDB()
+        Commands.handle("add 12451 1", db, "WARRIOR:Fury") -- Juju Power
+        assert.are.equal(
+            "Budget preset: 5 added, 1 already on your list.",
+            Commands.handle("preset budget", db, "WARRIOR:Fury")
+        )
+        assert.are.same({ items = { 12451 }, want = 1 }, db.lists["WARRIOR:Fury"][1])
+        assert.are.equal(6, #db.lists["WARRIOR:Fury"])
+    end)
+
+    it("says so when the list already covers every slot of the preset", function()
+        local db = newDB()
+        Commands.handle("preset", db, "WARRIOR:Fury")
+        assert.are.equal(
+            "Budget preset: every slot is already on your list.",
+            Commands.handle("preset budget", db, "WARRIOR:Fury")
+        )
+    end)
+
+    it("has no preset for a General list, and saves no empty list", function()
+        local db = newDB()
+        assert.are.equal(L.PRESET_NONE, Commands.handle("preset", db, "WARRIOR:General"))
+        assert.are.same({}, db.lists)
+    end)
+
+    it("refuses a preset tier it doesn't know", function()
+        assert.are.equal(L.PRESET_WHICH, Commands.handle("preset cheap", newDB(), "WARRIOR:Fury"))
     end)
 
     it("hides a shown panel and says so", function()
@@ -322,6 +372,21 @@ describe("Commands.listText", function()
         local text =
             Commands.listText("General · no main tree yet", rows, { total = 1, stocked = 0, missing = 1 }, linkOf)
         assert.are.equal("General · no main tree yet: 0 of 1 stocked\n  item 99999 |cffff2121 0/1|r", text)
+    end)
+
+    it("offers the spec's preset when the list is empty and has one", function()
+        local text = Commands.listText(
+            "Fury · from your talents",
+            {},
+            { total = 0, stocked = 0, missing = 0 },
+            linkOf,
+            true
+        )
+        assert.are.equal(
+            "Fury · from your talents: nothing on this list yet. Type /ccheck preset for your spec's usual "
+                .. "consumables, or /ccheck add <item> <count>.",
+            text
+        )
     end)
 
     it("says how to add items when the list is empty", function()

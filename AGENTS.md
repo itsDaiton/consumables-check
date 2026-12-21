@@ -51,6 +51,7 @@ update them; bump them by hand.
 | `Core.lua` | Events, initialization, saved variables; the only file that reads game data |
 | `Inventory.lua` | Item counts and checklist state; pure Lua |
 | `Slots.lua` | Groups of items that fill the same slot; pure Lua data |
+| `Presets.lua` | Each spec's ready-made list ([ADR-0005](./docs/adr/0005-presets-are-hand-kept-data.md)) and adding one; pure Lua |
 | `Buffs.lua` | Which consumables leave a buff and whether it's on; pure Lua |
 | `Spec.lua` | Resolves the active list key from talent points and the manual override; pure Lua |
 | `UI.lua` | Panel and rows |
@@ -64,7 +65,7 @@ Files that don't exist yet arrive with their milestone. The saved table's shape 
   `ns`. Globals are only the ones the game requires: `ConsumablesCheckDB`, the `SLASH_` names, and
   `ConsumablesCheck_OnAddonCompartmentClick`, which the TOC's `AddonCompartmentFunc` names.
 - **All WoW API calls live in `Core.lua`**, except the frame API (`CreateFrame` and widget methods), which
-  `UI.lua` and `MinimapButton.lua` use to draw. Logic files (`Inventory.lua`, `Slots.lua`, `Buffs.lua`, `Spec.lua`) are pure Lua and
+  `UI.lua` and `MinimapButton.lua` use to draw. Logic files (`Inventory.lua`, `Slots.lua`, `Presets.lua`, `Buffs.lua`, `Spec.lua`) are pure Lua and
   take what they need as arguments, for example a function that counts an item. That keeps them
   testable with busted without stubbing WoW.
 - Every string the player sees comes from `ns.L` in `Locale.lua`. English only for now.

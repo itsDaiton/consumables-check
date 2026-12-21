@@ -47,6 +47,11 @@ describe("UI.model", function()
         assert.are.same({}, model.lines)
     end)
 
+    it("offers the preset in the hint when the list's spec has one", function()
+        local model = UI.model({ listName = "Fury", how = "auto", rows = {}, item = itemsKnown({}), hasPreset = true })
+        assert.are.equal("Nothing on this list yet.\nType /ccheck preset to start.", model.empty)
+    end)
+
     it("turns each row into a line with icon, name and have/want, in the rows' order", function()
         local rows = {
             { itemID = POTION, want = 10, have = 3, stocked = false },
