@@ -73,10 +73,11 @@ list checks what they can't.
 26. Buffs: put a flask or elixir, a food and a potion on the list. Without their buffs, the flask (or
     elixir) and the food rows show a red "no buff", the potion row doesn't, and the minimap tooltip says
     "Missing buffs: 2". Drink the flask with the sheet open: its tag goes away. Eat until Well Fed: the food
-    tag goes away. Enter combat and let a buff run out (or cancel it): the tag stays until combat ends, then
-    comes back.
+    tag goes away. Enter combat and cancel a buff (or let it run out): its row gets no tag during the fight, and
+    "no buff" when combat ends.
 27. Slots: `/ccheck add` Smoked Desert Dumplings (20452) with 12, then Bear Bruscitti (250070) with 12. Chat
-    confirms both, and the panel has **one** row with a grey "+1", counting both foods. With some of each in
+    confirms both, and the panel has **one** row, counting both foods, with a grey "+1" (a long name that is
+    cut off hides it). With some of each in
     your bags, the row shows the one you carry more of. `/ccheck list` names both. `/ccheck remove 250070`:
     chat says it was removed with Smoked Desert Dumplings, and the row is gone. `/dump
     ConsumablesCheckDB.version` shows 4, and lists from before still show the same rows.
@@ -84,6 +85,6 @@ list checks what they can't.
     `/ccheck preset`: chat says "Best preset: N added, 0 already on your list." and the panel fills, flask
     included. Every row shows a real item name and icon. Type `/ccheck preset budget`: chat says every slot is
     already on your list. `/ccheck remove` the flask and one elixir, then `/ccheck preset budget`: only the
-    elixir's cheaper row comes back, with no flask. `/ccheck spec prot`, then `/ccheck preset`: the rows
+    elixir's row comes back, with no flask. It shows the elixir you carry most of, else the cheaper one. `/ccheck spec prot`, then `/ccheck preset`: the rows
     include Elixir of Brute Force (13453) and Dirge's Kickin' Chimaerok Chops (21023) under those names.
     `/ccheck spec auto` goes back.
