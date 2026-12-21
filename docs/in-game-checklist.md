@@ -8,7 +8,7 @@ list checks what they can't.
 3. On the character select screen, the AddOns list shows "Consumables Check" without "out of date".
 4. Log in. The chat shows "Consumables Check dev loaded." and BugSack shows no errors.
 5. `/reload`. The message appears again, still without errors.
-6. Log out and in. `/dump ConsumablesCheckDB` shows `version = 1` and the data you had before.
+6. Log out and in. `/dump ConsumablesCheckDB` shows `version = 4` and the data you had before.
 
 7. Press C. A panel titled "Consumables Check" sits to the right of the character sheet, with
    "General · no main tree yet" under the title and the hint "Nothing on this list yet." Press C again: the
@@ -53,7 +53,7 @@ list checks what they can't.
     "Checklist hidden…"; right-click again shows it.
 20. Drag the button around the minimap: it follows the edge. `/reload`: it's where you left it.
     `/ccheck minimap`: it disappears and chat says how to get it back. `/reload`: still hidden.
-    `/ccheck minimap` again: it's back. `/dump ConsumablesCheckDB.version` shows 2.
+    `/ccheck minimap` again: it's back. `/dump ConsumablesCheckDB.version` shows 4.
 21. Addon compartment: click the addon list button at the minimap. "Consumables Check" is listed with the
     potion icon. Left-click it: the character sheet opens. Right-click it: the panel turns off (or on).
 22. Moving: press C and drag the panel by its title to the middle of the screen. Dragging from an item row
@@ -61,7 +61,7 @@ list checks what they can't.
     sheet. Try to drag it off the screen's edge: it stops at the edge.
 23. `/reload`, press C: still where you left it. `/ccheck dock`: chat says "Checklist docked next to the
     character sheet." and the open panel jumps back next to the sheet. `/dump ConsumablesCheckDB.version`
-    shows 3.
+    shows 4.
 24. `/ccheck list` with a few items on the active list, some short and some stocked: chat shows the subtitle
     and "N of M stocked", then one line per item, missing first, counts in red or green. Hover an item: its
     tooltip shows. Shift-click it into the chat box: the link goes in. Turn the panel off with `/ccheck`:
@@ -81,8 +81,8 @@ list checks what they can't.
     chat says it was removed with Smoked Desert Dumplings, and the row is gone. `/dump
     ConsumablesCheckDB.version` shows 4, and lists from before still show the same rows.
 28. Presets: switch to a tree with an empty list. The panel says "Type /ccheck preset to start." Type
-    `/ccheck preset`: chat says "Best preset: N added, 0 already on your list." and the panel fills, a flask
-    first. Every row shows a real item name and icon. Type `/ccheck preset budget`: chat says every slot is
+    `/ccheck preset`: chat says "Best preset: N added, 0 already on your list." and the panel fills, flask
+    included. Every row shows a real item name and icon. Type `/ccheck preset budget`: chat says every slot is
     already on your list. `/ccheck remove` the flask and one elixir, then `/ccheck preset budget`: only the
     elixir's cheaper row comes back, with no flask. `/ccheck spec prot`, then `/ccheck preset`: the rows
     include Elixir of Brute Force (13453) and Dirge's Kickin' Chimaerok Chops (21023) under those names.
