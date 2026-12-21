@@ -102,3 +102,9 @@ list checks what they can't.
     Click "Done": the counts are back and missing items are first. Click "Edit" and press C twice: the panel
     opens without the controls. Dragging the panel by its title still works, and a list with nothing on it has
     no "Edit".
+32. Dragging: open your bags and press C. Drag an item that isn't on the list onto a row, the title or the empty
+    part of the panel: it goes back to its bag, the panel gets a row for it, and chat says how many you want: the
+    preset's count if your spec's preset has it, else 5. Click an item in your bags and click the panel: the same.
+    Drag it in again: chat says it's already on this list and its count stays. Drag in a food that fills the same
+    slot as one on the list: chat says it now counts for that row. While editing, "Drag an item here to add it."
+    shows under the rows. Dragging the panel by its title still works.

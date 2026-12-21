@@ -113,3 +113,22 @@ describe("Presets.add", function()
         assert.are.equal(7, #list)
     end)
 end)
+
+describe("Presets.wantFor", function()
+    local ns, fury
+
+    before_each(function()
+        ns = loadAll()
+        fury = ns.Presets.LISTS["WARRIOR:Fury"]
+    end)
+
+    it("gives the count of the preset's slot, for any item that fills it", function()
+        assert.are.equal(10, ns.Presets.wantFor(fury, 13442, ns.Slots.groupOf)) -- Mighty Rage Potion
+        assert.are.equal(3, ns.Presets.wantFor(fury, 9187, ns.Slots.groupOf)) -- the budget agility elixir
+        assert.are.equal(12, ns.Presets.wantFor(fury, 250071, ns.Slots.groupOf)) -- another Strength food
+    end)
+
+    it("gives nil for an item the preset has no slot for", function()
+        assert.is_nil(ns.Presets.wantFor(fury, 13446, ns.Slots.groupOf)) -- Major Healing Potion
+    end)
+end)

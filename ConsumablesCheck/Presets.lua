@@ -314,3 +314,14 @@ function Presets.add(list, preset, tier, groupOf)
     end
     return added, skipped
 end
+
+-- How many the preset wants of the slot itemID fills, or nil when it has no such slot.
+function Presets.wantFor(preset, itemID, groupOf)
+    for _, entry in ipairs(preset) do
+        for _, id in ipairs(Presets.slot(entry, groupOf)) do
+            if id == itemID then
+                return entry.want
+            end
+        end
+    end
+end

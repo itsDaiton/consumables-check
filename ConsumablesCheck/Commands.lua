@@ -219,3 +219,22 @@ function Commands.handle(text, db, listKey, itemLink, spec)
         return L.NOT_ON_LIST:format(item)
     end
 end
+
+-- How many a dropped item starts with when the list's preset doesn't have it.
+local DROP_WANT = 5
+
+-- An item dropped on the panel: adds it to the list and returns what to say in chat. itemLink as for handle.
+function Commands.drop(id, db, listKey, itemLink)
+    local list = db.lists[listKey] or {}
+    local preset = ns.Presets.LISTS[listKey]
+    local want = preset and ns.Presets.wantFor(preset, id, ns.Slots.groupOf) or DROP_WANT
+    local result, row = ns.Inventory.addItem(list, id, want, ns.Slots.groupOf)
+    db.lists[listKey] = list
+    local item = names({ id }, itemLink)
+    if result == "present" then
+        return L.ALREADY_ON_LIST:format(item)
+    elseif result == "joined" then
+        return L.JOINED:format(item, names({ row.items[1] }, itemLink))
+    end
+    return L.ADDED:format(item, want)
+end

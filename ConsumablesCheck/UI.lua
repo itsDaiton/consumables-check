@@ -161,6 +161,20 @@ local function place(frame, parent, position)
     end
 end
 
+-- Lets a frame take an item from the cursor. Letting go of a drag fires OnReceiveDrag; clicking with an item
+-- on the cursor fires OnMouseUp. Every frame that takes the mouse needs this, since it covers the one below.
+local function drop()
+    if currentLayout.drop then
+        currentLayout.drop()
+    end
+end
+
+local function takesDrops(frame)
+    frame:EnableMouse(true)
+    frame:SetScript("OnReceiveDrag", drop)
+    frame:SetScript("OnMouseUp", drop)
+end
+
 -- An invisible strip over the title and subtitle that takes drags. Rows don't, so dragging from a row does
 -- nothing. StartMoving lets the cursor carry the panel; StopMovingOrSizing drops it, and the game then
 -- anchors it to the screen, which GetPoint reports.
@@ -169,7 +183,7 @@ local function addHeader(frame)
     header:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 0)
     header:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -(CLOSE_BUTTON_WIDTH + EDIT_BUTTON_WIDTH), 0)
     header:SetHeight(PADDING + HEADER_HEIGHT)
-    header:EnableMouse(true)
+    takesDrops(header)
     header:RegisterForDrag("LeftButton")
     header:SetScript("OnDragStart", function()
         dragging = true
@@ -200,6 +214,7 @@ local function textButton(parent, label, width, onClick)
         button.text:SetTextColor(unpack(GOLD))
     end)
     button:SetScript("OnClick", onClick)
+    button:SetScript("OnReceiveDrag", drop) -- no OnMouseUp: a click is the button's own
     return button
 end
 
@@ -248,6 +263,7 @@ local function createPanel(parent)
     local hasBackdrop = BackdropTemplateMixin ~= nil
     local frame = CreateFrame("Frame", "ConsumablesCheckPanel", parent, hasBackdrop and "BackdropTemplate" or nil)
     frame:SetWidth(PANEL_WIDTH)
+    takesDrops(frame)
     frame:SetMovable(true)
     frame:SetClampedToScreen(true)
     -- The game would also remember a dragged frame's spot in its own layout file; the saved data does that.
@@ -280,6 +296,11 @@ local function createPanel(parent)
     frame.empty:SetPoint("TOPLEFT", PADDING, -(PADDING + HEADER_HEIGHT))
     frame.empty:SetWidth(PANEL_WIDTH - 2 * PADDING)
     frame.empty:SetJustifyH("LEFT")
+
+    -- Under the rows while editing.
+    frame.hint = frame:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
+    frame.hint:SetPoint("BOTTOMLEFT", PADDING, PADDING)
+    frame.hint:SetText(L.DROP_HINT)
 
     addHeader(frame)
     frame.edit = textButton(frame, L.EDIT, EDIT_BUTTON_WIDTH, toggleEditing)
@@ -374,7 +395,7 @@ local function getRow(index)
 
     row.controls = addControls(row)
 
-    row:EnableMouse(true)
+    takesDrops(row)
     row:SetScript("OnEnter", function(self)
         hoveredRow = self
         showTooltip(self)
@@ -408,7 +429,7 @@ end
 -- Shows a model from UI.model with parent (the character sheet). A panel closed with the X stays hidden,
 -- but its contents are still kept up to date. layout, optional: { position (where it was dropped, nil when
 -- docked), moved(position) (called when a drag ends), change(itemID, direction) (a click on - or +: -1 or 1),
--- remove(itemID) (a click on x) }.
+-- remove(itemID) (a click on x), drop() (an item may have been dropped on the panel) }.
 function UI.render(model, parent, layout)
     panel = panel or createPanel(parent)
     currentLayout = layout or {}
@@ -447,7 +468,8 @@ function draw(model)
         showTooltip(hoveredRow)
     end
 
-    local bodyHeight = #model.lines * ROW_HEIGHT
+    setShown(panel.hint, editing)
+    local bodyHeight = (#model.lines + (editing and 1 or 0)) * ROW_HEIGHT
     if model.empty then
         panel.empty:SetText(model.empty)
         panel.empty:Show()

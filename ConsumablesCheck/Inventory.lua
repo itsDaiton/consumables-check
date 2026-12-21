@@ -61,6 +61,23 @@ function Inventory.setWant(list, itemID, count, groupOf)
     return true
 end
 
+-- Adds an item without touching a count that is already set. Returns "present" when the item is on the list,
+-- "joined" and the row when it joins the row of its slot group (groupOf(itemID)), or "added" when it starts a
+-- row of its own, wanting want.
+function Inventory.addItem(list, itemID, want, groupOf)
+    if rowWith(list, itemID) then
+        return "present"
+    end
+    local group = groupOf(itemID)
+    local row = group and rowWithAny(list, group)
+    if row then
+        row.items[#row.items + 1] = itemID
+        return "joined", row
+    end
+    list[#list + 1] = { items = { itemID }, want = want }
+    return "added"
+end
+
 -- Changes the wanted count of itemID's row by step (negative to lower it), keeping it between 1 and MAX_WANT.
 function Inventory.changeWant(list, itemID, step)
     local row = rowWith(list, itemID)

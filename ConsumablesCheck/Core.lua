@@ -208,6 +208,21 @@ local function changeWant(itemID, direction)
     end
 end
 
+-- Something was dropped on the panel, or the panel was clicked: add the item on the cursor, if there is one.
+-- ClearCursor puts the item back in its bag.
+local function dropItem()
+    if not (GetCursorInfo and ClearCursor) then
+        return
+    end
+    local kind, itemID = GetCursorInfo()
+    if kind ~= "item" then
+        return
+    end
+    ClearCursor()
+    print(ns.Commands.drop(itemID, ns.db, activeList(readSpec()), C_Item.GetItemNameByID))
+    ns.Refresh()
+end
+
 -- Draws the active list next to the character sheet.
 function ns.Refresh()
     if not ns.db.enabled then
@@ -221,6 +236,7 @@ function ns.Refresh()
             ns.db.panel = position
         end,
         change = changeWant,
+        drop = dropItem,
         remove = function(itemID)
             runCommand("remove " .. itemID)
         end,

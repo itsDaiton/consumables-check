@@ -43,13 +43,16 @@ describe("UI.model", function()
 
     it("shows a hint and no lines for an empty list", function()
         local model = UI.model({ listName = "General", how = "fallback", rows = {}, item = itemsKnown({}) })
-        assert.are.equal("Nothing on this list yet.\nAdd items with /ccheck add <item> <count>", model.empty)
+        assert.are.equal(
+            "Nothing on this list yet.\nDrag an item here, or type /ccheck add <item> <count>",
+            model.empty
+        )
         assert.are.same({}, model.lines)
     end)
 
     it("offers the preset in the hint when the list's spec has one", function()
         local model = UI.model({ listName = "Fury", how = "auto", rows = {}, item = itemsKnown({}), hasPreset = true })
-        assert.are.equal("Nothing on this list yet.\nType /ccheck preset to start.", model.empty)
+        assert.are.equal("Nothing on this list yet.\nType /ccheck preset to start, or drag an item here.", model.empty)
     end)
 
     it("turns each row into a line with icon, name and have/want, in the rows' order", function()
@@ -173,6 +176,8 @@ local function fakeWidget()
                     self.color = { ... }
                 elseif method == "SetHeight" then
                     self.height = ...
+                elseif method == "EnableMouse" then
+                    self.mouse = ...
                 elseif method == "SetWidth" then
                     self.width = ...
                 elseif method == "SetSize" then
@@ -605,6 +610,58 @@ describe("UI.render", function()
             local _, _, _, headerRight = unpack(header.points.TOPRIGHT)
             local _, _, _, editRight = unpack(panel().edit.points.TOPRIGHT)
             assert.is_true(headerRight <= editRight - panel().edit.width)
+        end)
+    end)
+
+    describe("dropping an item", function()
+        local drops
+
+        local function render(...)
+            UI.render({ title = "T", subtitle = "S", lines = { ... } }, {}, {
+                drop = function()
+                    drops = drops + 1
+                end,
+            })
+        end
+
+        before_each(function()
+            drops = 0
+        end)
+
+        it("works anywhere on the panel, by dragging or by clicking with the item on the cursor", function()
+            render(line("A", "0/1", false))
+            local header
+            for _, frame in ipairs(frames) do
+                header = rawget(frame, "dragButton") and frame or header
+            end
+            for _, frame in ipairs({ panel(), header, rows()[1] }) do
+                drops = 0
+                assert.is_true(frame.mouse)
+                frame.scripts.OnReceiveDrag(frame)
+                frame.scripts.OnMouseUp(frame)
+                assert.are.equal(2, drops)
+            end
+        end)
+
+        it("also works on the buttons, by dragging", function()
+            render(line("A", "0/1", false))
+            local controls = rows()[1].controls
+            for _, button in ipairs({ panel().edit, controls.minus, controls.plus, controls.remove }) do
+                button.scripts.OnReceiveDrag(button)
+            end
+            assert.are.equal(4, drops)
+        end)
+
+        it("is offered in a line under the rows while editing", function()
+            local item = line("A", "0/1", false)
+            item.key = 1
+            render(item)
+            assert.is_false(panel().hint.shown)
+            assert.are.equal(80, panel().height)
+            panel().edit.scripts.OnClick(panel().edit)
+            assert.is_true(panel().hint.shown)
+            assert.are.equal("Drag an item here to add it.", panel().hint.text)
+            assert.are.equal(100, panel().height) -- one more row of 20
         end)
     end)
 
