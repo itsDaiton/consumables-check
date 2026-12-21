@@ -95,3 +95,10 @@ list checks what they can't.
     and how many you carry, 0 included. No row has a grey "+N". Move off the panel: the tooltip goes away. Hover
     a row and press C: the tooltip goes away with the sheet. Drag the panel to the right edge of the screen: the
     tooltip opens to the left. Dragging by the title still works.
+31. Editing: with a few items on the list, press C and click "Edit" at the top right of the panel. Each row
+    shows -, the wanted number, + and x instead of the count and the "no buff" tag, and the button says "Done".
+    Click + and -: the number changes by 1, with Shift held by 5, and never goes below 1. Lower a red row until
+    you have enough: the row stays where it is. Click x: the row goes and chat says which item was removed.
+    Click "Done": the counts are back and missing items are first. Click "Edit" and press C twice: the panel
+    opens without the controls. Dragging the panel by its title still works, and a list with nothing on it has
+    no "Edit".
