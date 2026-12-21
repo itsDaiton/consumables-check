@@ -32,7 +32,10 @@ local function withFakeGame(run)
         saved[name] = _G[name]
     end
     local frame = {}
-    frame.RegisterEvent = function() end
+    frame.registered = {}
+    function frame:RegisterEvent(event)
+        self.registered[event] = true
+    end
     frame.UnregisterEvent = function() end
     function frame:SetScript(_, handler)
         self.onEvent = handler
@@ -714,6 +717,25 @@ describe("Core", function()
                 frame:onEvent("ACTIVE_TALENT_GROUP_CHANGED", 2, 1)
                 assert.are.equal("Protection · from your talents", drawn[#drawn].subtitle)
                 assert.are.equal("item 13452", drawn[#drawn].lines[1].name)
+            end)
+        end)
+
+        it("switches the open panel on the last event of a swap, once the new talents can be read", function()
+            withFakeGame(function(frame, _, game)
+                game.talents = FURY
+                local _, drawn = logIn(frame, savedLists())
+                game.sheetShown = true
+                game.OnShow()
+
+                -- In game the earlier swap events fire while the trait API still reads the old group.
+                frame:onEvent("PLAYER_TALENT_UPDATE")
+                frame:onEvent("ACTIVE_TALENT_GROUP_CHANGED", 2, 1)
+                assert.are.equal("Fury · from your talents", drawn[#drawn].subtitle)
+
+                game.talents = PROTECTION
+                assert.is_true(frame.registered.ACTIVE_COMBAT_CONFIG_CHANGED)
+                frame:onEvent("ACTIVE_COMBAT_CONFIG_CHANGED", 2)
+                assert.are.equal("Protection · from your talents", drawn[#drawn].subtitle)
             end)
         end)
 
