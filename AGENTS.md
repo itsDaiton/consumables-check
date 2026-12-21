@@ -18,7 +18,8 @@ Local checks run in a Podman container that holds Lua 5.1, LuaRocks, the dev roc
 ./scripts/check.ps1 -Fix     # same, but StyLua rewrites the files first
 ```
 
-Inside the container or in CI, `scripts/check.sh` runs `stylua --check .`, `luacheck .` and `busted`.
+Where the tools are already installed (inside the container, or a Claude Code cloud session, which has no
+Podman or PowerShell), run `bash scripts/check.sh` instead; `--fix` formats first.
 Run the checks after every change; zero luacheck warnings are tolerated. Don't add `-- luacheck: ignore`
 unless unavoidable, and say why in the same line.
 
@@ -46,27 +47,15 @@ update them; bump them by hand.
 
 ## Code layout
 
-| File | Responsibility |
-| --- | --- |
-| `Locale.lua` | The `L` table with every player-visible string |
-| `Core.lua` | Events, initialization, saved variables; the only file that reads game data |
-| `Inventory.lua` | Item counts and checklist state; pure Lua |
-| `Slots.lua` | Groups of items that fill the same slot; pure Lua data |
-| `Presets.lua` | Each spec's ready-made list ([ADR-0005](./docs/adr/0005-presets-are-hand-kept-data.md)) and adding one; pure Lua |
-| `Buffs.lua` | Which consumables leave a buff and whether it's on; pure Lua |
-| `Spec.lua` | Resolves the active list key from talent points and the manual override; pure Lua |
-| `UI.lua` | Panel and rows |
-| `MinimapButton.lua` | The minimap button: position math (pure) and the button |
-| `Commands.lua` | Slash command parsing |
-
-Files that don't exist yet arrive with their milestone. The saved table's shape is in
+Each file's header comment states its responsibility. The saved table's shape is in
 [ADR-0002](./docs/adr/0002-lists-keyed-by-class-and-talent-tree.md).
 
-- Every file in `ConsumablesCheck/` starts with `local addonName, ns = ...` and shares state through
-  `ns`. Globals are only the ones the game requires: `ConsumablesCheckDB`, the `SLASH_` names, and
-  `ConsumablesCheck_OnAddonCompartmentClick`, which the TOC's `AddonCompartmentFunc` names.
+- Every file in `ConsumablesCheck/` starts with `local _, ns = ...` (`addonName` in place of `_` only when
+  the file uses it) and shares state through `ns`. Globals are only the ones the game requires:
+  `ConsumablesCheckDB`, the `SLASH_` names, and `ConsumablesCheck_OnAddonCompartmentClick`, which the TOC's
+  `AddonCompartmentFunc` names.
 - **All WoW API calls live in `Core.lua`**, except the frame API (`CreateFrame` and widget methods), which
-  `UI.lua` and `MinimapButton.lua` use to draw. Logic files (`Inventory.lua`, `Slots.lua`, `Presets.lua`, `Buffs.lua`, `Spec.lua`) are pure Lua and
+  `UI.lua` and `MinimapButton.lua` use to draw. Logic files (`Inventory.lua`, `Slots.lua`, `Presets.lua`, `Buffs.lua`, `Spec.lua`, `Commands.lua`) are pure Lua and
   take what they need as arguments, for example a function that counts an item. That keeps them
   testable with busted without stubbing WoW.
 - Every string the player sees comes from `ns.L` in `Locale.lua`. English only for now.
@@ -101,8 +90,15 @@ few globals it touches and restore them after each test. Follow `.claude/skills/
 ## Tickets
 
 A GitHub issue is ticket `CC-<issue-number>`. Fill the skeleton in `.github/ISSUE_TEMPLATE.md`. The
-issue title is the PR title. `Closes #<n>` in the PR body closes it. Milestones on GitHub match the
-milestones in the proposal.
+issue title is the PR title. `Closes #<n>` in the PR body closes it.
+
+These rules win over what a skill in `.claude/skills/` says:
+
+- The tracker is GitHub Issues on this repo. Nothing needs setting up, so skip any step that asks for
+  `/setup-matt-pocock-skills`.
+- Every ticket and spec uses the `.github/ISSUE_TEMPLATE.md` skeleton and names the files it touches.
+- The repo has no `ready-for-agent`, `ready-for-human`, `needs-triage` or `needs-info` labels: don't apply
+  or create them. `needs-grilling` marks a ticket that needs a grilling session before work starts.
 
 ## Pull requests
 

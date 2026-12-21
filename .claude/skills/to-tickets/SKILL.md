@@ -124,6 +124,6 @@ Explicit non-goals, where they matter. Omit if there are none.
 
 </issue-template>
 
-Title each issue `type: summary`; once it has a number, edit the title to `type: CC-<n> summary` (the ID, a space, then the summary — no colon). Put it in one of the six GitHub milestones.
+Title each issue `type: summary`; once it has a number, edit the title to `type: CC-<n> summary` (the ID, a space, then the summary — no colon).
 
 **Name the files and modules** a ticket touches (the Technical approach section expects them) — but avoid code snippets and line numbers: they go stale fast. Exception: if a prototype produced a snippet that encodes a decision more precisely than prose can (state machine, reducer, schema, type shape), inline it and note briefly that it came from a prototype. Trim to the decision-rich parts, not a working demo, just the important bits.
