@@ -48,7 +48,10 @@ and food whose buff isn't on you get a red **no buff** tag, so you see what to d
 
 **Items that fill the same slot:** foods that give the same Well Fed buff, and an elixir or oil with its
 cheaper stand-in (Juju Power or Elixir of Greater Strength, for example), share one row. Adding the second
-one joins the first one's row; the row counts both and shows the one you carry most of, with a grey "+1".
+one joins the first one's row; the row counts both and shows the one you carry most of.
+
+**Tooltips:** hover a row to see the item's tooltip. When other items count for the row too, the tooltip
+lists them with how many of each you carry.
 
 **Moving the checklist:** drag it by its title to place it anywhere on the screen; it still opens and
 closes with the character sheet, and stays where you put it. `/ccheck dock` puts it back next to the sheet.

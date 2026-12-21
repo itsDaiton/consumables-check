@@ -76,8 +76,8 @@ list checks what they can't.
     tag goes away. Enter combat and cancel a buff (or let it run out): its row gets no tag during the fight, and
     "no buff" when combat ends.
 27. Slots: `/ccheck add` Smoked Desert Dumplings (20452) with 12, then Bear Bruscitti (250070) with 12. Chat
-    confirms both, and the panel has **one** row, counting both foods, with a grey "+1". With some of each in
-    your bags, the row shows the one you carry more of. `/ccheck list` names both. `/ccheck remove 250070`:
+    confirms both, and the panel has **one** row, counting both foods. With some of each in your
+    bags, the row shows the one you carry more of. `/ccheck list` names both. `/ccheck remove 250070`:
     chat says it was removed with Smoked Desert Dumplings, and the row is gone. `/dump
     ConsumablesCheckDB.version` shows 4, and lists from before still show the same rows.
 28. Presets: switch to a tree with an empty list. The panel says "Type /ccheck preset to start." Type
@@ -90,3 +90,8 @@ list checks what they can't.
 29. Width: `/ccheck spec prot`, `/ccheck preset`, press C. Every name shows in full next to its "no buff" tag
     and count, none ends in "...". The docked panel doesn't cover the character sheet or its tabs, and fits on
     the screen. `/ccheck spec auto` goes back.
+30. Tooltips: hover a potion's row: the game's tooltip for it shows to the right of the panel, with nothing
+    added. Hover the food row: under the item's tooltip it says "Also counts for this row:" with the other foods
+    and how many you carry, 0 included. No row has a grey "+N". Move off the panel: the tooltip goes away. Hover
+    a row and press C: the tooltip goes away with the sheet. Drag the panel to the right edge of the screen: the
+    tooltip opens to the left. Dragging by the title still works.

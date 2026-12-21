@@ -286,7 +286,8 @@ describe("Core", function()
                 local potion = { icon = 134834, name = "Major Healing Potion", loaded = true, count = "3/10" }
                 potion.stocked = false
                 potion.noBuff = false -- a potion's buff isn't tracked
-                potion.more = 0
+                potion.itemID = POTION
+                potion.others = {}
                 assert.are.same({ potion }, drawn[1].lines)
             end)
         end)
@@ -567,7 +568,7 @@ describe("Core", function()
                 )
                 game.OnShow()
                 assert.is_false(drawn[#drawn].lines[1].noBuff)
-                assert.are.equal(1, drawn[#drawn].lines[1].more)
+                assert.are.same({ { name = "Elixir of Greater Agility", count = 2 } }, drawn[#drawn].lines[1].others)
             end)
         end)
 

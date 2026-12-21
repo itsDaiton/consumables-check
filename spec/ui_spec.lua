@@ -65,22 +65,24 @@ describe("UI.model", function()
         assert.is_nil(model.empty)
         assert.are.same({
             {
+                itemID = POTION,
                 icon = 134834,
                 name = "Major Healing Potion",
                 loaded = true,
                 count = "3/10",
                 stocked = false,
                 noBuff = false,
-                more = 0,
+                others = {},
             },
             {
+                itemID = MONGOOSE,
                 icon = 134812,
                 name = "Elixir of the Mongoose",
                 loaded = true,
                 count = "6/5",
                 stocked = true,
                 noBuff = false,
-                more = 0,
+                others = {},
             },
         }, model.lines)
     end)
@@ -118,10 +120,27 @@ describe("UI.model", function()
         assert.are.same({ text = "1 missing", stocked = false }, model.status) -- buffs don't count as missing
     end)
 
-    it("counts the other items of a slot row", function()
-        local rows = { { itemID = 20452, items = { 20452, 250070, 250071 }, want = 12, have = 14, stocked = true } }
-        local model = UI.model({ listName = "Fury", how = "auto", rows = rows, item = itemsKnown({}) })
-        assert.are.equal(2, model.lines[1].more)
+    it("names a slot row's other items with how many you carry of each, 0 included", function()
+        local rows = { { itemID = 250070, items = { 20452, 250070, 250071 }, want = 12, have = 14, stocked = true } }
+        local item = itemsKnown({
+            [20452] = { name = "Smoked Desert Dumplings", icon = 1 },
+            [250070] = { name = "Bear Bruscitti", icon = 2 },
+        })
+        local carried = { [20452] = 0, [250070] = 9, [250071] = 5 }
+        local model = UI.model({
+            listName = "Fury",
+            how = "auto",
+            rows = rows,
+            item = item,
+            count = function(itemID)
+                return carried[itemID]
+            end,
+        })
+        assert.are.equal("Bear Bruscitti", model.lines[1].name)
+        assert.are.same({
+            { name = "Smoked Desert Dumplings", count = 0 },
+            { name = "item 250071", count = 5 }, -- its name hasn't loaded yet
+        }, model.lines[1].others)
     end)
 
     it("shows the item ID until the game has loaded the item's name", function()
@@ -274,15 +293,136 @@ describe("UI.render", function()
         assert.are.equal("", row.buffTag.text)
     end)
 
-    it("adds a grey +N after the name of a slot row", function()
+    it("shows only the item's name on a slot row, without a marker for its other items", function()
         local slot = line("Smoked Desert Dumplings", "14/12", true)
-        slot.more = 2
-        UI.render({ title = "T", subtitle = "S", lines = { slot } }, {})
-        assert.are.equal("Smoked Desert Dumplings |cff9e9e9e+2|r", rows()[1].name.text)
-
-        slot.more = 0
+        slot.others = { { name = "Bear Bruscitti", count = 2 } }
         UI.render({ title = "T", subtitle = "S", lines = { slot } }, {})
         assert.are.equal("Smoked Desert Dumplings", rows()[1].name.text)
+    end)
+
+    describe("hovering a row", function()
+        local savedTooltip, savedUIParent, tooltip
+
+        before_each(function()
+            savedTooltip, savedUIParent = _G.GameTooltip, _G.UIParent
+            tooltip = { shown = false, lines = {} }
+            -- Like the game's, SetOwner empties the tooltip and hides it until it has content.
+            function tooltip:SetOwner(owner, anchor)
+                self.owner, self.anchor, self.itemID, self.lines, self.shown = owner, anchor, nil, {}, false
+            end
+            function tooltip:SetItemByID(itemID)
+                self.itemID, self.shown = itemID, true
+            end
+            function tooltip:SetText(text)
+                self.lines = { text }
+            end
+            function tooltip:AddLine(text)
+                self.lines[#self.lines + 1] = text
+            end
+            function tooltip:Show()
+                self.shown = true
+            end
+            function tooltip:Hide()
+                self.shown = false
+            end
+            _G.GameTooltip = tooltip
+            _G.UIParent = {
+                GetRight = function()
+                    return 1365
+                end,
+            }
+        end)
+
+        after_each(function()
+            _G.GameTooltip, _G.UIParent = savedTooltip, savedUIParent
+        end)
+
+        local function itemLine(itemID, name, others)
+            local itemRow = line(name, "14/12", true)
+            itemRow.itemID, itemRow.others = itemID, others or {}
+            return itemRow
+        end
+
+        local function render(...)
+            UI.render({ title = "T", subtitle = "S", lines = { ... } }, {})
+        end
+
+        -- The row's right edge in the docked panel, unless a test moves it.
+        local function hover(row, right)
+            row.GetRight = function()
+                return right or 1000
+            end
+            row.scripts.OnEnter(row)
+        end
+
+        it("shows the game's tooltip for the row's item, and hides it on leaving", function()
+            render(itemLine(POTION, "Major Healing Potion"), itemLine(MONGOOSE, "Elixir of the Mongoose"))
+            local row = rows()[2]
+            hover(row)
+            assert.are.equal(row, tooltip.owner)
+            assert.are.equal(MONGOOSE, tooltip.itemID)
+            assert.are.same({}, tooltip.lines) -- nothing added for a row of one item
+            assert.is_true(tooltip.shown)
+
+            row.scripts.OnLeave(row)
+            assert.is_false(tooltip.shown)
+        end)
+
+        it("lists what else counts for a slot row, with how many you carry", function()
+            render(itemLine(20452, "Smoked Desert Dumplings", {
+                { name = "Bear Bruscitti", count = 2 },
+                { name = "Steaming Stag Steak", count = 0 },
+            }))
+            hover(rows()[1])
+            assert.are.same(
+                { " ", "Also counts for this row:", "Bear Bruscitti: 2", "Steaming Stag Steak: 0" },
+                tooltip.lines
+            )
+        end)
+
+        it("opens to the right, or to the left when the panel is near the screen's right edge", function()
+            render(itemLine(POTION, "Major Healing Potion"))
+            hover(rows()[1])
+            assert.are.equal("ANCHOR_RIGHT", tooltip.anchor)
+            hover(rows()[1], 1340)
+            assert.are.equal("ANCHOR_LEFT", tooltip.anchor)
+        end)
+
+        it("follows a redraw while hovered: new counts, or another item in the row", function()
+            render(itemLine(20452, "Smoked Desert Dumplings", { { name = "Bear Bruscitti", count = 2 } }))
+            hover(rows()[1])
+            render(itemLine(250070, "Bear Bruscitti", { { name = "Smoked Desert Dumplings", count = 1 } }))
+            assert.are.equal(250070, tooltip.itemID)
+            assert.are.same({ " ", "Also counts for this row:", "Smoked Desert Dumplings: 1" }, tooltip.lines)
+        end)
+
+        it("leaves the tooltip alone on a redraw when no row is hovered", function()
+            render(itemLine(POTION, "Major Healing Potion"))
+            hover(rows()[1])
+            rows()[1].scripts.OnLeave(rows()[1])
+            tooltip.owner = "something else"
+            render(itemLine(POTION, "Major Healing Potion"))
+            assert.are.equal("something else", tooltip.owner)
+            assert.is_false(tooltip.shown)
+        end)
+
+        it("goes away with a hovered row that is hidden, and leaves other tooltips alone", function()
+            render(itemLine(POTION, "Major Healing Potion"), itemLine(MONGOOSE, "Elixir of the Mongoose"))
+            local first, second = rows()[1], rows()[2]
+            hover(second)
+            first.scripts.OnHide(first)
+            assert.is_true(tooltip.shown)
+            second.scripts.OnHide(second)
+            assert.is_false(tooltip.shown)
+        end)
+
+        it("shows the item's name when the game has no SetItemByID", function()
+            tooltip.SetItemByID = nil
+            render(itemLine(POTION, "Major Healing Potion"))
+            hover(rows()[1])
+            assert.are.same({ "Major Healing Potion" }, tooltip.lines)
+            assert.is_true(tooltip.shown)
+        end)
     end)
 
     it("shows the empty-list hint instead of rows", function()

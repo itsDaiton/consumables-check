@@ -180,6 +180,7 @@ local function activeModel()
         how = how,
         rows = rows,
         item = itemInfo,
+        count = countItem,
         hasPreset = ns.Presets.LISTS[key] ~= nil,
     })
 end

@@ -41,6 +41,9 @@ ns.L = {
     PANEL_SHOWN = "Checklist shown.",
     PANEL_HIDDEN = "Checklist hidden. Type /ccheck to show it again.",
     ITEM_ID = "item %d",
+    -- A slot row's tooltip: a heading, then each other item that counts, with how many you carry.
+    ALSO_COUNTS = "Also counts for this row:",
+    ITEM_COUNT = "%s: %d",
     ADDED = "%s: want %d.",
     REMOVED = "%s removed.",
     REMOVED_WITH = "%s removed, with %s.",
