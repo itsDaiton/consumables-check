@@ -1,0 +1,115 @@
+-- Tests for Presets.lua: each spec's ready-made list, and adding one to a list.
+local addon = require("spec.helpers.addon")
+
+local function loadAll()
+    local ns = {}
+    for _, file in ipairs({ "Locale.lua", "Slots.lua", "Spec.lua", "Presets.lua" }) do
+        addon.load(file, ns)
+    end
+    return ns
+end
+
+local FLASKS = { [13510] = true, [13511] = true, [13512] = true } -- Titans, Distilled Wisdom, Supreme Power
+
+describe("Presets.LISTS", function()
+    local ns
+
+    before_each(function()
+        ns = loadAll()
+    end)
+
+    it("has a preset for every talent tree of every class", function()
+        local count = 0
+        for classFile, keys in pairs(ns.Spec.TREE_KEYS) do
+            for _, key in ipairs(keys) do
+                assert.is_table(ns.Presets.LISTS[classFile .. ":" .. key], classFile .. ":" .. key)
+                count = count + 1
+            end
+        end
+        assert.are.equal(27, count)
+    end)
+
+    it("holds exactly one flask per preset, which the budget tier leaves out", function()
+        for key, preset in pairs(ns.Presets.LISTS) do
+            local flasks = 0
+            for _, entry in ipairs(preset) do
+                if FLASKS[entry.best] then
+                    flasks = flasks + 1
+                    assert.is_false(entry.budget, key)
+                end
+            end
+            assert.are.equal(1, flasks, key)
+        end
+    end)
+
+    it("never puts one item in two rows of a preset, counting slot groups", function()
+        for key, preset in pairs(ns.Presets.LISTS) do
+            local seen = {}
+            for _, entry in ipairs(preset) do
+                for _, id in ipairs(ns.Presets.slot(entry, ns.Slots.groupOf)) do
+                    assert.is_nil(seen[id], key .. " has " .. id .. " twice")
+                    seen[id] = true
+                end
+            end
+        end
+    end)
+
+    it("wants a whole number of each item, from 1 to 1000", function()
+        for key, preset in pairs(ns.Presets.LISTS) do
+            for _, entry in ipairs(preset) do
+                assert.is_true(entry.want >= 1 and entry.want <= 1000 and entry.want % 1 == 0, key)
+            end
+        end
+    end)
+end)
+
+describe("Presets.add", function()
+    local ns, fury
+
+    before_each(function()
+        ns = loadAll()
+        fury = ns.Presets.LISTS["WARRIOR:Fury"]
+    end)
+
+    it("fills an empty list with the best tier, each row a slot with the best item first", function()
+        local list = {}
+        assert.are.same({ 7, 0 }, { ns.Presets.add(list, fury, "best", ns.Slots.groupOf) })
+        assert.are.same({
+            { items = { 13510 }, want = 2 }, -- Flask of the Titans
+            { items = { 13452, 9187 }, want = 3 }, -- Elixir of the Mongoose, or Greater Agility
+            { items = { 12451, 9206 }, want = 3 }, -- Juju Power, or Elixir of Greater Strength
+            { items = { 12460, 12820, 246948 }, want = 6 }, -- Juju Might, or either Firewater
+            { items = { 20452, 250070, 250071 }, want = 12 }, -- Smoked Desert Dumplings, or another Strength food
+            { items = { 18262 }, want = 6 }, -- Elemental Sharpening Stone
+            { items = { 13442 }, want = 10 }, -- Mighty Rage Potion
+        }, list)
+    end)
+
+    it("puts the cheaper item first in the budget tier and leaves the flask out", function()
+        local list = {}
+        assert.are.same({ 6, 0 }, { ns.Presets.add(list, fury, "budget", ns.Slots.groupOf) })
+        assert.are.same({
+            { items = { 9187, 13452 }, want = 3 },
+            { items = { 9206, 12451 }, want = 3 },
+            { items = { 12820, 12460, 246948 }, want = 6 },
+            { items = { 20452, 250070, 250071 }, want = 12 },
+            { items = { 18262 }, want = 6 },
+            { items = { 13442 }, want = 10 },
+        }, list)
+    end)
+
+    it("skips a slot the list already covers with either tier's item, and keeps its count", function()
+        local list = { { items = { 9206 }, want = 1 }, { items = { 250070 }, want = 4 } } -- Greater Strength, Bruscitti
+        assert.are.same({ 5, 2 }, { ns.Presets.add(list, fury, "best", ns.Slots.groupOf) })
+        assert.are.same({ items = { 9206 }, want = 1 }, list[1])
+        assert.are.same({ items = { 250070 }, want = 4 }, list[2])
+        assert.are.equal(7, #list)
+    end)
+
+    it("adds nothing when the other tier is already on the list", function()
+        local list = {}
+        ns.Presets.add(list, fury, "best", ns.Slots.groupOf)
+        assert.are.same({ 0, 6 }, { ns.Presets.add(list, fury, "budget", ns.Slots.groupOf) })
+        assert.are.equal(7, #list)
+    end)
+end)

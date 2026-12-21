@@ -175,7 +175,13 @@ local function activeModel()
     for _, row in ipairs(rows) do
         row.buff = rowBuff(row.items)
     end
-    return ns.UI.model({ listName = listName(key), how = how, rows = rows, item = itemInfo })
+    return ns.UI.model({
+        listName = listName(key),
+        how = how,
+        rows = rows,
+        item = itemInfo,
+        hasPreset = ns.Presets.LISTS[key] ~= nil,
+    })
 end
 
 -- The active list as the panel's subtitle names it, for example "Fury · from your talents". Without rows, so
@@ -207,7 +213,7 @@ local function runCommand(text)
     local action = ns.Commands.parse(text)
     if action and action.action == "list" then
         local rows, summary = ns.Inventory.check(ns.db.lists[key] or {}, countItem)
-        print(ns.Commands.listText(subtitle(), rows, summary, itemLink))
+        print(ns.Commands.listText(subtitle(), rows, summary, itemLink, ns.Presets.LISTS[key] ~= nil))
         return
     end
     print(ns.Commands.handle(text, ns.db, key, C_Item.GetItemNameByID, spec))

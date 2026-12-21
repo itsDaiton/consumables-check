@@ -35,6 +35,7 @@ and food whose buff isn't on you get a red **no buff** tag, so you see what to d
 
 | Command | What it does |
 | --- | --- |
+| `/ccheck preset` | Add your spec's usual raid consumables to an empty or partial list; `/ccheck preset budget` adds the cheaper ones, without a flask |
 | `/ccheck add <item> <count>` | Want `<count>` of an item on your current spec's list: shift-click the item into chat, or type its ID |
 | `/ccheck remove <item>` | Take an item off the list |
 | `/ccheck spec <tree>` | Use another tree's list on this character, for example `/ccheck spec prot`; `/ccheck spec auto` goes back |

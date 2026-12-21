@@ -14,6 +14,7 @@ describe("Slots.groupOf", function()
     it("finds the foods that give the same Well Fed buff", function()
         assert.are.same({ 20452, 250070, 250071 }, Slots.groupOf(250070)) -- Strength food
         assert.are.same({ 13935, 13933 }, Slots.groupOf(13933)) -- spell damage food
+        assert.are.same({ 21023, 250068, 250081 }, Slots.groupOf(250068)) -- Stamina food, Dirge's Chops first
     end)
 
     it("pairs best and budget items for one slot", function()

@@ -79,3 +79,10 @@ list checks what they can't.
     your bags, the row shows the one you carry more of. `/ccheck list` names both. `/ccheck remove 250070`:
     chat says it was removed with Smoked Desert Dumplings, and the row is gone. `/dump
     ConsumablesCheckDB.version` shows 4, and lists from before still show the same rows.
+28. Presets: switch to a tree with an empty list. The panel says "Type /ccheck preset to start." Type
+    `/ccheck preset`: chat says "Best preset: N added, 0 already on your list." and the panel fills, a flask
+    first. Every row shows a real item name and icon. Type `/ccheck preset budget`: chat says every slot is
+    already on your list. `/ccheck remove` the flask and one elixir, then `/ccheck preset budget`: only the
+    elixir's cheaper row comes back, with no flask. `/ccheck spec prot`, then `/ccheck preset`: the rows
+    include Elixir of Brute Force (13453) and Dirge's Kickin' Chimaerok Chops (21023) under those names.
+    `/ccheck spec auto` goes back.

@@ -29,7 +29,8 @@ local function status(rows)
     return { text = L.MISSING:format(missing), stocked = false }
 end
 
--- view: { listName, how ("auto", "manual" or "fallback"), rows (from Inventory.check), item(itemID) -> name, icon }
+-- view: { listName, how ("auto", "manual" or "fallback"), rows (from Inventory.check), item(itemID) -> name, icon,
+-- hasPreset (whether the list's spec has a preset, which an empty list then offers) }
 -- A row's buff field, if Core.lua set it: false when the item's buff isn't on you (the line gets noBuff and
 -- counts in missingBuffs), true when it is, nil when it isn't tracked.
 function UI.model(view)
@@ -41,7 +42,7 @@ function UI.model(view)
         lines = {},
     }
     if #view.rows == 0 then
-        model.empty = L.EMPTY_LIST
+        model.empty = view.hasPreset and L.EMPTY_LIST_PRESET or L.EMPTY_LIST
     end
     for i, row in ipairs(view.rows) do
         local name, icon = view.item(row.itemID)

@@ -13,8 +13,9 @@ local function itemID(text)
 end
 
 -- Returns { action = "toggle" | "list" | "minimap" | "dock" | "help" }, { action = "add", itemID, count },
--- { action = "remove", itemID }, { action = "spec", tree = text } or { action = "spec", auto = true }, or nil
--- and the reason: "item", "count" or "tree". Whether the numbers are in range is Inventory.setWant's job.
+-- { action = "remove", itemID }, { action = "spec", tree = text } or { action = "spec", auto = true },
+-- { action = "preset", tier = "best" | "budget" }, or nil and the reason: "item", "count", "tree" or "tier".
+-- Whether the numbers are in range is Inventory.setWant's job.
 function Commands.parse(text)
     text = text:match("^%s*(.-)%s*$")
     if text == "" then
@@ -44,6 +45,13 @@ function Commands.parse(text)
         end
         return { action = "spec", tree = rest }
     end
+    if command == "preset" then
+        local tier = rest == "" and "best" or rest:lower()
+        if tier ~= "best" and tier ~= "budget" then
+            return nil, "tier"
+        end
+        return { action = "preset", tier = tier }
+    end
     if command == "minimap" then
         return { action = "minimap" }
     end
@@ -64,7 +72,7 @@ function Commands.parse(text)
 end
 
 -- The Locale key for each reason parse and Inventory.setWant give.
-local REFUSALS = { item = "BAD_ITEM", count = "BAD_COUNT", tree = "SPEC_WHICH" }
+local REFUSALS = { item = "BAD_ITEM", count = "BAD_COUNT", tree = "SPEC_WHICH", tier = "PRESET_WHICH" }
 
 local function treeNames(trees)
     local names = {}
@@ -90,6 +98,22 @@ local function chooseSpec(action, db, spec)
     end
     db.overrides[spec.character] = spec.classFile .. ":" .. tree.key
     return L.SPEC_SET:format(tree.name)
+end
+
+-- /ccheck preset: adds the active list's preset, skipping slots the list already covers.
+local function addPreset(tier, db, listKey)
+    local preset = ns.Presets.LISTS[listKey]
+    if not preset then
+        return L.PRESET_NONE
+    end
+    local list = db.lists[listKey] or {}
+    local added, skipped = ns.Presets.add(list, preset, tier, ns.Slots.groupOf)
+    local name = L.PRESET_TIERS[tier]
+    if added == 0 then
+        return L.PRESET_NOTHING:format(name)
+    end
+    db.lists[listKey] = list
+    return L.PRESET_ADDED:format(name, added, skipped)
 end
 
 -- Colour codes for chat: |cffRRGGBB starts a colour and |r ends it. The same red and green as the panel.
@@ -118,10 +142,11 @@ end
 
 -- /ccheck list: the active list as one chat message, a line per item. subtitle: what the panel's subtitle
 -- says, for example "Fury · from your talents". rows and summary: from Inventory.check, missing first.
--- itemLink(itemID): the item's clickable link, or nil while the game hasn't loaded it.
-function Commands.listText(subtitle, rows, summary, itemLink)
+-- itemLink(itemID): the item's clickable link, or nil while the game hasn't loaded it. hasPreset: whether
+-- the list's spec has a preset, which an empty list then offers.
+function Commands.listText(subtitle, rows, summary, itemLink, hasPreset)
     if #rows == 0 then
-        return L.LIST_EMPTY:format(subtitle)
+        return (hasPreset and L.LIST_EMPTY_PRESET or L.LIST_EMPTY):format(subtitle)
     end
     local header = summary.missing == 0 and L.LIST_ALL_STOCKED:format(subtitle)
         or L.LIST_HEADER:format(subtitle, summary.stocked, summary.total)
@@ -167,6 +192,9 @@ function Commands.handle(text, db, listKey, itemLink, spec)
     end
     if action.action == "spec" then
         return chooseSpec(action, db, spec)
+    end
+    if action.action == "preset" then
+        return addPreset(action.tier, db, listKey)
     end
     local item = (itemLink and itemLink(action.itemID)) or L.ITEM_ID:format(action.itemID)
     if action.action == "add" then

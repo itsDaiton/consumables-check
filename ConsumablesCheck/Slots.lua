@@ -12,7 +12,8 @@ Slots.GROUPS = {
     { name = "Strength food", items = { 20452, 250070, 250071 } },
     { name = "Agility food", items = { 250069, 250072 } }, -- Flank au Poivre, Swiftstrike Steak
     { name = "Spell damage food", items = { 13935, 13933 } }, -- Baked Salmon, Lobster Stew
-    { name = "Stamina food", items = { 250068, 250081 } }, -- Savory Turtle Stew, Clam Linguine
+    -- Dirge's Kickin' Chimaerok Chops, Savory Turtle Stew, Clam Linguine
+    { name = "Stamina food", items = { 21023, 250068, 250081 } },
     { name = "Strength elixir", items = { 12451, 9206 } }, -- Juju Power, Elixir of Greater Strength
     -- Juju Might, Winterfall Firewater, Distilled Firewater
     { name = "Attack power elixir", items = { 12460, 12820, 246948 } },
