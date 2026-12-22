@@ -1131,6 +1131,59 @@ describe("Core", function()
             end)
         end)
 
+        describe("with Shift held", function()
+            -- Logs in with a settings page that opens or not. Returns ns, the button and what clicks opened.
+            local function setUp(frame, game, canOpen)
+                _G.Minimap = {}
+                local opened = {}
+                _G.ToggleCharacter = function()
+                    opened[#opened + 1] = "sheet"
+                end
+                local ns, drawn = logIn(frame, { version = 4 })
+                ns.SettingsPage.open = function()
+                    opened[#opened + 1] = canOpen and "settings" or nil
+                    return canOpen
+                end
+                game.shift = true
+                return ns, drawn.button.handlers, opened
+            end
+
+            it("opens the settings page on a left-click, from the addon compartment too", function()
+                withFakeGame(function(frame, _, game)
+                    local _, button, opened = setUp(frame, game, true)
+                    button.click("LeftButton")
+                    _G.ConsumablesCheck_OnAddonCompartmentClick(addon.NAME, "LeftButton")
+                    assert.are.same({ "settings", "settings" }, opened)
+                end)
+            end)
+
+            it("opens the character sheet when there is no settings page to open", function()
+                withFakeGame(function(frame, _, game)
+                    local _, button, opened = setUp(frame, game, false)
+                    button.click("LeftButton")
+                    assert.are.same({ "sheet" }, opened)
+                end)
+            end)
+
+            it("leaves the right-click alone", function()
+                withFakeGame(function(frame, _, game)
+                    local ns, button, opened = setUp(frame, game, true)
+                    button.click("RightButton")
+                    assert.is_false(ns.db.enabled)
+                    assert.are.same({}, opened)
+                end)
+            end)
+
+            it("still opens the character sheet when the game has no IsShiftKeyDown", function()
+                withFakeGame(function(frame, _, game)
+                    local _, button, opened = setUp(frame, game, true)
+                    _G.IsShiftKeyDown = nil
+                    button.click("LeftButton")
+                    assert.are.same({ "sheet" }, opened)
+                end)
+            end)
+        end)
+
         it("turns the panel off and on with a right-click, like /ccheck", function()
             withFakeGame(function(frame, printed, game)
                 _G.Minimap = {}

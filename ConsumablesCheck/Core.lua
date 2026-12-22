@@ -343,11 +343,17 @@ function runCommand(text)
 end
 
 -- A click on the minimap button or the addon compartment entry: left opens the character sheet, which
--- shows the panel; right turns the panel off or on, like /ccheck.
+-- shows the panel; Shift with left opens the settings page, or the sheet when there is no page to open;
+-- right turns the panel off or on, like /ccheck.
 local function onClick(mouseButton)
     if mouseButton == "RightButton" then
         runCommand("")
-    elseif ToggleCharacter then
+        return
+    end
+    if IsShiftKeyDown and IsShiftKeyDown() and ns.SettingsPage.open() then
+        return
+    end
+    if ToggleCharacter then
         ToggleCharacter("PaperDollFrame")
     end
 end

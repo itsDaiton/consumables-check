@@ -34,6 +34,7 @@ function MinimapButton.tooltip(subtitle, status, missingBuffs)
         lines[#lines + 1] = "|cffff2121" .. L.MISSING_BUFFS:format(missingBuffs) .. "|r"
     end
     lines[#lines + 1] = L.MINIMAP_LEFT
+    lines[#lines + 1] = L.MINIMAP_SHIFT
     lines[#lines + 1] = L.MINIMAP_RIGHT
     lines[#lines + 1] = L.MINIMAP_DRAG
     return lines
