@@ -231,15 +231,34 @@ end
 -- How many a dropped item starts with when the list's preset doesn't have it.
 local DROP_WANT = 5
 
--- Item classes that are gear: 2 is a weapon, 4 is armor, trinkets included.
-local GEAR = { [2] = true, [4] = true }
+-- Item classes that hold nothing you use up.
+local NOT_CONSUMABLE = {
+    [1] = true, -- bags
+    [2] = true, -- weapons
+    [4] = true, -- armor, trinkets included
+    [9] = true, -- recipes
+    [11] = true, -- quivers
+    [13] = true, -- keys
+}
+-- Quest (12) and miscellaneous (15) hold both: Juju Ember and Arcane Powder, but also quest tools, mounts and
+-- the Hearthstone. What you use up stacks, except a soul shard.
+local MIXED = { [12] = true, [15] = true }
+local SOUL_SHARD = 6265
+
+-- stackSize is nil while the game hasn't loaded the item; then it gets the benefit of the doubt.
+local function isConsumable(id, classID, stackSize)
+    if ns.Presets.uses(id, ns.Slots.groupOf) or id == SOUL_SHARD then
+        return true
+    end
+    return not (NOT_CONSUMABLE[classID] or MIXED[classID] and stackSize == 1)
+end
 
 -- An item dropped on the panel: adds it to the list and returns what to say in chat. itemLink as for handle.
--- classID: the item's class. Gear is refused, except what a preset uses: the game files a warlock's
--- spellstone and firestone as armor.
-function Commands.drop(id, db, listKey, itemLink, classID)
-    if GEAR[classID] and not ns.Presets.uses(id, ns.Slots.groupOf) then
-        return L.NOT_GEAR:format(names({ id }, itemLink))
+-- classID, stackSize: the item's class and how many fit in one bag slot. What isn't a consumable is refused,
+-- except what a preset uses: the game files a warlock's spellstone and firestone as armor.
+function Commands.drop(id, db, listKey, itemLink, classID, stackSize)
+    if not isConsumable(id, classID, stackSize) then
+        return L.NOT_CONSUMABLE:format(names({ id }, itemLink))
     end
     local list = db.lists[listKey] or {}
     local preset = ns.Presets.LISTS[listKey]
