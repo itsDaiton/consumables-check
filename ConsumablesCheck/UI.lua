@@ -10,7 +10,12 @@ local HOW_TEXT = {
     auto = L.HOW_AUTO,
     manual = L.HOW_MANUAL,
     fallback = L.HOW_FALLBACK,
+    picked = L.HOW_PICKED,
 }
+
+-- A small arrow pointing down, drawn inside a text: |T, the game's texture, its height and width, no offset,
+-- then the texture's size and the part of it to show, |t.
+local ARROW = "|TInterface\\Buttons\\UI-SortArrow:8:9:0:0:16:8:0:9:0:8|t"
 
 -- How the list stands: { text = "All stocked" or "N missing", stocked }, or nil for an empty list.
 local function status(rows)
@@ -41,17 +46,19 @@ local function otherItems(row, view)
     return others
 end
 
--- view: { listName, how ("auto", "manual" or "fallback"), rows (from Inventory.check), item(itemID) -> name, icon,
--- count(itemID) -> how many you carry (needed for slot rows), hasPreset (whether the list's spec has a preset,
--- which the panel then offers in a dropdown) }
+-- view: { listName, how ("auto", "manual", "fallback" or "picked"), rows (from Inventory.check),
+-- item(itemID) -> name, icon, count(itemID) -> how many you carry (needed for slot rows),
+-- hasPreset (whether the list's spec has a preset, which the panel then offers in a dropdown) }
 -- A row's buff field, if Core.lua set it: false when the item's buff isn't on you (the line gets noBuff and
 -- counts in missingBuffs), true when it is, nil when it isn't tracked.
+-- The model's picker is its subtitle with an arrow after the list's name, for when a click opens the menu.
 -- Each line's key is its row's first item: it stays the same when the row shows another of its items.
 -- Each line's others: the items that fill the same slot as the shown one, { name, count } each.
 function UI.model(view)
     local model = {
         title = L.ADDON_TITLE,
         subtitle = L.SUBTITLE:format(view.listName, HOW_TEXT[view.how]),
+        picker = L.SUBTITLE:format(view.listName .. " " .. ARROW, HOW_TEXT[view.how]),
         status = status(view.rows),
         missingBuffs = 0,
         hasPreset = view.hasPreset == true,
@@ -205,6 +212,28 @@ local function addHeader(frame)
             currentLayout.moved({ point = point, relativePoint = relativePoint, x = x, y = y })
         end
     end)
+    return header
+end
+
+-- Makes the subtitle a button that opens the list picker. Its parent is the header, since a child gets the
+-- clicks before its parent; the panel is then dragged by the title line.
+local function addPicker(header, subtitle)
+    local picker = CreateFrame("Button", nil, header)
+    picker:SetPoint("TOPLEFT", subtitle, "TOPLEFT", 0, 4)
+    picker:SetPoint("BOTTOMRIGHT", subtitle, "BOTTOMRIGHT", 0, -4)
+    picker:SetScript("OnEnter", function()
+        subtitle:SetTextColor(unpack(WHITE))
+    end)
+    picker:SetScript("OnLeave", function()
+        subtitle:SetTextColor(unpack(GREY))
+    end)
+    picker:SetScript("OnClick", function(self)
+        if currentLayout.pick then
+            currentLayout.pick(self)
+        end
+    end)
+    picker:SetScript("OnReceiveDrag", drop)
+    return picker
 end
 
 -- What a button looks like if the game lacks its template: a dark box with a thin grey border, whose text
@@ -368,7 +397,7 @@ local function createPanel(parent)
         frame.preset:SetPoint("BOTTOMRIGHT", -PADDING, PADDING)
     end
 
-    addHeader(frame)
+    frame.picker = addPicker(addHeader(frame), frame.subtitle)
     frame.edit = textButton(frame, L.EDIT, EDIT_BUTTON_WIDTH, toggleEditing)
     frame.edit:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -CLOSE_BUTTON_WIDTH, -6)
     addCloseButton(frame)
@@ -496,7 +525,8 @@ end
 -- but its contents are still kept up to date. layout, optional: { position (where it was dropped, nil when
 -- docked), moved(position) (called when a drag ends), change(itemID, direction) (a click on - or +: -1 or 1),
 -- remove(itemID) (a click on x), drop() (an item may have been dropped on the panel),
--- preset(tier) (picked in the dropdown: "best" or "budget") }.
+-- preset(tier) (picked in the dropdown: "best" or "budget"), pick(owner) (a click on the subtitle: open the
+-- list picker; nil when there is none) }.
 function UI.render(model, parent, layout)
     panel = panel or createPanel(parent)
     currentLayout = layout or {}
@@ -513,7 +543,7 @@ end
 function draw(model)
     currentModel = model
     panel.title:SetText(model.title)
-    panel.subtitle:SetText(model.subtitle)
+    panel.subtitle:SetText(currentLayout.pick and model.picker or model.subtitle)
     if model.status then
         panel.status:SetText(model.status.text)
         panel.status:SetTextColor(unpack(model.status.stocked and GREEN or RED))

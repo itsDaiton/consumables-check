@@ -128,9 +128,22 @@ local function readSpec()
     }
 end
 
--- The active list's key and how it was chosen: "auto", "manual" or "fallback" (ADR-0002).
-local function activeList(spec)
+-- The key of the character's own list and how it was chosen: "auto", "manual" or "fallback" (ADR-0002).
+local function ownList(spec)
     return ns.Spec.listKey(spec.classFile, spec.trees or {}, ns.db.overrides[spec.character])
+end
+
+-- The key of the list picked on the panel, or nil for the character's own. Not saved: it lasts until the
+-- sheet closes, /ccheck spec chooses a list or the spec is swapped.
+local picked
+
+-- The list that is shown and edited: the picked one, else the character's own. Returns what ownList does,
+-- with "picked" as the reason for a picked one.
+local function activeList(spec)
+    if picked then
+        return picked, "picked"
+    end
+    return ownList(spec)
 end
 
 -- What the panel's subtitle calls a list: its tree's name, or General.
@@ -248,6 +261,24 @@ local function dropItem()
     ns.Refresh()
 end
 
+-- A click on the list's name: a menu at the cursor with the class's lists. owner: the frame it belongs to.
+local function pickList(owner)
+    local spec = readSpec()
+    local own = ownList(spec)
+    MenuUtil.CreateContextMenu(owner, function(_, menu)
+        menu:CreateTitle(L.PICK_TITLE)
+        for _, key in ipairs(ns.Spec.lists(spec.classFile)) do
+            local name = listName(key)
+            menu:CreateRadio(key == own and L.YOUR_LIST:format(name) or name, function()
+                return (picked or own) == key
+            end, function()
+                picked = key ~= own and key or nil
+                ns.Refresh()
+            end)
+        end
+    end)
+end
+
 -- Draws the active list next to the character sheet.
 function ns.Refresh()
     if not ns.db.enabled then
@@ -262,6 +293,7 @@ function ns.Refresh()
         end,
         change = changeWant,
         drop = dropItem,
+        pick = MenuUtil and pickList,
         preset = function(tier)
             runCommand("preset " .. tier)
         end,
@@ -274,8 +306,11 @@ end
 -- Carries out what was typed after /ccheck, prints the answer and redraws what it changed.
 function runCommand(text)
     local spec = readSpec()
-    local key = activeList(spec)
     local action = ns.Commands.parse(text)
+    if action and action.action == "spec" then
+        picked = nil
+    end
+    local key = activeList(spec)
     if action and action.action == "list" then
         local rows, summary = ns.Inventory.check(ns.db.lists[key] or {}, countItem)
         print(ns.Commands.listText(subtitle(), rows, summary, itemLink, ns.Presets.LISTS[key] ~= nil))
@@ -308,6 +343,9 @@ local function onLoaded()
         ns.UI.sheetOpened()
         readAuras()
         ns.Refresh()
+    end)
+    CharacterFrame:HookScript("OnHide", function()
+        picked = nil
     end)
     if Minimap then
         ns.minimapButton = ns.MinimapButton.create(Minimap, ns.db.minimap, {
@@ -346,6 +384,9 @@ local function onGameChange(event, ...)
             return
         end
         readAuras()
+    end
+    if event == "ACTIVE_COMBAT_CONFIG_CHANGED" then
+        picked = nil
     end
     if event == "ITEM_DATA_LOAD_RESULT" and not itemArrived(...) then
         return
