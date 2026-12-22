@@ -13,7 +13,11 @@ describe("SettingsPage.create", function()
         end
         page = { checkboxes = {}, buttons = {} }
         calls = {}
-        local category = {}
+        local category = {
+            GetID = function()
+                return 42
+            end,
+        }
         _G.Settings = {
             RegisterVerticalLayoutCategory = function(name)
                 page.name = name
@@ -33,6 +37,9 @@ describe("SettingsPage.create", function()
             end,
             RegisterAddOnCategory = function(registered)
                 page.registered = registered == category
+            end,
+            OpenToCategory = function(id)
+                page.opened = id
             end,
         }
         _G.CreateSettingsButtonInitializer = function(name, text, onClick, tooltip, inSearch)
@@ -104,5 +111,25 @@ describe("SettingsPage.create", function()
         _G.Settings = nil
         create()
         assert.is_nil(page.name)
+        assert.is_false(SettingsPage.open())
+    end)
+
+    it("opens its page by the page's ID, and says that it did", function()
+        create()
+        assert.is_true(SettingsPage.open())
+        assert.are.equal(42, page.opened)
+    end)
+
+    it("has no page to open when the settings API lacks what the page needs", function()
+        _G.Settings.RegisterProxySetting = nil
+        create()
+        assert.is_false(SettingsPage.open())
+        assert.is_nil(page.opened)
+    end)
+
+    it("says that it didn't when the game can't open a page", function()
+        create()
+        _G.Settings.OpenToCategory = nil
+        assert.is_false(SettingsPage.open())
     end)
 end)

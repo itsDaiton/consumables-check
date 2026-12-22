@@ -103,6 +103,7 @@ ns.L = {
     SETTING_DOCK_BUTTON = "Put it back",
     SETTING_DOCK_TIP = "Puts a moved checklist back next to the character sheet. The same as /ccheck dock.",
     MINIMAP_LEFT = "Left-click: open the character sheet",
+    MINIMAP_SHIFT = "Shift + left-click: open the settings",
     MINIMAP_RIGHT = "Right-click: turn the checklist on or off",
     MINIMAP_DRAG = "Drag: move this button",
     BAD_COUNT = "The count must be a whole number from 1 to 1000.",

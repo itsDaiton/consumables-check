@@ -6,6 +6,9 @@ local L = ns.L
 local SettingsPage = {}
 ns.SettingsPage = SettingsPage
 
+-- The page as the game knows it, once create has registered it.
+local page
+
 -- A checkbox, on by default. A proxy setting keeps no value of its own: the game calls get to draw the
 -- checkbox and set when the player clicks it, so the value has one home, the addon's saved data.
 local function addCheckbox(category, variable, name, tooltip, get, set)
@@ -40,4 +43,14 @@ function SettingsPage.create(handlers)
         CreateSettingsButtonInitializer(L.SETTING_DOCK, L.SETTING_DOCK_BUTTON, handlers.dock, L.SETTING_DOCK_TIP, true)
     )
     Settings.RegisterAddOnCategory(category)
+    page = category
+end
+
+-- Opens the options on the addon's page. Returns whether it could.
+function SettingsPage.open()
+    if not (page and Settings.OpenToCategory) then
+        return false
+    end
+    Settings.OpenToCategory(page:GetID())
+    return true
 end

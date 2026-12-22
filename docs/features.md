@@ -58,8 +58,8 @@ sheet. While it's away from the sheet, a small **<** button in its title line pu
 
 ## Minimap button
 
-Left-click opens the character sheet, right-click turns the checklist off or on, and dragging moves the button
-around the minimap. Its tooltip shows the active list and what's missing. The addon's entry in the game's addon
+Left-click opens the character sheet, Shift + left-click opens the [settings](#settings), right-click turns the
+checklist off or on, and dragging moves the button around the minimap. Its tooltip shows the active list and what's missing. The addon's entry in the game's addon
 list at the minimap takes the same clicks.
 
 ## Settings

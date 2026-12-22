@@ -79,6 +79,7 @@ describe("MinimapButton.tooltip", function()
             "Consumables Check",
             "Fury · from your talents",
             "Left-click: open the character sheet",
+            "Shift + left-click: open the settings",
             "Right-click: turn the checklist on or off",
             "Drag: move this button",
         }, lines)
