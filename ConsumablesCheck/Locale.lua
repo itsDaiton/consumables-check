@@ -37,7 +37,7 @@ ns.L = {
     HOW_MANUAL = "chosen with /ccheck spec",
     HOW_FALLBACK = "no main tree yet",
     EMPTY_LIST = "Nothing on this list yet.\nDrag an item here, or type /ccheck add <item> <count>",
-    EMPTY_LIST_PRESET = "Nothing on this list yet.\nType /ccheck preset to start, or drag an item here.",
+    EMPTY_LIST_PRESET = "Nothing on this list yet.\nPick a preset below, or drag an item here.",
     PANEL_SHOWN = "Checklist shown.",
     PANEL_HIDDEN = "Checklist hidden. Type /ccheck to show it again.",
     ITEM_ID = "item %d",
@@ -75,6 +75,7 @@ ns.L = {
     LIST_EMPTY = "%s: nothing on this list yet. Add items with /ccheck add <item> <count>.",
     LIST_EMPTY_PRESET = "%s: nothing on this list yet. Type /ccheck preset for your spec's usual consumables, "
         .. "or /ccheck add <item> <count>.",
+    PRESET = "Preset",
     PRESET_TIERS = { best = "Best", budget = "Budget" },
     PRESET_ADDED = "%s preset: %d added, %d already on your list.",
     PRESET_NOTHING = "%s preset: every slot is already on your list.",

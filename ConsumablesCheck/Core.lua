@@ -262,6 +262,9 @@ function ns.Refresh()
         end,
         change = changeWant,
         drop = dropItem,
+        preset = function(tier)
+            runCommand("preset " .. tier)
+        end,
         remove = function(itemID)
             runCommand("remove " .. itemID)
         end,

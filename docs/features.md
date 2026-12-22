@@ -22,8 +22,11 @@ list on one character, type `/ccheck spec prot`; `/ccheck spec auto` goes back.
 
 ## Presets
 
-`/ccheck preset` adds your spec's usual raid consumables. `/ccheck preset budget` adds the cheaper ones, without
-a flask. Both only fill gaps: what is already on your list stays as it is. The General list has no preset.
+The **Preset** dropdown adds your spec's usual raid consumables: **Best**, or **Budget** for the cheaper ones
+without a flask. It shows on an empty list, and at the bottom while you edit. Presets only fill gaps: what is
+already on your list stays as it is. The General list has no preset.
+
+`/ccheck preset` and `/ccheck preset budget` do the same from chat.
 
 ## Items that share a row
 

@@ -712,6 +712,22 @@ describe("Core", function()
         end)
     end)
 
+    it("adds the preset picked on the panel, as /ccheck preset does, and redraws", function()
+        withFakeGame(function(frame, printed, game)
+            game.talents = { { posX = 1020, ranks = 0 }, { posX = 5020, ranks = 31 }, { posX = 9080, ranks = 0 } }
+            game.sheetShown = true
+            local ns, drawn = logIn(frame, { version = 4 })
+            game.OnShow()
+            assert.is_true(drawn[#drawn].hasPreset)
+            drawn.layout.preset("budget")
+            assert.are.equal(6, #ns.db.lists["WARRIOR:Fury"])
+            assert.are.equal("Budget preset: 6 added, 0 already on your list.", printed[#printed])
+            assert.are.equal(6, #drawn[#drawn].lines)
+            drawn.layout.preset("best")
+            assert.are.equal(7, #ns.db.lists["WARRIOR:Fury"]) -- only the flask was still missing
+        end)
+    end)
+
     describe("dropping an item on the panel", function()
         local FURY_TALENTS = { { posX = 1020, ranks = 0 }, { posX = 5020, ranks = 31 }, { posX = 9080, ranks = 0 } }
         local BRUTE_FORCE, RAGE_POTION = 13453, 13442
