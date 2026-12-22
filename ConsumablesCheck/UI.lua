@@ -43,7 +43,7 @@ end
 
 -- view: { listName, how ("auto", "manual" or "fallback"), rows (from Inventory.check), item(itemID) -> name, icon,
 -- count(itemID) -> how many you carry (needed for slot rows), hasPreset (whether the list's spec has a preset,
--- which an empty list then offers) }
+-- which the panel then offers in a dropdown) }
 -- A row's buff field, if Core.lua set it: false when the item's buff isn't on you (the line gets noBuff and
 -- counts in missingBuffs), true when it is, nil when it isn't tracked.
 -- Each line's key is its row's first item: it stays the same when the row shows another of its items.
@@ -54,6 +54,7 @@ function UI.model(view)
         subtitle = L.SUBTITLE:format(view.listName, HOW_TEXT[view.how]),
         status = status(view.rows),
         missingBuffs = 0,
+        hasPreset = view.hasPreset == true,
         lines = {},
     }
     if #view.rows == 0 then
@@ -93,6 +94,9 @@ local ROW_HEIGHT = 24
 local ICON_SIZE = 20
 local COUNT_WIDTH = 55
 local EMPTY_HEIGHT = 48
+-- The line at the bottom with the drop hint and the preset dropdown.
+local FOOTER_HEIGHT = 30
+local PRESET_WIDTH = 100
 -- The edit controls: each button, and the wanted number between - and + (up to four digits).
 local BUTTON_WIDTH = 24
 local BUTTON_HEIGHT = 22
@@ -287,6 +291,29 @@ local function toggleEditing()
     draw(currentModel)
 end
 
+-- The order the preset dropdown lists the tiers in.
+local TIERS = { "best", "budget" }
+
+-- The game's dropdown, or false if the game lacks it; /ccheck preset does the same. SetupMenu takes a function
+-- that the game runs to fill the menu. Its entries are plain buttons, so the dropdown keeps saying "Preset".
+local function presetDropdown(parent)
+    local ok, dropdown = pcall(CreateFrame, "DropdownButton", nil, parent, "WowStyle1DropdownTemplate")
+    if not ok then
+        return false
+    end
+    dropdown:SetWidth(PRESET_WIDTH)
+    dropdown:SetDefaultText(L.PRESET)
+    dropdown:SetupMenu(function(_, menu)
+        for _, tier in ipairs(TIERS) do
+            menu:CreateButton(L.PRESET_TIERS[tier], function()
+                currentLayout.preset(tier)
+            end)
+        end
+    end)
+    dropdown:SetScript("OnReceiveDrag", drop)
+    return dropdown
+end
+
 -- Grey text for everything that isn't the title or a row.
 local function greyText(frame)
     local text = frame:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
@@ -334,8 +361,12 @@ local function createPanel(parent)
 
     -- Under the rows while editing.
     frame.hint = greyText(frame)
-    frame.hint:SetPoint("BOTTOMLEFT", PADDING, PADDING)
+    frame.hint:SetPoint("BOTTOMLEFT", PADDING, PADDING + 6) -- level with the dropdown's text
     frame.hint:SetText(L.DROP_HINT)
+    frame.preset = presetDropdown(frame)
+    if frame.preset then
+        frame.preset:SetPoint("BOTTOMRIGHT", -PADDING, PADDING)
+    end
 
     addHeader(frame)
     frame.edit = textButton(frame, L.EDIT, EDIT_BUTTON_WIDTH, toggleEditing)
@@ -464,7 +495,8 @@ end
 -- Shows a model from UI.model with parent (the character sheet). A panel closed with the X stays hidden,
 -- but its contents are still kept up to date. layout, optional: { position (where it was dropped, nil when
 -- docked), moved(position) (called when a drag ends), change(itemID, direction) (a click on - or +: -1 or 1),
--- remove(itemID) (a click on x), drop() (an item may have been dropped on the panel) }.
+-- remove(itemID) (a click on x), drop() (an item may have been dropped on the panel),
+-- preset(tier) (picked in the dropdown: "best" or "budget") }.
 function UI.render(model, parent, layout)
     panel = panel or createPanel(parent)
     currentLayout = layout or {}
@@ -503,8 +535,12 @@ function draw(model)
         showTooltip(hoveredRow)
     end
 
+    local offerPreset = panel.preset and model.hasPreset and (editing or #model.lines == 0)
+    if panel.preset then
+        setShown(panel.preset, offerPreset)
+    end
     setShown(panel.hint, editing)
-    local bodyHeight = (#model.lines + (editing and 1 or 0)) * ROW_HEIGHT
+    local bodyHeight = #model.lines * ROW_HEIGHT
     if model.empty then
         panel.empty:SetText(model.empty)
         panel.empty:Show()
@@ -512,7 +548,8 @@ function draw(model)
     else
         panel.empty:Hide()
     end
-    panel:SetHeight(2 * PADDING + HEADER_HEIGHT + bodyHeight)
+    local footerHeight = (editing or offerPreset) and FOOTER_HEIGHT or 0
+    panel:SetHeight(2 * PADDING + HEADER_HEIGHT + bodyHeight + footerHeight)
     if not dismissed then
         panel:Show()
     end

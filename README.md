@@ -27,7 +27,7 @@ Swap from Fury to Protection and the list swaps with you.
 
 - **It follows your spec.** Every talent tree has its own list. Dual spec or respec, the right one shows up by
   itself.
-- **It fills itself.** One command adds your spec's usual raid consumables, in a best or a budget version.
+- **It fills itself.** Pick a preset and it adds your spec's usual raid consumables, in a best or a budget version.
 - **It knows what counts.** Foods with the same buff share a row, and so do an elixir and its cheaper stand-in.
 - **It checks your buffs too.** A flask in your bags doesn't help if you forgot to drink it.
 - **You edit it with the mouse.** Drag items in from your bags, change the counts, remove what you don't need.
@@ -38,8 +38,7 @@ Swap from Fury to Protection and the list swaps with you.
 1. Install it from [CurseForge](https://www.curseforge.com/wow/addons/consumables-check), or unzip the
    [latest release](https://github.com/itsDaiton/consumables-check/releases/latest) into
    `World of Warcraft\_forever_\Interface\AddOns\`.
-2. In game, type `/ccheck preset` to fill the list for your spec.
-3. Press **C**.
+2. In game, press **C** and pick a **Preset** to fill the list for your spec.
 
 Everything else it can do is in the [feature guide](docs/features.md).
 

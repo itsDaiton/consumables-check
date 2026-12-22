@@ -52,7 +52,7 @@ describe("UI.model", function()
 
     it("offers the preset in the hint when the list's spec has one", function()
         local model = UI.model({ listName = "Fury", how = "auto", rows = {}, item = itemsKnown({}), hasPreset = true })
-        assert.are.equal("Nothing on this list yet.\nType /ccheck preset to start, or drag an item here.", model.empty)
+        assert.are.equal("Nothing on this list yet.\nPick a preset below, or drag an item here.", model.empty)
     end)
 
     it("turns each row into a line with icon, name and have/want, in the rows' order", function()
@@ -172,6 +172,10 @@ local function fakeWidget()
                     self.shown = false
                 elseif method == "SetText" then
                     self.text = ...
+                elseif method == "SetDefaultText" then -- a dropdown's text while nothing in it is selected
+                    self.text = ...
+                elseif method == "SetupMenu" then -- the game runs this to fill the menu each time it opens
+                    self.fillMenu = ...
                 elseif method == "SetTextColor" then
                     self.color = { ... }
                 elseif method == "SetHeight" then
@@ -693,7 +697,7 @@ describe("UI.render", function()
             assert.are.equal(4, drops)
         end)
 
-        it("is offered in a line under the rows while editing", function()
+        it("is offered in a footer under the rows while editing", function()
             local item = line("A", "0/1", false)
             item.key = 1
             render(item)
@@ -702,7 +706,76 @@ describe("UI.render", function()
             panel().edit.scripts.OnClick(panel().edit)
             assert.is_true(panel().hint.shown)
             assert.are.equal("Drag an item here to add it.", panel().hint.text)
-            assert.are.equal(116, panel().height) -- one more row of 24
+            assert.are.equal(122, panel().height) -- and the footer of 30
+        end)
+    end)
+
+    describe("the preset dropdown", function()
+        local picked
+
+        local function render(model)
+            model.title, model.subtitle = "T", "S"
+            UI.render(model, {}, {
+                preset = function(tier)
+                    picked[#picked + 1] = tier
+                end,
+            })
+        end
+
+        -- Opens the dropdown and returns its entries: { text, pick } each.
+        local function open(dropdown)
+            local entries = {}
+            dropdown.fillMenu(dropdown, {
+                CreateButton = function(_, text, pick)
+                    entries[#entries + 1] = { text = text, pick = pick }
+                end,
+            })
+            return entries
+        end
+
+        before_each(function()
+            picked = {}
+        end)
+
+        it("offers Best and Budget on an empty list that has a preset, in room of its own", function()
+            render({ lines = {}, empty = "Nothing here", hasPreset = true })
+            local dropdown = panel().preset
+            assert.are.equal("WowStyle1DropdownTemplate", dropdown.template)
+            assert.are.equal("DropdownButton", dropdown.frameType)
+            assert.are.equal("Preset", dropdown.text)
+            assert.is_true(dropdown.shown)
+            assert.are.equal(146, panel().height) -- 10 + 48 header + 48 hint + 30 footer + 10
+
+            local entries = open(dropdown)
+            assert.are.same({ "Best", "Budget" }, { entries[1].text, entries[2].text })
+            entries[1].pick()
+            entries[2].pick()
+            assert.are.same({ "best", "budget" }, picked)
+        end)
+
+        it("shows on a filled list only while editing", function()
+            local item = line("A", "0/1", false)
+            item.key = 1
+            render({ lines = { item }, hasPreset = true })
+            local edit, dropdown = panel().edit, panel().preset
+            assert.is_false(dropdown.shown)
+            edit.scripts.OnClick(edit)
+            assert.is_true(dropdown.shown)
+            edit.scripts.OnClick(edit)
+            assert.is_false(dropdown.shown)
+        end)
+
+        it("isn't there for a list without a preset", function()
+            render({ lines = {}, empty = "Nothing here", hasPreset = false })
+            assert.is_false(panel().preset.shown)
+            assert.are.equal(116, panel().height)
+        end)
+
+        it("is left out when the game lacks the template", function()
+            missingTemplates.WowStyle1DropdownTemplate = true
+            render({ lines = {}, empty = "Nothing here", hasPreset = true })
+            assert.is_true(panel().shown)
+            assert.are.equal(116, panel().height)
         end)
     end)
 
