@@ -325,3 +325,13 @@ function Presets.wantFor(preset, itemID, groupOf)
         end
     end
 end
+
+-- Whether any spec's preset has a slot for itemID.
+function Presets.uses(itemID, groupOf)
+    for _, preset in pairs(Presets.LISTS) do
+        if Presets.wantFor(preset, itemID, groupOf) then
+            return true
+        end
+    end
+    return false
+end

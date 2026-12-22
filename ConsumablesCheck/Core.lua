@@ -242,7 +242,9 @@ local function dropItem()
         return
     end
     ClearCursor()
-    print(ns.Commands.drop(itemID, ns.db, activeList(readSpec()), C_Item.GetItemNameByID))
+    local classID = select(6, C_Item.GetItemInfoInstant(itemID))
+    local listKey = activeList(readSpec())
+    print(ns.Commands.drop(itemID, ns.db, listKey, C_Item.GetItemNameByID, classID))
     ns.Refresh()
 end
 
