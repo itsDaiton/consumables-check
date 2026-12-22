@@ -305,6 +305,10 @@ function ns.Refresh()
         position = ns.db.panel,
         moved = function(position)
             ns.db.panel = position
+            ns.Refresh() -- shows the dock button
+        end,
+        dock = function()
+            runCommand("dock")
         end,
         change = changeWant,
         drop = dropItem,

@@ -54,7 +54,7 @@ Click **Done** when you're finished. Lists are saved between sessions.
 ## Placing the checklist
 
 Drag the checklist by its title to put it anywhere on the screen. It still opens and closes with the character
-sheet. `/ccheck dock` puts it back next to the sheet.
+sheet. While it's away from the sheet, a small **<** button in its title line puts it back, like `/ccheck dock`.
 
 ## Minimap button
 

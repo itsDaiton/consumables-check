@@ -764,6 +764,22 @@ describe("Core", function()
         end)
     end)
 
+    it("offers to dock right after a drag, and docks as /ccheck dock does", function()
+        withFakeGame(function(frame, printed, game)
+            game.sheetShown = true
+            local ns, drawn = logIn(frame, { version = 4 })
+            game.OnShow()
+            assert.is_nil(drawn.layout.position)
+            local position = { point = "CENTER", relativePoint = "CENTER", x = 5, y = 7 }
+            drawn.layout.moved(position)
+            assert.are.equal(position, drawn.layout.position) -- redrawn with it, so the button shows
+            drawn.layout.dock()
+            assert.is_nil(ns.db.panel)
+            assert.is_nil(drawn.layout.position)
+            assert.are.equal("Checklist docked next to the character sheet.", printed[#printed])
+        end)
+    end)
+
     describe("the settings page", function()
         -- Logs in with the page's handlers recorded.
         local function open(frame, game, saved)

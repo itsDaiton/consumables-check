@@ -140,7 +140,7 @@ local currentLayout = {}
 local dragging = false
 -- The row under the cursor, or nil. A redraw while it is set redraws its tooltip too.
 local hoveredRow
--- How much of the header's right end is left to the X, Edit and Preset, so they still take clicks.
+-- How much of the header's right end is left to the X, Edit, Preset and <, so they still take clicks.
 local CLOSE_BUTTON_WIDTH = 28
 local EDIT_BUTTON_WIDTH = 56
 local PRESET_BUTTON_WIDTH = 62
@@ -197,7 +197,7 @@ end
 local function addHeader(frame)
     local header = CreateFrame("Frame", nil, frame)
     header:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 0)
-    local buttons = CLOSE_BUTTON_WIDTH + EDIT_BUTTON_WIDTH + PRESET_BUTTON_WIDTH
+    local buttons = CLOSE_BUTTON_WIDTH + EDIT_BUTTON_WIDTH + PRESET_BUTTON_WIDTH + BUTTON_WIDTH
     header:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -buttons, 0)
     header:SetHeight(PADDING + HEADER_HEIGHT)
     takesDrops(header)
@@ -322,6 +322,48 @@ local function toggleEditing()
     draw(currentModel)
 end
 
+-- The button that docks a moved panel. Its tooltip also has to go when the button does: it hides under the
+-- cursor when clicked. Only then, since hiding the tooltip would take away one that belongs to something else.
+local function dockButton(parent)
+    local hovered = false
+    local button = textButton(parent, "<", BUTTON_WIDTH, function()
+        currentLayout.dock()
+    end)
+    button:SetScript("OnEnter", function(self)
+        hovered = true
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetText(L.DOCK_TIP)
+        GameTooltip:Show()
+    end)
+    local function leave()
+        if hovered then
+            hovered = false
+            GameTooltip:Hide()
+        end
+    end
+    button:SetScript("OnLeave", leave)
+    button:SetScript("OnHide", leave)
+    return button
+end
+
+-- Lines up the title line's buttons from the X to the left, leaving no gap for a hidden one.
+local function arrangeButtons(canEdit, canFill, moved)
+    local right = CLOSE_BUTTON_WIDTH
+    local buttons = {
+        { panel.edit, EDIT_BUTTON_WIDTH, canEdit },
+        { panel.preset, PRESET_BUTTON_WIDTH, canFill },
+        { panel.dock, BUTTON_WIDTH, moved },
+    }
+    for _, entry in ipairs(buttons) do
+        local button, width, shown = unpack(entry, 1, 3)
+        button:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -right, -6)
+        setShown(button, shown)
+        if shown then
+            right = right + width
+        end
+    end
+end
+
 -- Grey text for everything that isn't the title or a row.
 local function greyText(frame)
     local text = frame:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
@@ -374,11 +416,10 @@ local function createPanel(parent)
 
     frame.picker = addPicker(addHeader(frame), frame.subtitle)
     frame.edit = textButton(frame, L.EDIT, EDIT_BUTTON_WIDTH, toggleEditing)
-    frame.edit:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -CLOSE_BUTTON_WIDTH, -6)
-    -- draw puts it next to Edit.
     frame.preset = textButton(frame, L.PRESET, PRESET_BUTTON_WIDTH, function(self)
         currentLayout.preset(self)
     end)
+    frame.dock = dockButton(frame)
     addCloseButton(frame)
     return frame
 end
@@ -501,11 +542,14 @@ local function drawLine(row, line)
 end
 
 -- Shows a model from UI.model with parent (the character sheet). A panel closed with the X stays hidden,
--- but its contents are still kept up to date. layout, optional: { position (where it was dropped, nil when
--- docked), moved(position) (called when a drag ends), change(itemID, direction) (a click on - or +: -1 or 1),
--- remove(itemID) (a click on x), drop() (an item may have been dropped on the panel),
--- preset(owner) (a click on Preset: open its menu), pick(owner) (a click on the subtitle: open the
--- list picker; nil when there is none) }.
+-- but its contents are still kept up to date. layout, optional, is what the panel's controls call:
+--   position                    where it was dropped, nil when docked
+--   moved(position), dock()     a drag ended; a click on <
+--   change(itemID, direction)   a click on - or +: -1 or 1
+--   remove(itemID)              a click on a row's X
+--   drop()                      an item may have been dropped on the panel
+--   preset(owner)               a click on Preset: open its menu
+--   pick(owner)                 a click on the subtitle: open the list picker; nil when there is none
 function UI.render(model, parent, layout)
     panel = panel or createPanel(parent)
     currentLayout = layout or {}
@@ -532,12 +576,7 @@ function draw(model)
     end
 
     panel.edit:SetText(editing and L.DONE or L.EDIT)
-    local canEdit = #model.lines > 0
-    setShown(panel.edit, canEdit)
-    -- On an empty list Preset takes the place of the hidden Edit.
-    local presetRight = CLOSE_BUTTON_WIDTH + (canEdit and EDIT_BUTTON_WIDTH or 0)
-    panel.preset:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -presetRight, -6)
-    setShown(panel.preset, model.hasPreset)
+    arrangeButtons(#model.lines > 0, model.hasPreset, currentLayout.position ~= nil)
     for index, line in ipairs(inOrder(model.lines)) do
         drawLine(getRow(index), line)
     end
