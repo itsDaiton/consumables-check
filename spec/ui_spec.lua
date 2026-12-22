@@ -882,6 +882,96 @@ describe("UI.render", function()
         end)
     end)
 
+    describe("the dock button", function()
+        local MOVED = { point = "CENTER", relativePoint = "CENTER", x = 0, y = 0 }
+        local savedTooltip, tooltip, docked
+
+        local function render(model, position)
+            model.title, model.subtitle = "T", "S"
+            UI.render(model, {}, {
+                position = position,
+                dock = function()
+                    docked = docked + 1
+                end,
+            })
+        end
+
+        local function right(button)
+            return (select(4, unpack(button.points.TOPRIGHT)))
+        end
+
+        before_each(function()
+            savedTooltip, docked = _G.GameTooltip, 0
+            tooltip = { shown = false }
+            function tooltip:SetOwner(owner)
+                self.owner = owner
+            end
+            function tooltip:SetText(text)
+                self.text = text
+            end
+            function tooltip:Show()
+                self.shown = true
+            end
+            function tooltip:Hide()
+                self.shown = false
+            end
+            _G.GameTooltip = tooltip
+        end)
+
+        after_each(function()
+            _G.GameTooltip = savedTooltip
+        end)
+
+        it("shows only while the panel is moved, and docks it on a click", function()
+            render({ lines = {} })
+            local button = panel().dock
+            assert.is_false(button.shown)
+            render({ lines = {} }, MOVED)
+            assert.is_true(button.shown)
+            assert.are.equal("<", button.text)
+            button.scripts.OnClick(button)
+            assert.are.equal(1, docked)
+            render({ lines = {} })
+            assert.is_false(button.shown)
+        end)
+
+        it("sits left of the buttons that show, clear of the drag strip", function()
+            local item = line("A", "0/1", false)
+            item.key = 1
+            render({ lines = { item }, hasPreset = true }, MOVED)
+            local button = panel().dock
+            assert.are.equal(right(panel().preset) - panel().preset.width, right(button))
+            local header
+            for _, frame in ipairs(frames) do
+                header = rawget(frame, "dragButton") and frame or header
+            end
+            assert.is_true(right(header) <= right(button) - button.width)
+
+            render({ lines = { item } }, MOVED) -- General: no Preset
+            assert.are.equal(right(panel().edit) - panel().edit.width, right(button))
+            render({ lines = {} }, MOVED) -- nothing to edit either
+            assert.are.equal(-28, right(button))
+        end)
+
+        it("says what it does under the cursor, and takes the tooltip away when it goes", function()
+            render({ lines = {} }, MOVED)
+            local button = panel().dock
+            button.scripts.OnEnter(button)
+            assert.are.equal(button, tooltip.owner)
+            assert.are.equal("Put the checklist back next to the character sheet", tooltip.text)
+            assert.is_true(tooltip.shown)
+            button.scripts.OnLeave(button)
+            assert.is_false(tooltip.shown)
+
+            button.scripts.OnEnter(button)
+            button.scripts.OnHide(button) -- it goes away under the cursor when clicked
+            assert.is_false(tooltip.shown)
+            tooltip.shown = true -- someone else's
+            button.scripts.OnHide(button)
+            assert.is_true(tooltip.shown)
+        end)
+    end)
+
     describe("the X", function()
         local MODEL = { title = "T", subtitle = "S", lines = {} }
 

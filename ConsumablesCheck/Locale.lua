@@ -90,6 +90,7 @@ ns.L = {
     PRESET_NOTHING = "%s preset: every slot is already on your list.",
     PRESET_NONE = "There's no preset for this list. Presets are per talent tree; /ccheck spec picks one.",
     PRESET_WHICH = "Which preset? /ccheck preset, or /ccheck preset budget for the cheaper one.",
+    DOCK_TIP = "Put the checklist back next to the character sheet",
     DOCKED = "Checklist docked next to the character sheet.",
     MINIMAP_SHOWN = "Minimap button shown.",
     MINIMAP_HIDDEN = "Minimap button hidden. Type /ccheck minimap to show it again.",
