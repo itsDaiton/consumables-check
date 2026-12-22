@@ -71,7 +71,8 @@ function UI.model(view)
         local name, icon = view.item(row.itemID)
         model.lines[i] = {
             itemID = row.itemID,
-            key = row.items and row.items[1] or row.itemID,
+            -- The lowest item ID: a preset swap changes which item comes first, but the row stays the same.
+            key = row.items and math.min(unpack(row.items)) or row.itemID,
             want = row.want,
             icon = icon,
             name = name or L.ITEM_ID:format(row.itemID),
@@ -101,9 +102,8 @@ local ROW_HEIGHT = 24
 local ICON_SIZE = 20
 local COUNT_WIDTH = 55
 local EMPTY_HEIGHT = 48
--- The line at the bottom with the drop hint and the preset dropdown.
-local FOOTER_HEIGHT = 30
-local PRESET_WIDTH = 100
+-- The line at the bottom with the drop hint.
+local FOOTER_HEIGHT = 20
 -- The edit controls: each button, and the wanted number between - and + (up to four digits).
 local BUTTON_WIDTH = 24
 local BUTTON_HEIGHT = 22
@@ -140,9 +140,10 @@ local currentLayout = {}
 local dragging = false
 -- The row under the cursor, or nil. A redraw while it is set redraws its tooltip too.
 local hoveredRow
--- How much of the header's right end is left to the X and the Edit button, so they still take clicks.
+-- How much of the header's right end is left to the X, Edit and Preset, so they still take clicks.
 local CLOSE_BUTTON_WIDTH = 28
 local EDIT_BUTTON_WIDTH = 56
+local PRESET_BUTTON_WIDTH = 62
 
 -- The latest model from UI.render, which the Edit button draws again.
 local currentModel
@@ -196,7 +197,8 @@ end
 local function addHeader(frame)
     local header = CreateFrame("Frame", nil, frame)
     header:SetPoint("TOPLEFT", frame, "TOPLEFT", 0, 0)
-    header:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -(CLOSE_BUTTON_WIDTH + EDIT_BUTTON_WIDTH), 0)
+    local buttons = CLOSE_BUTTON_WIDTH + EDIT_BUTTON_WIDTH + PRESET_BUTTON_WIDTH
+    header:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -buttons, 0)
     header:SetHeight(PADDING + HEADER_HEIGHT)
     takesDrops(header)
     header:RegisterForDrag("LeftButton")
@@ -320,29 +322,6 @@ local function toggleEditing()
     draw(currentModel)
 end
 
--- The order the preset dropdown lists the tiers in.
-local TIERS = { "best", "budget" }
-
--- The game's dropdown, or false if the game lacks it; /ccheck preset does the same. SetupMenu takes a function
--- that the game runs to fill the menu. Its entries are plain buttons, so the dropdown keeps saying "Preset".
-local function presetDropdown(parent)
-    local ok, dropdown = pcall(CreateFrame, "DropdownButton", nil, parent, "WowStyle1DropdownTemplate")
-    if not ok then
-        return false
-    end
-    dropdown:SetWidth(PRESET_WIDTH)
-    dropdown:SetDefaultText(L.PRESET)
-    dropdown:SetupMenu(function(_, menu)
-        for _, tier in ipairs(TIERS) do
-            menu:CreateButton(L.PRESET_TIERS[tier], function()
-                currentLayout.preset(tier)
-            end)
-        end
-    end)
-    dropdown:SetScript("OnReceiveDrag", drop)
-    return dropdown
-end
-
 -- Grey text for everything that isn't the title or a row.
 local function greyText(frame)
     local text = frame:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
@@ -390,16 +369,16 @@ local function createPanel(parent)
 
     -- Under the rows while editing.
     frame.hint = greyText(frame)
-    frame.hint:SetPoint("BOTTOMLEFT", PADDING, PADDING + 6) -- level with the dropdown's text
+    frame.hint:SetPoint("BOTTOMLEFT", PADDING, PADDING)
     frame.hint:SetText(L.DROP_HINT)
-    frame.preset = presetDropdown(frame)
-    if frame.preset then
-        frame.preset:SetPoint("BOTTOMRIGHT", -PADDING, PADDING)
-    end
 
     frame.picker = addPicker(addHeader(frame), frame.subtitle)
     frame.edit = textButton(frame, L.EDIT, EDIT_BUTTON_WIDTH, toggleEditing)
     frame.edit:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -CLOSE_BUTTON_WIDTH, -6)
+    -- draw puts it next to Edit.
+    frame.preset = textButton(frame, L.PRESET, PRESET_BUTTON_WIDTH, function(self)
+        currentLayout.preset(self)
+    end)
     addCloseButton(frame)
     return frame
 end
@@ -525,7 +504,7 @@ end
 -- but its contents are still kept up to date. layout, optional: { position (where it was dropped, nil when
 -- docked), moved(position) (called when a drag ends), change(itemID, direction) (a click on - or +: -1 or 1),
 -- remove(itemID) (a click on x), drop() (an item may have been dropped on the panel),
--- preset(tier) (picked in the dropdown: "best" or "budget"), pick(owner) (a click on the subtitle: open the
+-- preset(owner) (a click on Preset: open its menu), pick(owner) (a click on the subtitle: open the
 -- list picker; nil when there is none) }.
 function UI.render(model, parent, layout)
     panel = panel or createPanel(parent)
@@ -553,7 +532,12 @@ function draw(model)
     end
 
     panel.edit:SetText(editing and L.DONE or L.EDIT)
-    setShown(panel.edit, #model.lines > 0)
+    local canEdit = #model.lines > 0
+    setShown(panel.edit, canEdit)
+    -- On an empty list Preset takes the place of the hidden Edit.
+    local presetRight = CLOSE_BUTTON_WIDTH + (canEdit and EDIT_BUTTON_WIDTH or 0)
+    panel.preset:SetPoint("TOPRIGHT", panel, "TOPRIGHT", -presetRight, -6)
+    setShown(panel.preset, model.hasPreset)
     for index, line in ipairs(inOrder(model.lines)) do
         drawLine(getRow(index), line)
     end
@@ -565,10 +549,6 @@ function draw(model)
         showTooltip(hoveredRow)
     end
 
-    local offerPreset = panel.preset and model.hasPreset and (editing or #model.lines == 0)
-    if panel.preset then
-        setShown(panel.preset, offerPreset)
-    end
     setShown(panel.hint, editing)
     local bodyHeight = #model.lines * ROW_HEIGHT
     if model.empty then
@@ -578,7 +558,7 @@ function draw(model)
     else
         panel.empty:Hide()
     end
-    local footerHeight = (editing or offerPreset) and FOOTER_HEIGHT or 0
+    local footerHeight = editing and FOOTER_HEIGHT or 0
     panel:SetHeight(2 * PADDING + HEADER_HEIGHT + bodyHeight + footerHeight)
     if not dismissed then
         panel:Show()

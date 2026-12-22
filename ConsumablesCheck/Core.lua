@@ -217,7 +217,7 @@ local function activeModel()
         rows = rows,
         item = itemInfo,
         count = countItem,
-        hasPreset = ns.Presets.LISTS[key] ~= nil,
+        hasPreset = MenuUtil ~= nil and ns.Presets.LISTS[key] ~= nil,
     })
 end
 
@@ -279,6 +279,20 @@ local function pickList(owner)
     end)
 end
 
+local TIERS = { "best", "budget" }
+
+-- A click on the Preset button: a menu at the cursor with the preset's tiers.
+local function pickPreset(owner)
+    MenuUtil.CreateContextMenu(owner, function(_, menu)
+        menu:CreateTitle(L.PRESET_TITLE)
+        for _, tier in ipairs(TIERS) do
+            menu:CreateButton(L.PRESET_TIERS[tier], function()
+                runCommand("preset " .. tier)
+            end)
+        end
+    end)
+end
+
 -- Draws the active list next to the character sheet.
 function ns.Refresh()
     if not ns.db.enabled then
@@ -294,9 +308,7 @@ function ns.Refresh()
         change = changeWant,
         drop = dropItem,
         pick = MenuUtil and pickList,
-        preset = function(tier)
-            runCommand("preset " .. tier)
-        end,
+        preset = pickPreset,
         remove = function(itemID)
             runCommand("remove " .. itemID)
         end,

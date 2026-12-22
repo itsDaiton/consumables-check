@@ -73,7 +73,7 @@ describe("Presets.add", function()
 
     it("fills an empty list with the best tier, each row a slot with the best item first", function()
         local list = {}
-        assert.are.same({ 7, 0 }, { ns.Presets.add(list, fury, "best", ns.Slots.groupOf) })
+        assert.are.same({ 7, 0, 0, 0 }, { ns.Presets.add(list, fury, "best", ns.Slots.groupOf) })
         assert.are.same({
             { items = { 13510 }, want = 2 }, -- Flask of the Titans
             { items = { 13452, 9187 }, want = 3 }, -- Elixir of the Mongoose, or Greater Agility
@@ -87,7 +87,7 @@ describe("Presets.add", function()
 
     it("puts the cheaper item first in the budget tier and leaves the flask out", function()
         local list = {}
-        assert.are.same({ 6, 0 }, { ns.Presets.add(list, fury, "budget", ns.Slots.groupOf) })
+        assert.are.same({ 6, 0, 0, 0 }, { ns.Presets.add(list, fury, "budget", ns.Slots.groupOf) })
         assert.are.same({
             { items = { 9187, 13452 }, want = 3 },
             { items = { 9206, 12451 }, want = 3 },
@@ -100,17 +100,51 @@ describe("Presets.add", function()
 
     it("skips a slot the list already covers with either tier's item, and keeps its count", function()
         local list = { { items = { 9206 }, want = 1 }, { items = { 250070 }, want = 4 } } -- Greater Strength, Bruscitti
-        assert.are.same({ 5, 2 }, { ns.Presets.add(list, fury, "best", ns.Slots.groupOf) })
+        assert.are.same({ 5, 2, 0, 0 }, { ns.Presets.add(list, fury, "best", ns.Slots.groupOf) })
         assert.are.same({ items = { 9206 }, want = 1 }, list[1])
         assert.are.same({ items = { 250070 }, want = 4 }, list[2])
         assert.are.equal(7, #list)
     end)
 
-    it("adds nothing when the other tier is already on the list", function()
+    it("swaps best for budget: the cheaper items lead, the counts stay and the flask goes", function()
         local list = {}
         ns.Presets.add(list, fury, "best", ns.Slots.groupOf)
-        assert.are.same({ 0, 6 }, { ns.Presets.add(list, fury, "budget", ns.Slots.groupOf) })
-        assert.are.equal(7, #list)
+        list[2].want = 20 -- the Mongoose row
+        assert.are.same({ 0, 3, 3, 1 }, { ns.Presets.add(list, fury, "budget", ns.Slots.groupOf) })
+        assert.are.same({
+            { items = { 9187, 13452 }, want = 20 },
+            { items = { 9206, 12451 }, want = 3 },
+            { items = { 12820, 12460, 246948 }, want = 6 },
+            { items = { 20452, 250070, 250071 }, want = 12 },
+            { items = { 18262 }, want = 6 },
+            { items = { 13442 }, want = 10 },
+        }, list)
+    end)
+
+    it("swaps budget for best and brings the flask back", function()
+        local list = {}
+        ns.Presets.add(list, fury, "budget", ns.Slots.groupOf)
+        assert.are.same({ 1, 3, 3, 0 }, { ns.Presets.add(list, fury, "best", ns.Slots.groupOf) })
+        assert.are.same({ 13452, 9187 }, list[1].items)
+        assert.are.same({ items = { 13510 }, want = 2 }, list[7])
+    end)
+
+    it("changes nothing when the tier is already on the list", function()
+        local list = {}
+        ns.Presets.add(list, fury, "budget", ns.Slots.groupOf)
+        assert.are.same({ 0, 6, 0, 0 }, { ns.Presets.add(list, fury, "budget", ns.Slots.groupOf) })
+    end)
+
+    it("leaves the player's own rows alone when swapping", function()
+        local list = {
+            { items = { 13446 }, want = 10 }, -- Major Healing Potion, not in the preset
+            { items = { 13452 }, want = 3 }, -- the best elixir alone, so not the preset's row
+            { items = { 246948, 12820, 12460 }, want = 6 }, -- led by a third item the player chose
+        }
+        ns.Presets.add(list, fury, "budget", ns.Slots.groupOf)
+        assert.are.same({ 13446 }, list[1].items)
+        assert.are.same({ 13452 }, list[2].items)
+        assert.are.same({ 246948, 12820, 12460 }, list[3].items)
     end)
 end)
 

@@ -154,6 +154,9 @@ local function withFakeGame(run)
                 CreateTitle = function(_, text)
                     menu.title = text
                 end,
+                CreateButton = function(_, text, select)
+                    menu.entries[#menu.entries + 1] = { text = text, select = select }
+                end,
                 CreateRadio = function(_, text, isSelected, select)
                     menu.entries[#menu.entries + 1] = { text = text, isSelected = isSelected, select = select }
                 end,
@@ -736,12 +739,27 @@ describe("Core", function()
             local ns, drawn = logIn(frame, { version = 4 })
             game.OnShow()
             assert.is_true(drawn[#drawn].hasPreset)
-            drawn.layout.preset("budget")
+            drawn.layout.preset("the button")
+            assert.are.equal("the button", game.menu.owner)
+            assert.are.equal("Fill the list with", game.menu.title)
+            assert.are.same({ "Best", "Budget" }, { game.menu.entries[1].text, game.menu.entries[2].text })
+            game.menu.entries[2].select()
             assert.are.equal(6, #ns.db.lists["WARRIOR:Fury"])
             assert.are.equal("Budget preset: 6 added, 0 already on your list.", printed[#printed])
             assert.are.equal(6, #drawn[#drawn].lines)
-            drawn.layout.preset("best")
-            assert.are.equal(7, #ns.db.lists["WARRIOR:Fury"]) -- only the flask was still missing
+            game.menu.entries[1].select()
+            assert.are.equal(7, #ns.db.lists["WARRIOR:Fury"]) -- the flask is back
+        end)
+    end)
+
+    it("offers no preset on the panel when the game has no menus", function()
+        withFakeGame(function(frame, _, game)
+            _G.MenuUtil = nil
+            game.talents = { { posX = 1020, ranks = 0 }, { posX = 5020, ranks = 31 }, { posX = 9080, ranks = 0 } }
+            game.sheetShown = true
+            local _, drawn = logIn(frame, { version = 4 })
+            game.OnShow()
+            assert.is_false(drawn[#drawn].hasPreset)
         end)
     end)
 

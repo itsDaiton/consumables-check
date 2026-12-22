@@ -54,7 +54,7 @@ describe("UI.model", function()
 
     it("offers the preset in the hint when the list's spec has one", function()
         local model = UI.model({ listName = "Fury", how = "auto", rows = {}, item = itemsKnown({}), hasPreset = true })
-        assert.are.equal("Nothing on this list yet.\nPick a preset below, or drag an item here.", model.empty)
+        assert.are.equal("Nothing on this list yet.\nPick a preset above, or drag an item here.", model.empty)
     end)
 
     it("turns each row into a line with icon, name and have/want, in the rows' order", function()
@@ -129,6 +129,24 @@ describe("UI.model", function()
         assert.are.same({ text = "1 missing", stocked = false }, model.status) -- buffs don't count as missing
     end)
 
+    it("gives a slot row the same key whichever item leads, so a preset swap doesn't move it", function()
+        local function key(items)
+            local rows = { { itemID = items[1], items = items, want = 3, have = 0, stocked = false } }
+            local model = UI.model({
+                listName = "Fury",
+                how = "auto",
+                rows = rows,
+                item = itemsKnown({}),
+                count = function()
+                    return 0
+                end,
+            })
+            return model.lines[1].key
+        end
+        assert.are.equal(9187, key({ 13452, 9187 }))
+        assert.are.equal(9187, key({ 9187, 13452 }))
+    end)
+
     it("names a slot row's other items with how many you carry of each, 0 included", function()
         local rows = { { itemID = 250070, items = { 20452, 250070, 250071 }, want = 12, have = 14, stocked = true } }
         local item = itemsKnown({
@@ -146,7 +164,7 @@ describe("UI.model", function()
             end,
         })
         assert.are.equal("Bear Bruscitti", model.lines[1].name)
-        assert.are.equal(20452, model.lines[1].key) -- the row's first item, whichever one it shows
+        assert.are.equal(20452, model.lines[1].key) -- not the item it shows
         assert.are.same({
             { name = "Smoked Desert Dumplings", count = 0 },
             { name = "item 250071", count = 5 }, -- its name hasn't loaded yet
@@ -174,10 +192,6 @@ local function fakeWidget()
                     self.shown = false
                 elseif method == "SetText" then
                     self.text = ...
-                elseif method == "SetDefaultText" then -- a dropdown's text while nothing in it is selected
-                    self.text = ...
-                elseif method == "SetupMenu" then -- the game runs this to fill the menu each time it opens
-                    self.fillMenu = ...
                 elseif method == "SetTextColor" then
                     self.color = { ... }
                 elseif method == "SetHeight" then
@@ -708,7 +722,7 @@ describe("UI.render", function()
             panel().edit.scripts.OnClick(panel().edit)
             assert.is_true(panel().hint.shown)
             assert.are.equal("Drag an item here to add it.", panel().hint.text)
-            assert.are.equal(122, panel().height) -- and the footer of 30
+            assert.are.equal(112, panel().height) -- and the footer of 20
         end)
     end)
 
@@ -745,72 +759,60 @@ describe("UI.render", function()
         end)
     end)
 
-    describe("the preset dropdown", function()
-        local picked
+    describe("the Preset button", function()
+        local openedBy
 
         local function render(model)
             model.title, model.subtitle = "T", "S"
             UI.render(model, {}, {
-                preset = function(tier)
-                    picked[#picked + 1] = tier
+                preset = function(owner)
+                    openedBy = owner
                 end,
             })
-        end
-
-        -- Opens the dropdown and returns its entries: { text, pick } each.
-        local function open(dropdown)
-            local entries = {}
-            dropdown.fillMenu(dropdown, {
-                CreateButton = function(_, text, pick)
-                    entries[#entries + 1] = { text = text, pick = pick }
-                end,
-            })
-            return entries
         end
 
         before_each(function()
-            picked = {}
+            openedBy = nil
         end)
 
-        it("offers Best and Budget on an empty list that has a preset, in room of its own", function()
+        it("is the game's button and opens the menu, in Edit's place on an empty list", function()
             render({ lines = {}, empty = "Nothing here", hasPreset = true })
-            local dropdown = panel().preset
-            assert.are.equal("WowStyle1DropdownTemplate", dropdown.template)
-            assert.are.equal("DropdownButton", dropdown.frameType)
-            assert.are.equal("Preset", dropdown.text)
-            assert.is_true(dropdown.shown)
-            assert.are.equal(146, panel().height) -- 10 + 48 header + 48 hint + 30 footer + 10
-
-            local entries = open(dropdown)
-            assert.are.same({ "Best", "Budget" }, { entries[1].text, entries[2].text })
-            entries[1].pick()
-            entries[2].pick()
-            assert.are.same({ "best", "budget" }, picked)
+            local button = panel().preset
+            assert.are.equal("UIPanelButtonTemplate", button.template)
+            assert.are.equal("Preset", button.text)
+            assert.is_true(button.shown)
+            assert.are.equal(-28, (select(4, unpack(button.points.TOPRIGHT)))) -- right next to the X
+            assert.are.equal(116, panel().height) -- 10 + 48 header + 48 hint + 10
+            button.scripts.OnClick(button)
+            assert.are.equal(button, openedBy)
         end)
 
-        it("shows on a filled list only while editing", function()
+        it("sits left of Edit on a filled list, while editing or not", function()
             local item = line("A", "0/1", false)
             item.key = 1
             render({ lines = { item }, hasPreset = true })
-            local edit, dropdown = panel().edit, panel().preset
-            assert.is_false(dropdown.shown)
+            local edit, button = panel().edit, panel().preset
+            assert.is_true(button.shown)
+            local _, _, _, right = unpack(button.points.TOPRIGHT)
+            local _, _, _, editRight = unpack(edit.points.TOPRIGHT)
+            assert.is_true(right <= editRight - edit.width)
             edit.scripts.OnClick(edit)
-            assert.is_true(dropdown.shown)
-            edit.scripts.OnClick(edit)
-            assert.is_false(dropdown.shown)
+            assert.is_true(button.shown)
+        end)
+
+        it("is left out of the header, so a click on it doesn't start a drag", function()
+            render({ lines = {}, hasPreset = true })
+            local header
+            for _, frame in ipairs(frames) do
+                header = rawget(frame, "dragButton") and frame or header
+            end
+            local _, _, _, headerRight = unpack(header.points.TOPRIGHT)
+            assert.is_true(headerRight <= -28 - panel().edit.width - panel().preset.width)
         end)
 
         it("isn't there for a list without a preset", function()
             render({ lines = {}, empty = "Nothing here", hasPreset = false })
             assert.is_false(panel().preset.shown)
-            assert.are.equal(116, panel().height)
-        end)
-
-        it("is left out when the game lacks the template", function()
-            missingTemplates.WowStyle1DropdownTemplate = true
-            render({ lines = {}, empty = "Nothing here", hasPreset = true })
-            assert.is_true(panel().shown)
-            assert.are.equal(116, panel().height)
         end)
     end)
 
