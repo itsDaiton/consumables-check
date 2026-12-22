@@ -24,6 +24,12 @@ describe("Buffs.kind", function()
         assert.are.equal("wellfed", Buffs.kind(0, 5)) -- food and drink
     end)
 
+    it("tracks the Jujus by their spell, though the game files them as quest items", function()
+        assert.are.equal("spell", Buffs.kind(12, 0, 12451)) -- Juju Power
+        assert.are.equal("spell", Buffs.kind(12, 0, 12460)) -- Juju Might
+        assert.is_nil(Buffs.kind(12, 0, 12450)) -- any other quest item
+    end)
+
     it("doesn't track potions, bandages or anything that isn't a consumable", function()
         assert.is_nil(Buffs.kind(0, 1)) -- potion
         assert.is_nil(Buffs.kind(0, 7)) -- bandage

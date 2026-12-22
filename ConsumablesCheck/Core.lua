@@ -166,7 +166,7 @@ local function buffOf(itemID)
         return nil
     end
     local _, _, _, _, _, classID, subclassID = C_Item.GetItemInfoInstant(itemID)
-    local kind = ns.Buffs.kind(classID, subclassID)
+    local kind = ns.Buffs.kind(classID, subclassID, itemID)
     local spellID
     if kind == "spell" and C_Item.GetItemSpell then
         spellID = select(2, C_Item.GetItemSpell(itemID))

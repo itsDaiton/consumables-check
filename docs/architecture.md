@@ -79,6 +79,7 @@ asks for it and redraws on `ITEM_DATA_LOAD_RESULT`. That event also fires for it
 at once, so the addon only reacts to items it asked for itself.
 
 **Buffs.** An elixir's or flask's buff has the same spell ID as the item's use spell. Well Fed is matched by name.
+Juju Power and Juju Might work like elixirs, but the game files them as quest items, so `Buffs.lua` names them.
 Buffs are only read out of combat.
 
 **Bags.** `BAG_UPDATE_DELAYED` fires once per batch of changes, `BAG_UPDATE` many times.
