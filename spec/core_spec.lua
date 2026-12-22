@@ -108,7 +108,8 @@ local function withFakeGame(run)
         GetItemInfo = function(itemID)
             local item = game.items[itemID]
             if item and item.name then
-                return item.name, ("|cffffffff|Hitem:%d|h[%s]|h|r"):format(itemID, item.name)
+                local link = ("|cffffffff|Hitem:%d|h[%s]|h|r"):format(itemID, item.name)
+                return item.name, link, nil, nil, nil, nil, nil, item.stack
             end
         end,
         GetItemInfoInstant = function(itemID)
@@ -976,10 +977,44 @@ describe("Core", function()
                     drawn.layout.drop()
                     assert.is_nil(ns.db.lists["WARRIOR:General"])
                     assert.is_nil(game.cursor) -- the item is back in its bag
-                    assert.are.equal(name .. " is gear, so it wasn't added.", printed[#printed])
+                    assert.are.equal(name .. " isn't a consumable, so it wasn't added.", printed[#printed])
                 end
             end)
         end)
+
+        -- Class and stack size of each. The bag, recipe, quiver and key stand for their class.
+        -- Classes 12 (quest) and 15 (miscellaneous) hold both kinds.
+        local FILED = {
+            { 9240, "Mallet of Zul'Farrak", 12, 1, false },
+            { 6948, "Hearthstone", 15, 1, false },
+            { 4500, "Traveler's Backpack", 1, 1, false },
+            { 13494, "Recipe: Greater Fire Protection Potion", 9, 1, false },
+            { 18714, "Ancient Sinew Wrapped Lamina", 11, 1, false },
+            { 12382, "Key to the City", 13, 1, false },
+            { 12455, "Juju Ember", 12, 20, true },
+            { 13180, "Stratholme Holy Water", 12, 50, true },
+            { 17020, "Arcane Powder", 15, 20, true },
+            { 6265, "Soul Shard", 15, 1, true },
+            { 17030, "Ankh", 5, 5, true },
+            { 18042, "Thorium Headed Arrow", 6, 200, true },
+            { 20520, "Dark Rune", 7, 20, true },
+            { 9421, "Major Healthstone", 0, 1, true },
+            { 12450, "Juju Flurry, before the game has loaded it", 12, nil, true },
+        }
+        for _, filed in ipairs(FILED) do
+            local id, name, class, stack, taken = unpack(filed, 1, 5)
+            it((taken and "takes " or "refuses ") .. name, function()
+                withFakeGame(function(frame, printed, game)
+                    game.items[id] = { name = name, class = class, stack = stack }
+                    local ns, drawn = open(frame, game)
+                    game.cursor = { "item", id }
+                    drawn.layout.drop()
+                    assert.are.equal(taken, ns.db.lists["WARRIOR:General"] ~= nil)
+                    local said = taken and ": want 5." or " isn't a consumable, so it wasn't added."
+                    assert.are.equal(name .. said, printed[#printed])
+                end)
+            end)
+        end
 
         it("still takes a warlock's spellstone, which the game files as armor", function()
             withFakeGame(function(frame, _, game)

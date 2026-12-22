@@ -44,7 +44,8 @@ carry most of. Adding the second item joins the first one's row.
 ## Editing the list
 
 - **Add:** drag an item from your bags onto the checklist, or click the item and then the checklist. It starts
-  with the count from your spec's preset, or 5. Weapons, armor and trinkets aren't added.
+  with the count from your spec's preset, or 5. Things you don't
+  use up, such as gear, bags, recipes, keys and quest tools, aren't added. `/ccheck add` takes any item.
 - **Change:** click **Edit**, then **-** and **+**. Hold Shift for steps of five.
 - **Remove:** click **Edit**, then the red **X** on the row.
 
