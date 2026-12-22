@@ -56,13 +56,14 @@ Each file's header comment states its responsibility. The saved table's shape is
   `ConsumablesCheckDB`, the `SLASH_` names, and `ConsumablesCheck_OnAddonCompartmentClick`, which the TOC's
   `AddonCompartmentFunc` names.
 - **All WoW API calls live in `Core.lua`**, except the frame API (`CreateFrame` and widget methods), which
-  `UI.lua` and `MinimapButton.lua` use to draw. Logic files (`Inventory.lua`, `Slots.lua`, `Presets.lua`, `Buffs.lua`, `Spec.lua`, `Commands.lua`) are pure Lua and
+  `UI.lua` and `MinimapButton.lua` use to draw, and the `Settings` API, which only `Settings.lua` uses. Logic files (`Inventory.lua`, `Slots.lua`, `Presets.lua`, `Buffs.lua`, `Spec.lua`, `Commands.lua`) are pure Lua and
   take what they need as arguments, for example a function that counts an item. That keeps them
   testable with busted without stubbing WoW.
 - Every string the player sees comes from `ns.L` in `Locale.lua`. English only for now.
 - Player-facing descriptions (README, the CurseForge page) describe the addon as it is: what it does
   and how to use it. No status, testing or "tested on" notes; those belong in issues.
-- No runtime libraries ([ADR-0001](./docs/adr/0001-no-libraries-in-v0-1.md)).
+- No runtime libraries ([ADR-0001](./docs/adr/0001-no-libraries-in-v0-1.md),
+  [ADR-0006](./docs/adr/0006-built-in-settings-api.md)).
 - Saved data has a `version` field. A change to its shape needs a migration in `Core.lua` and a test.
 - A new `.lua` file must be listed in the TOC, in load order; `spec/toc_spec.lua` fails otherwise.
 
