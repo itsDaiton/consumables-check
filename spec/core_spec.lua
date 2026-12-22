@@ -635,6 +635,24 @@ describe("Core", function()
             end)
         end)
 
+        it("sees Juju Power's own buff, which the game files as a quest item", function()
+            withFakeGame(function(frame, _, game)
+                local JUJU_POWER, GREATER_STRENGTH = 12451, 9206
+                game.items[JUJU_POWER] = { count = 3, name = "Juju Power", class = 12, subclass = 0, spell = 16323 }
+                game.items[GREATER_STRENGTH] =
+                    { count = 0, name = "Elixir of Greater Strength", class = 0, subclass = 2, spell = 11405 }
+                game.sheetShown = true
+                local row = { items = { JUJU_POWER, GREATER_STRENGTH }, want = 3 }
+                local _, drawn = logIn(frame, { version = 4, lists = { ["WARRIOR:General"] = { row } } })
+                game.OnShow()
+                assert.is_true(drawn[#drawn].lines[1].noBuff)
+
+                game.buffs = { { name = "Juju Power", spellID = 16323 } }
+                frame:onEvent("UNIT_AURA", "player")
+                assert.is_false(drawn[#drawn].lines[1].noBuff)
+            end)
+        end)
+
         it("tells the minimap tooltip how many buffs are missing", function()
             withFakeGame(function(frame, _, game)
                 _G.Minimap = {}

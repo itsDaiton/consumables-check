@@ -14,8 +14,17 @@ local KINDS = {
     [5] = "wellfed", -- food and drink: eating gives "Food", then a Well Fed buff with its own spell
 }
 
+-- Items that work like an elixir but that the game files as quest items (class 12), so their class can't tell.
+local LIKE_ELIXIRS = {
+    [12451] = true, -- Juju Power
+    [12460] = true, -- Juju Might
+}
+
 -- "spell", "wellfed", or nil for an item whose buff isn't tracked (potions, bandages, anything else).
-function Buffs.kind(classID, subclassID)
+function Buffs.kind(classID, subclassID, itemID)
+    if LIKE_ELIXIRS[itemID] then
+        return "spell"
+    end
     if classID ~= CONSUMABLE then
         return nil
     end
