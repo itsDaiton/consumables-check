@@ -49,12 +49,35 @@ local function getVersion()
     return version
 end
 
+-- Items this addon asked the game to load: "waiting" until ITEM_DATA_LOAD_RESULT answers, then "loaded".
+-- ITEM_DATA_LOAD_RESULT fires for every addon's requests, and can fire at once, inside the call that asked.
+-- So only a "waiting" item redraws the panel, and a "loaded" one is never asked for again: either would let a
+-- redraw cause the next one.
+local requests = {}
+
+local function requestItem(itemID)
+    if not requests[itemID] then
+        requests[itemID] = "waiting" -- first, since the answer can come during the call
+        C_Item.RequestLoadItemDataByID(itemID)
+    end
+end
+
+-- Notes the game's answer and returns whether the panel should redraw. An item that failed to load (a bad item
+-- ID, for example) redraws nothing, and the next redraw asks for it again.
+local function itemArrived(itemID, success)
+    if requests[itemID] ~= "waiting" then
+        return false
+    end
+    requests[itemID] = success and "loaded" or nil
+    return success
+end
+
 -- What the panel needs to know about an item. A name the client hasn't loaded yet comes back nil:
 -- ask for it, and ITEM_DATA_LOAD_RESULT redraws the panel when it arrives.
 local function itemInfo(itemID)
     local name = C_Item.GetItemNameByID(itemID)
     if not name then
-        C_Item.RequestLoadItemDataByID(itemID)
+        requestItem(itemID)
     end
     return name, C_Item.GetItemIconByID(itemID)
 end
@@ -64,7 +87,7 @@ end
 local function itemLink(itemID)
     local link = C_Item.GetItemInfo and select(2, C_Item.GetItemInfo(itemID))
     if not link then
-        C_Item.RequestLoadItemDataByID(itemID)
+        requestItem(itemID)
     end
     return link
 end
@@ -148,7 +171,7 @@ local function buffOf(itemID)
     if kind == "spell" and C_Item.GetItemSpell then
         spellID = select(2, C_Item.GetItemSpell(itemID))
         if not spellID then
-            C_Item.RequestLoadItemDataByID(itemID)
+            requestItem(itemID)
         end
     end
     return ns.Buffs.active(kind, spellID, auras)
@@ -305,9 +328,8 @@ function ConsumablesCheck_OnAddonCompartmentClick(_, mouseButton)
     end
 end
 
--- Bags changed, talents changed (a dual-spec swap or a respec), or an item's name arrived (success is
--- false for an item that doesn't exist: no redraw, so a bad item ID can't loop). The panel only shows
--- with the sheet, so a closed sheet needs nothing.
+-- Bags changed, talents changed (a dual-spec swap or a respec), or an item the addon asked for arrived. The
+-- panel only shows with the sheet, so a closed sheet needs no redraw.
 local function onGameChange(event, ...)
     if not ns.db then
         return
@@ -320,16 +342,12 @@ local function onGameChange(event, ...)
         end
         readAuras()
     end
-    if not CharacterFrame:IsShown() then
+    if event == "ITEM_DATA_LOAD_RESULT" and not itemArrived(...) then
         return
     end
-    if event == "ITEM_DATA_LOAD_RESULT" then
-        local _, success = ...
-        if not success then
-            return
-        end
+    if CharacterFrame:IsShown() then
+        ns.Refresh()
     end
-    ns.Refresh()
 end
 
 -- /ccheck and /consumablescheck. The game finds the handler by name: SLASH_<NAME>1, 2, ... list the

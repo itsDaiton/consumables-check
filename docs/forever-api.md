@@ -85,7 +85,9 @@ Called with item 159 (Refreshing Spring Water):
 | `C_Container.GetContainerNumSlots(0)` | the backpack's slot count |
 
 Item names arrive later, from the server: call `C_Item.RequestLoadItemDataByID(itemID)` and redraw on
-`ITEM_DATA_LOAD_RESULT` or `GET_ITEM_INFO_RECEIVED`. The icon and `GetItemInfoInstant` don't need to
+`ITEM_DATA_LOAD_RESULT` or `GET_ITEM_INFO_RECEIVED`. `ITEM_DATA_LOAD_RESULT` also fires for items other addons
+ask for, and at once, inside their call, when the item is already loaded (seen in 0.11.0): redraw only for items
+the addon asked for itself, or a redraw can cause the next one until the stack overflows. The icon and `GetItemInfoInstant` don't need to
 wait.
 
 ## Character sheet

@@ -94,7 +94,8 @@ list checks what they can't.
     added. Hover the food row: under the item's tooltip it says "Also counts for this row:" with the other foods
     and how many you carry, 0 included. No row has a grey "+N". Move off the panel: the tooltip goes away. Hover
     a row and press C: the tooltip goes away with the sheet. Drag the panel to the right edge of the screen: the
-    tooltip opens to the left. Dragging by the title still works.
+    tooltip opens to the left. Dragging by the title still works. With Auctionator on, hover every row, the ones
+    you carry none of too, and hold Shift over a piece of gear: BugSack shows no "C stack overflow".
 31. Editing: with a few items on the list, press C and click "Edit" at the top right of the panel. Each row
     shows -, the wanted number, + and x instead of the count and the "no buff" tag, and the button says "Done".
     Click + and -: the number changes by 1, with Shift held by 5, and never goes below 1. Lower a red row until
