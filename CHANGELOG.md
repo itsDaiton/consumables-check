@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.14.0](https://github.com/itsDaiton/consumables-check/compare/v0.13.0...v0.14.0) (2026-12-22)
+
+
+### Features
+
+* CC-126 pick the list from a dropdown on the panel ([#128](https://github.com/itsDaiton/consumables-check/issues/128)) ([abf51f9](https://github.com/itsDaiton/consumables-check/commit/abf51f96e1f372f662904d2fda80f42d27bc86c2))
+* CC-127 mark the active preset in the Preset menu ([#130](https://github.com/itsDaiton/consumables-check/issues/130)) ([c3574e8](https://github.com/itsDaiton/consumables-check/commit/c3574e8fba6c0a8e83fba83e66ff2679cac830d1))
+
 ## [0.13.0](https://github.com/itsDaiton/consumables-check/compare/v0.12.0...v0.13.0) (2026-12-22)
 
 
