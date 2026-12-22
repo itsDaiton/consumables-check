@@ -95,6 +95,9 @@ local COUNT_WIDTH = 55
 local EMPTY_HEIGHT = 48
 -- The edit controls: each button, and the wanted number between - and + (up to four digits).
 local BUTTON_WIDTH = 24
+local BUTTON_HEIGHT = 22
+-- Keeps the x apart from +, so a click meant for + doesn't remove the row.
+local REMOVE_GAP = 6
 local WANT_WIDTH = 36
 -- With less room than this right of a row, its tooltip opens to the left. Item tooltips are narrower.
 local TOOLTIP_ROOM = 320
@@ -115,7 +118,6 @@ local GREEN = { 0.13, 1, 0.13 }
 local RED = { 1, 0.13, 0.13 }
 local WHITE = { 1, 1, 1 }
 local GREY = { 0.62, 0.62, 0.62 }
-local GOLD = { 1, 0.82, 0 }
 
 local panel
 local rowFrames = {}
@@ -129,7 +131,7 @@ local dragging = false
 local hoveredRow
 -- How much of the header's right end is left to the X and the Edit button, so they still take clicks.
 local CLOSE_BUTTON_WIDTH = 28
-local EDIT_BUTTON_WIDTH = 40
+local EDIT_BUTTON_WIDTH = 56
 
 -- The latest model from UI.render, which the Edit button draws again.
 local currentModel
@@ -201,22 +203,47 @@ local function addHeader(frame)
     end)
 end
 
--- A button that is only text, so it needs no template from the game. It turns white under the cursor.
-local function textButton(parent, label, width, onClick)
+-- What a button looks like if the game lacks its template: a dark box with a thin grey border, whose text
+-- turns white under the cursor.
+local function flatButton(parent)
     local button = CreateFrame("Button", nil, parent)
-    button:SetSize(width, ROW_HEIGHT)
-    button.text = button:CreateFontString(nil, "ARTWORK", "GameFontNormal")
-    button.text:SetPoint("CENTER")
-    button.text:SetText(label)
-    button.text:SetTextColor(unpack(GOLD))
-    button:SetScript("OnEnter", function()
-        button.text:SetTextColor(unpack(WHITE))
-    end)
-    button:SetScript("OnLeave", function()
-        button.text:SetTextColor(unpack(GOLD))
-    end)
+    local border = button:CreateTexture(nil, "BACKGROUND")
+    border:SetAllPoints()
+    border:SetColorTexture(0.45, 0.45, 0.45, 1)
+    local inside = button:CreateTexture(nil, "BORDER")
+    inside:SetPoint("TOPLEFT", 1, -1)
+    inside:SetPoint("BOTTOMRIGHT", -1, 1)
+    inside:SetColorTexture(0.12, 0.12, 0.12, 1)
+    button:SetNormalFontObject("GameFontNormal")
+    button:SetHighlightFontObject("GameFontHighlight")
+    return button
+end
+
+-- A button drawn by one of the game's templates, or a flat one. The template's own scripts draw the hover and
+-- the press, so only OnClick is replaced; for the game's X that also stops it from hiding its parent.
+local function newButton(parent, template, width, height, onClick)
+    local ok, button = pcall(CreateFrame, "Button", nil, parent, template)
+    if not ok then
+        button = flatButton(parent)
+    end
+    button:SetSize(width, height)
     button:SetScript("OnClick", onClick)
     button:SetScript("OnReceiveDrag", drop) -- no OnMouseUp: a click is the button's own
+    return button, ok
+end
+
+local function textButton(parent, label, width, onClick)
+    local button = newButton(parent, "UIPanelButtonTemplate", width, BUTTON_HEIGHT, onClick)
+    button:SetText(label)
+    return button
+end
+
+-- The game's red X, which has no text of its own.
+local function removeButton(parent, onClick)
+    local button, hasTemplate = newButton(parent, "UIPanelCloseButton", BUTTON_WIDTH, BUTTON_WIDTH, onClick)
+    if not hasTemplate then
+        button:SetText("x")
+    end
     return button
 end
 
@@ -351,17 +378,17 @@ end
 -- report the item of the line the row shows at the time of the click.
 local function addControls(row)
     local controls = CreateFrame("Frame", nil, row)
-    controls:SetSize(3 * BUTTON_WIDTH + WANT_WIDTH, ROW_HEIGHT)
+    controls:SetSize(3 * BUTTON_WIDTH + WANT_WIDTH + REMOVE_GAP, ROW_HEIGHT)
     controls:SetPoint("RIGHT")
 
-    controls.remove = textButton(controls, "x", BUTTON_WIDTH, function()
+    controls.remove = removeButton(controls, function()
         currentLayout.remove(row.line.itemID)
     end)
     controls.remove:SetPoint("RIGHT")
     controls.plus = textButton(controls, "+", BUTTON_WIDTH, function()
         currentLayout.change(row.line.itemID, 1)
     end)
-    controls.plus:SetPoint("RIGHT", controls.remove, "LEFT")
+    controls.plus:SetPoint("RIGHT", controls.remove, "LEFT", -REMOVE_GAP, 0)
     controls.want = controls:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
     controls.want:SetWidth(WANT_WIDTH)
     controls.want:SetJustifyH("CENTER")
@@ -463,7 +490,7 @@ function draw(model)
         panel.status:Hide()
     end
 
-    panel.edit.text:SetText(editing and L.DONE or L.EDIT)
+    panel.edit:SetText(editing and L.DONE or L.EDIT)
     setShown(panel.edit, #model.lines > 0)
     for index, line in ipairs(inOrder(model.lines)) do
         drawLine(getRow(index), line)

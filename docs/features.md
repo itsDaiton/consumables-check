@@ -36,7 +36,7 @@ carry most of. Adding the second item joins the first one's row.
 - **Add:** drag an item from your bags onto the checklist, or click the item and then the checklist. It starts
   with the count from your spec's preset, or 5.
 - **Change:** click **Edit**, then **-** and **+**. Hold Shift for steps of five.
-- **Remove:** click **Edit**, then the **x** on the row.
+- **Remove:** click **Edit**, then the red **X** on the row.
 
 Click **Done** when you're finished. Lists are saved between sessions.
 

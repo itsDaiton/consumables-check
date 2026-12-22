@@ -246,7 +246,7 @@ describe("UI.render", function()
 
     local function closeButton()
         for _, frame in ipairs(frames) do
-            if frame.frameType == "Button" and rawget(frame, "template") then
+            if frame.template == "UIPanelCloseButton" then
                 return frame
             end
         end
@@ -534,22 +534,50 @@ describe("UI.render", function()
             mongoose.noBuff = true
             render("Fury", mongoose)
             local row, edit = rows()[1], panel().edit
-            assert.are.equal("Edit", edit.text.text)
+            assert.are.equal("Edit", edit.text)
             assert.is_false(row.controls.shown)
             assert.is_true(row.count.shown)
 
             click(edit)
-            assert.are.equal("Done", edit.text.text)
+            assert.are.equal("Done", edit.text)
             assert.is_true(row.controls.shown)
             assert.are.equal("5", row.controls.want.text)
             assert.is_false(row.count.shown)
             assert.is_false(row.buffTag.shown)
 
             click(edit)
-            assert.are.equal("Edit", edit.text.text)
+            assert.are.equal("Edit", edit.text)
             assert.is_false(row.controls.shown)
             assert.is_true(row.count.shown)
             assert.is_true(row.buffTag.shown)
+        end)
+
+        it("uses the game's own buttons, with a red X apart from + to remove the row", function()
+            render("Fury", editLine(POTION, "Potion", 10, false))
+            local controls = rows()[1].controls
+            for _, button in ipairs({ panel().edit, controls.minus, controls.plus }) do
+                assert.are.equal("UIPanelButtonTemplate", button.template)
+            end
+            assert.are.equal("-", controls.minus.text)
+            assert.are.equal("+", controls.plus.text)
+            assert.are.equal("UIPanelCloseButton", controls.remove.template)
+            assert.are.same({ "RIGHT", controls.remove, "LEFT", -6, 0 }, controls.plus.point)
+            assert.are.equal(3 * 24 + 36 + 6, controls.width)
+        end)
+
+        it("draws flat buttons that work the same when the game lacks its templates", function()
+            missingTemplates.UIPanelButtonTemplate = true
+            missingTemplates.UIPanelCloseButton = true
+            render("Fury", editLine(POTION, "Potion", 10, false))
+            local edit, controls = panel().edit, rows()[1].controls
+            assert.are.equal("Edit", edit.text)
+            click(edit)
+            assert.are.equal("Done", edit.text)
+            assert.are.equal("x", controls.remove.text)
+            click(controls.plus)
+            click(controls.remove)
+            assert.are.same({ { POTION, 1 } }, changes)
+            assert.are.same({ POTION }, removed)
         end)
 
         it("reports a click on minus, plus and x with the row's item", function()
