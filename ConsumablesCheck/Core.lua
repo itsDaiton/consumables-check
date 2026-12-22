@@ -97,7 +97,7 @@ local function countItem(itemID)
 end
 
 -- The active talent group's talents as { posX, ranks }, through the trait API (verified in game:
--- docs/forever-api.md). Empty when it can't be read, which makes the list fall back to General.
+-- docs/architecture.md). Empty when it can't be read, which makes the list fall back to General.
 local function readTalentNodes()
     local nodes = {}
     if not (C_ClassTalents and C_Traits) then

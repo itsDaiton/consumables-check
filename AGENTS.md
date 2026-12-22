@@ -1,12 +1,13 @@
 # AGENTS.md
 
 Consumables Check is a WoW Forever addon: a consumables checklist next to the character sheet that
-switches lists with the player's talent spec. What and why: [docs/proposal.md](./docs/proposal.md).
-Decisions: [docs/adr/](./docs/adr/).
+switches lists with the player's talent spec. What it does:
+[docs/features.md](./docs/features.md). Why: [docs/philosophy.md](./docs/philosophy.md). How it fits together:
+[docs/architecture.md](./docs/architecture.md). Decisions: [docs/adr/](./docs/adr/).
 
 **Roles.** Agents write the code. The developer reviews every PR and is learning Lua and the WoW API
 through those reviews, so every PR explains the Lua and WoW concepts it uses (see Pull requests).
-Only the developer can run the game: anything that needs the client (probes, the in-game checklist,
+Only the developer can run the game: anything that needs the client (probes, in-game checks,
 screenshots) is a step you hand to them, with the exact commands to type.
 
 ## Commands
@@ -35,13 +36,12 @@ update them; bump them by hand.
 - Talents: each class has **one** trait tree, and the three classic trees are its columns, told apart
   by the nodes' `posX` ([ADR-0004](./docs/adr/0004-talent-trees-are-columns.md)). The game never names
   a tree. Dual spec uses talent groups 1 and 2.
-- **Verified in game** (build 71542): what [docs/forever-api.md](./docs/forever-api.md) lists as
-  *called* or *checked through the addon*: SavedVariables after `/reload` and restart, the `C_Traits`
-  talent read, the dual-spec events (the open panel redraws on `ACTIVE_COMBAT_CONFIG_CHANGED`), the
-  item, buff and character-sheet calls, `UnitName`, dragging the panel, the `BackdropTemplate` and
-  `UIPanelCloseButton` templates, and the minimap button's calls and the addon compartment. Anything else
-  is unverified: use it only in `Core.lua`, guard it with a nil check, and name it in the PR so the
-  developer can check it in game.
+- **Verified in game:** SavedVariables after `/reload` and restart, the `C_Traits` talent read, the dual-spec
+  events (the open panel redraws on `ACTIVE_COMBAT_CONFIG_CHANGED`), the item, buff and character-sheet calls
+  `Core.lua` makes, `UnitName`, dragging the panel, the `BackdropTemplate` and `UIPanelCloseButton` templates, the
+  minimap button's calls and the addon compartment, `GameTooltip:SetItemByID`, `IsShiftKeyDown`, and `GetCursorInfo`
+  with `ClearCursor`. Anything else is unverified: use it only in `Core.lua`, guard it with a nil check, and name it
+  in the PR so the developer can check it in game.
 - `WOW_PROJECT_ID` is 18, not `WOW_PROJECT_MAINLINE`. Item names arrive late: request them and redraw on
   `ITEM_DATA_LOAD_RESULT`.
 
@@ -60,10 +60,22 @@ Each file's header comment states its responsibility. The saved table's shape is
   testable with busted without stubbing WoW.
 - Every string the player sees comes from `ns.L` in `Locale.lua`. English only for now.
 - Player-facing descriptions (README, the CurseForge page) describe the addon as it is: what it does
-  and how to use it. No status, testing or "tested on" notes; those belong in issues and docs/.
+  and how to use it. No status, testing or "tested on" notes; those belong in issues.
 - No runtime libraries ([ADR-0001](./docs/adr/0001-no-libraries-in-v0-1.md)).
 - Saved data has a `version` field. A change to its shape needs a migration in `Core.lua` and a test.
 - A new `.lua` file must be listed in the TOC, in load order; `spec/toc_spec.lua` fails otherwise.
+
+## Docs
+
+`README.md` and `docs/` are for players and contributors who come in new.
+
+- `README.md` sells the addon: what it is, why you'd want it, how to install it. Details go in `docs/`.
+- `docs/` describes the addon as it is now, and each PR that changes what it describes updates it: a feature in
+  `features.md`, the code's shape or the game's behaviour in `architecture.md`.
+- Docs are timeless. No ticket numbers, versions, dates, status, plans or test results, and no mention of ADRs.
+- `docs/adr/` records decisions that are hard to reverse. Code comments and this file may point to them.
+- Working notes (plans, the in-game checklist, API probe results) stay out of the repo. The developer keeps them in a
+  private doc: ask for them when a task needs them.
 
 ## Tests
 
@@ -85,7 +97,7 @@ few globals it touches and restore them after each test. Follow `.claude/skills/
   `feat: CC-<n> summary`, or `fix: summary` for ad-hoc work. Under 72 characters, and no `<` or `>`.
   The PR Title workflow checks it.
 - Never merge the release-please PR, and never enable auto-merge on it. Merging it publishes to
-  CurseForge; the developer merges it after the [in-game checklist](./docs/in-game-checklist.md).
+  CurseForge; the developer merges it after testing in game.
 
 ## Tickets
 

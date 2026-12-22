@@ -1,6 +1,6 @@
 # In-game API probe
 
-`ConsumablesCheckProbe` is a development-only addon for ticket CC-3. It records which talent, spec, item
+`ConsumablesCheckProbe` is a development-only addon. It records which talent, spec, item
 and character-sheet APIs and events the WoW Forever client has, and whether SavedVariables load. It is
 never released: `.pkgmeta` leaves `tools/` out of the zip.
 
@@ -14,7 +14,7 @@ comes first: if the game doesn't load saved data, a restart would wipe the snaps
 1. Link it into the game (elevated PowerShell, or Developer Mode on):
 
    ```powershell
-   New-Item -ItemType SymbolicLink -Path "<WoW>\_forever_\Interface\AddOns\ConsumablesCheckProbe" -Target "E:\Coding\Lua\consumables-check\tools\probe\ConsumablesCheckProbe"
+   New-Item -ItemType SymbolicLink -Path "<WoW>\_forever_\Interface\AddOns\ConsumablesCheckProbe" -Target "$PWD\tools\probe\ConsumablesCheckProbe"
    ```
 
 2. Log in. Chat shows `CC probe run 1, saved data did NOT come back` (normal the first time).
@@ -33,7 +33,7 @@ comes first: if the game doesn't load saved data, a restart would wipe the snaps
 The file holds data about your character, so keep it out of GitHub: don't attach it to an issue or
 commit it. Give it to the agent directly, with what chat said in steps 3 and 4. The agent keeps the
 character-specific values private and puts only general facts in
-[docs/forever-api.md](../../docs/forever-api.md).
+[docs/architecture.md](../../docs/architecture.md).
 
 ```text
 <WoW>\_forever_\WTF\Account\<ACCOUNT>\SavedVariables\ConsumablesCheckProbe.lua

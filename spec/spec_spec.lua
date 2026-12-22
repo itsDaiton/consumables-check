@@ -130,7 +130,7 @@ describe("Spec.characterKey", function()
 end)
 
 -- Talent nodes as Core.lua reads them: the node's x position and the ranks bought. The warrior's columns
--- and spacing are from the game (docs/forever-api.md).
+-- and spacing are from the game (docs/architecture.md).
 local function node(posX, ranks)
     return { posX = posX, ranks = ranks }
 end

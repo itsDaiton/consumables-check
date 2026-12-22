@@ -16,7 +16,7 @@ v2.6.0, and uploads to CurseForge, Wago, WoWInterface and GitHub releases.
 - **release-please** (`release-type: simple`) reads the squash commits on `main`, keeps a release PR
   open with the next version and `CHANGELOG.md`, and on merge creates the `vX.Y.Z` tag and GitHub
   release.
-- **The release PR is merged by hand**, after the [in-game checklist](../in-game-checklist.md). It is never
+- **The release PR is merged by hand**, after testing in game. It is never
   auto-merged: every merge of it publishes to players.
 - **The packager runs in its own workflow, `Package`, on the `v*` tag push.** It reads
   `## Interface: 16001`, tags the file for WoW Forever, uploads to CurseForge with `CF_API_TOKEN`, and

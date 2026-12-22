@@ -10,7 +10,7 @@
 the tree with the most points. It assumed that the game names the trees, as Classic's
 `GetTalentTabInfo` did.
 
-The CC-3 probe ([forever-api.md](../forever-api.md)) shows that it doesn't. Forever puts all three
+The CC-3 in-game probe shows that it doesn't. Forever puts all three
 classic trees in one trait tree. Nodes have no subtree, there is one specialization per class, and
 `GetTalentTabInfo` is gone. The classic trees are only visible as three columns of nodes, by `posX`:
 600 apart inside a column, about 2200 between columns.

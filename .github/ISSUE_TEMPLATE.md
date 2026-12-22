@@ -33,7 +33,7 @@ A ticket is written before implementation, for an agent that has no other contex
 - [ ]
 - [ ]
 - [ ] busted tests cover the logic at its seam
-- [ ] In-game steps added to docs/in-game-checklist.md, if the player can see the change
+- [ ] In-game steps in the PR, and docs/features.md updated, if the player can see the change
 
 ## Technical approach and notes
 
@@ -41,7 +41,7 @@ A ticket is written before implementation, for an agent that has no other contex
 
 ## Testing
 
-<!-- What busted tests cover, what is faked, and what only the in-game checklist can check. -->
+<!-- What busted tests cover, what is faked, and what can only be checked in game. -->
 
 ## Depends on
 

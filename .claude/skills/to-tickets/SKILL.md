@@ -104,7 +104,7 @@ A table of file → what changes.
 ## Acceptance criteria
 
 - [ ] Checkable, unchecked; cover the happy path, the error paths, and tests.
-- [ ] In-game steps added to `docs/in-game-checklist.md` when the player can see the change.
+- [ ] In-game steps in the PR, and docs/features.md updated, if the player can see the change
 
 ## Technical approach and notes
 
@@ -112,7 +112,7 @@ The files, WoW events and API calls, patterns and traps a cold implementer needs
 
 ## Testing
 
-Which seams busted tests cover, what is faked (only the globals `Core.lua` touches), and what only the in-game checklist can check.
+Which seams busted tests cover, what is faked (only the globals `Core.lua` touches), and what can only be checked in game.
 
 ## Depends on
 
