@@ -39,7 +39,7 @@ update them; bump them by hand.
 - **Verified in game:** SavedVariables after `/reload` and restart, the `C_Traits` talent read, the dual-spec
   events (the open panel redraws on `ACTIVE_COMBAT_CONFIG_CHANGED`), the item, buff and character-sheet calls
   `Core.lua` makes, `UnitName`, dragging the panel, the `BackdropTemplate`, `UIPanelCloseButton` and
-  `UIPanelButtonTemplate` templates, `WowStyle1DropdownTemplate` with `SetDefaultText` and `SetupMenu`, `MenuUtil.CreateContextMenu` with titles,
+  `UIPanelButtonTemplate` templates, `WowStyle1DropdownTemplate` with `SetDefaultText` and `SetupMenu` (also called again, to refresh its text), `Settings.OpenToCategory`, `MenuUtil.CreateContextMenu` with titles,
   buttons and radios, the minimap button's calls and the addon compartment, `GameTooltip:SetItemByID`,
   `IsShiftKeyDown`, and `GetCursorInfo` with `ClearCursor`. Anything else is unverified: use it only
   in `Core.lua`, guard it with a nil check, and name it in the PR so the developer can check it in game.

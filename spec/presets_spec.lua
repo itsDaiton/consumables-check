@@ -148,6 +148,70 @@ describe("Presets.add", function()
     end)
 end)
 
+describe("Presets.has", function()
+    local FLASK, MONGOOSE, AGILITY = 13510, 13452, 9187
+    local PRESET = { { best = FLASK, budget = false, want = 2 }, { best = MONGOOSE, budget = AGILITY, want = 3 } }
+    local ns
+
+    before_each(function()
+        ns = loadAll()
+    end)
+
+    -- Whether list has the best and the budget tier.
+    local function tiers(list)
+        local function has(tier)
+            return ns.Presets.has(list, PRESET, tier, ns.Slots.groupOf)
+        end
+        return { best = has("best"), budget = has("budget") }
+    end
+
+    local function filled(tier)
+        local list = {}
+        ns.Presets.add(list, PRESET, tier, ns.Slots.groupOf)
+        return list
+    end
+
+    it("tells which tier is on the list, and leaves the list as it is", function()
+        local best = filled("best")
+        assert.are.same({ best = true, budget = false }, tiers(best))
+        assert.are.same(filled("best"), best)
+        assert.are.same({ best = false, budget = true }, tiers(filled("budget")))
+    end)
+
+    it("doesn't mind changed counts and the player's own rows", function()
+        local list = filled("best")
+        list[2].want = 20
+        table.insert(list, 1, { items = { 9240 }, want = 1 })
+        assert.are.same({ best = true, budget = false }, tiers(list))
+    end)
+
+    it("finds neither once a row is removed, nor on an empty list", function()
+        local noFlask, noElixir = filled("best"), filled("best")
+        table.remove(noFlask, 1)
+        table.remove(noElixir, 2)
+        for _, list in ipairs({ noFlask, noElixir, {} }) do
+            assert.are.same({ best = false, budget = false }, tiers(list))
+        end
+    end)
+
+    it("finds neither when the budget tier's list has the flask, which picking Budget would remove", function()
+        local list = filled("budget")
+        list[#list + 1] = { items = { FLASK }, want = 2 }
+        assert.are.same({ best = false, budget = false }, tiers(list))
+    end)
+
+    it("tells every spec's two tiers apart", function()
+        for key, preset in pairs(ns.Presets.LISTS) do
+            for _, tier in ipairs({ "best", "budget" }) do
+                local list = {}
+                ns.Presets.add(list, preset, tier, ns.Slots.groupOf)
+                assert.are.equal(tier == "best", ns.Presets.has(list, preset, "best", ns.Slots.groupOf), key)
+                assert.are.equal(tier == "budget", ns.Presets.has(list, preset, "budget", ns.Slots.groupOf), key)
+            end
+        end
+    end)
+end)
+
 describe("Presets.uses", function()
     it("knows the items of every spec's preset, and no others", function()
         local ns = loadAll()
