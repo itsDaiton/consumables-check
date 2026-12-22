@@ -70,12 +70,14 @@ Each file's header comment states its responsibility. The saved table's shape is
 `README.md` and `docs/` are for players and contributors who come in new.
 
 - `README.md` sells the addon: what it is, why you'd want it, how to install it. Details go in `docs/`.
-- `docs/` describes the addon as it is now, and each PR that changes what it describes updates it: a feature in
-  `features.md`, the code's shape or the game's behaviour in `architecture.md`.
+- **Keep them current.** `docs/` describes the addon as it is now. A PR that changes something it describes updates it
+  in the same PR: a feature or command in `features.md`, the code's shape or the game's behaviour in
+  `architecture.md`, setup or workflow in `development.md`. Check `README.md` too.
 - Docs are timeless. No ticket numbers, versions, dates, status, plans or test results, and no mention of ADRs.
 - `docs/adr/` records decisions that are hard to reverse. Code comments and this file may point to them.
-- Working notes (plans, the in-game checklist, API probe results) stay out of the repo. The developer keeps them in a
-  private doc: ask for them when a task needs them.
+- Working notes (plans, the in-game checklist and its results, API probe results) stay out of the repo, in the
+  developer's private doc. Ask for its link at the start of a session, and update it as you work: new checklist steps
+  with each change the player can see, results and API facts when the developer reports them, the plan when it changes.
 
 ## Tests
 
