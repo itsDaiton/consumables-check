@@ -6,7 +6,7 @@ Press **C**. The checklist opens to the right of your character sheet, with one 
 carry and how many you want.
 
 - **Red** means you're short, **green** means you have enough. Missing items come first.
-- The line under the title sums it up: **All stocked**, or how many items are missing.
+- The line under the title sums it up: **All stocked**, or how many consumables are missing.
 - **buff missing** in red marks a flask, elixir or food whose buff isn't on you. Buffs aren't read during combat, so
   the tags catch up when the fight ends.
 - Hover a row for the item's tooltip. If other items count for that row too, the tooltip lists them with how
@@ -19,10 +19,12 @@ picks the list, and a dual-spec swap or a respec switches it.
 
 Before you spend points, or when two trees tie, you see the class's **General** list.
 
-To look at another list, click the spec's name under the title and pick one. You can edit it while it shows, and
-commands work on it too. Your own list comes back when you close the character sheet or swap specs.
+To look at another list, pick it in the dropdown under the title, where your own is marked **(your spec)**. You can
+edit the other list while it shows, and commands work on it too. Your own list comes back when you close the
+character sheet or swap specs.
 
-To keep using another tree's list on one character, type `/ccheck spec prot`; `/ccheck spec auto` goes back.
+To keep using another tree's list on one character, type `/ccheck spec prot`. That list is then
+marked **(your choice)**; `/ccheck spec auto` goes back.
 
 ## Presets
 

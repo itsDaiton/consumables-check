@@ -13,7 +13,7 @@ Press **C** and you know what to farm, what to buy and what to drink before the 
 
 ```text
 Consumables Check
-Fury · from your talents               2 missing
+Fury (your spec)           2 consumables missing
 
 Flask of the Titans        buff missing      0/2
 Elixir of the Mongoose                       1/3
