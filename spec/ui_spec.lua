@@ -204,8 +204,12 @@ local function fakeWidget()
                 elseif method == "SetScript" then
                     local script, handler = ...
                     self.scripts[script] = handler
-                elseif method == "CreateTexture" or method == "CreateFontString" then
+                elseif method == "CreateTexture" then
                     return fakeWidget()
+                elseif method == "CreateFontString" then
+                    local text = fakeWidget()
+                    text.font = select(3, ...)
+                    return text
                 end
             end
         end,
@@ -270,7 +274,7 @@ describe("UI.render", function()
     it("sizes the panel to its rows and hides rows left over from a longer list", function()
         UI.render({ title = "T", subtitle = "S", lines = { line("A", "0/1", false), line("B", "2/2", true) } }, {})
         local firstRow, secondRow = rows()[1], rows()[2]
-        assert.are.equal(100, panel().height) -- 10 + 40 header + 2 rows of 20 + 10
+        assert.are.equal(116, panel().height) -- 10 + 48 header + 2 rows of 24 + 10
         assert.are.equal("A", firstRow.name.text)
         assert.is_true(secondRow.shown)
 
@@ -278,24 +282,32 @@ describe("UI.render", function()
         assert.are.equal(2, #rows()) -- rows are reused, not made again
         assert.are.equal("C", firstRow.name.text)
         assert.is_false(secondRow.shown)
-        assert.are.equal(80, panel().height)
+        assert.are.equal(92, panel().height)
     end)
 
-    it("is wide enough for the longest preset name next to the no buff tag and the count", function()
+    it("is wide enough for the longest preset name next to the buff missing tag and the count", function()
         UI.render(
             { title = "T", subtitle = "S", lines = { line("Dirge's Kickin' Chimaerok Chops", "12/12", true) } },
             {}
         )
-        assert.are.equal(320, panel().width)
-        assert.are.equal(300, rows()[1].width) -- 10 px of padding on each side
+        assert.are.equal(390, panel().width)
+        assert.are.equal(370, rows()[1].width) -- 10 px of padding on each side
     end)
 
-    it("tags a row whose buff isn't on you with a red no buff, and clears it once the buff is on", function()
+    it("writes the rows in the game's normal font, not the small one", function()
+        UI.render({ title = "T", subtitle = "S", lines = { line("A", "0/1", false) } }, {})
+        local row = rows()[1]
+        for _, text in ipairs({ row.name, row.count, row.buffTag, row.controls.want }) do
+            assert.are.equal("GameFontHighlight", text.font)
+        end
+    end)
+
+    it("tags a row whose buff isn't on you with a red buff missing, and clears it once the buff is on", function()
         local noBuff = line("Elixir of the Mongoose", "6/5", true)
         noBuff.noBuff = true
         UI.render({ title = "T", subtitle = "S", lines = { noBuff } }, {})
         local row = rows()[1]
-        assert.are.equal("no buff", row.buffTag.text)
+        assert.are.equal("buff missing", row.buffTag.text)
         assert.are.same({ 1, 0.13, 0.13 }, row.buffTag.color)
 
         noBuff.noBuff = false
@@ -439,7 +451,7 @@ describe("UI.render", function()
         UI.render({ title = "T", subtitle = "S", lines = {}, empty = "Nothing here" }, {})
         assert.are.equal("Nothing here", panel().empty.text)
         assert.is_true(panel().empty.shown)
-        assert.are.equal(100, panel().height) -- 10 + 40 header + 40 hint + 10
+        assert.are.equal(116, panel().height) -- 10 + 48 header + 48 hint + 10
     end)
 
     it("sits 56 px right of the sheet, clear of the tab column Forever puts on its right edge", function()
@@ -448,15 +460,16 @@ describe("UI.render", function()
         assert.are.same({ "TOPLEFT", sheet, "TOPRIGHT", 56, 0 }, frames[1].point)
     end)
 
-    it("shows the status at the right of the title line, green or red, clear of the X", function()
+    it("shows the status at the right of the line under the title, green or red, clear of the buttons", function()
         UI.render({ title = "T", subtitle = "S", lines = {}, status = { text = "2 missing", stocked = false } }, {})
         local status = panel().status
         assert.are.equal("2 missing", status.text)
         assert.are.same({ 1, 0.13, 0.13 }, status.color)
         assert.is_true(status.shown)
-        local anchor, _, _, x = unpack(status.point)
-        assert.are.equal("TOPRIGHT", anchor)
-        assert.is_true(x <= -28)
+        assert.are.same({ "TOPRIGHT", -10, -32 }, status.point)
+        assert.are.same({ "TOPLEFT", 10, -32 }, panel().subtitle.point) -- the same line
+        local _, _, _, _, editTop = unpack(panel().edit.point)
+        assert.is_true(editTop - panel().edit.height >= -32)
 
         UI.render({ title = "T", subtitle = "S", lines = {}, status = { text = "All stocked", stocked = true } }, {})
         assert.are.equal("All stocked", status.text)
@@ -657,11 +670,11 @@ describe("UI.render", function()
             item.key = 1
             render(item)
             assert.is_false(panel().hint.shown)
-            assert.are.equal(80, panel().height)
+            assert.are.equal(92, panel().height)
             panel().edit.scripts.OnClick(panel().edit)
             assert.is_true(panel().hint.shown)
             assert.are.equal("Drag an item here to add it.", panel().hint.text)
-            assert.are.equal(100, panel().height) -- one more row of 20
+            assert.are.equal(116, panel().height) -- one more row of 24
         end)
     end)
 

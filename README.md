@@ -12,13 +12,13 @@
 Press **C** and you know what to farm, what to buy and what to drink before the pull:
 
 ```text
-Consumables Check                      2 missing
-Fury · from your talents
+Consumables Check
+Fury · from your talents               2 missing
 
-Flask of the Titans             no buff      0/2
+Flask of the Titans        buff missing      0/2
 Elixir of the Mongoose                       1/3
 Mighty Rage Potion                         10/10
-Smoked Desert Dumplings         no buff    12/12
+Smoked Desert Dumplings    buff missing    12/12
 ```
 
 Swap from Fury to Protection and the list swaps with you.

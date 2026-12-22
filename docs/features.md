@@ -6,8 +6,8 @@ Press **C**. The checklist opens to the right of your character sheet, with one 
 carry and how many you want.
 
 - **Red** means you're short, **green** means you have enough. Missing items come first.
-- The top right sums it up: **All stocked**, or how many items are missing.
-- **no buff** in red marks a flask, elixir or food whose buff isn't on you. Buffs aren't read during combat, so
+- The line under the title sums it up: **All stocked**, or how many items are missing.
+- **buff missing** in red marks a flask, elixir or food whose buff isn't on you. Buffs aren't read during combat, so
   the tags catch up when the fight ends.
 - Hover a row for the item's tooltip. If other items count for that row too, the tooltip lists them with how
   many you carry.
