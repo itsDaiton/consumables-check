@@ -135,3 +135,13 @@ function Spec.trees(classFile, nodes)
     end
     return trees
 end
+
+-- The keys of a class's lists, in the order the picker shows them: its trees left to right, then General.
+function Spec.lists(classFile)
+    local keys = {}
+    for _, tree in ipairs(Spec.TREE_KEYS[classFile] or {}) do
+        keys[#keys + 1] = classFile .. ":" .. tree
+    end
+    keys[#keys + 1] = classFile .. ":" .. Spec.GENERAL
+    return keys
+end

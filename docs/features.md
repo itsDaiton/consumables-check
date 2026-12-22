@@ -17,8 +17,12 @@ carry and how many you want.
 Each talent tree has its own list, shared by all your characters of that class. The tree with the most points
 picks the list, and a dual-spec swap or a respec switches it.
 
-Before you spend points, or when two trees tie, you see the class's **General** list. To use another tree's
-list on one character, type `/ccheck spec prot`; `/ccheck spec auto` goes back.
+Before you spend points, or when two trees tie, you see the class's **General** list.
+
+To look at another list, click the spec's name under the title and pick one. You can edit it while it shows, and
+commands work on it too. Your own list comes back when you close the character sheet or swap specs.
+
+To keep using another tree's list on one character, type `/ccheck spec prot`; `/ccheck spec auto` goes back.
 
 ## Presets
 

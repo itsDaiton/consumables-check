@@ -44,6 +44,21 @@ describe("Spec.primaryTree", function()
     end)
 end)
 
+describe("Spec.lists", function()
+    local Spec = loadSpec()
+
+    it("gives a class's list keys: its trees left to right, then General", function()
+        assert.are.same(
+            { "WARRIOR:Arms", "WARRIOR:Fury", "WARRIOR:Protection", "WARRIOR:General" },
+            Spec.lists("WARRIOR")
+        )
+    end)
+
+    it("gives only General for a class it doesn't know", function()
+        assert.are.same({ "MONK:General" }, Spec.lists("MONK"))
+    end)
+end)
+
 describe("Spec.listKey", function()
     local Spec
 

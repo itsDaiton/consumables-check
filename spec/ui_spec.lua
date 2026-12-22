@@ -39,6 +39,8 @@ describe("UI.model", function()
         local manual = UI.model({ listName = "Protection", how = "manual", rows = {}, item = itemsKnown({}) })
         assert.are.equal("Fury · from your talents", auto.subtitle)
         assert.are.equal("Protection · chosen with /ccheck spec", manual.subtitle)
+        local arrow = "|TInterface\\Buttons\\UI-SortArrow:8:9:0:0:16:8:0:9:0:8|t"
+        assert.are.equal("Fury " .. arrow .. " · from your talents", auto.picker)
     end)
 
     it("shows a hint and no lines for an empty list", function()
@@ -707,6 +709,39 @@ describe("UI.render", function()
             assert.is_true(panel().hint.shown)
             assert.are.equal("Drag an item here to add it.", panel().hint.text)
             assert.are.equal(122, panel().height) -- and the footer of 30
+        end)
+    end)
+
+    describe("the list picker", function()
+        local MODEL = { title = "T", subtitle = "Fury · why", picker = "Fury v · why", lines = {} }
+
+        it("marks the list's name with an arrow, and asks for the menu on a click", function()
+            local owners = {}
+            UI.render(MODEL, {}, {
+                pick = function(owner)
+                    owners[#owners + 1] = owner
+                end,
+            })
+            local picker = panel().picker
+            assert.are.equal("Fury v · why", panel().subtitle.text)
+            picker.scripts.OnClick(picker)
+            assert.are.equal(1, #owners)
+            assert.are.equal(picker, owners[1])
+        end)
+
+        it("turns white under the cursor", function()
+            UI.render(MODEL, {}, { pick = function() end })
+            local picker, subtitle = panel().picker, panel().subtitle
+            picker.scripts.OnEnter(picker)
+            assert.are.same({ 1, 1, 1 }, subtitle.color)
+            picker.scripts.OnLeave(picker)
+            assert.are.same({ 0.62, 0.62, 0.62 }, subtitle.color)
+        end)
+
+        it("shows the plain subtitle when there is no menu to open", function()
+            UI.render(MODEL, {}, {})
+            assert.are.equal("Fury · why", panel().subtitle.text)
+            panel().picker.scripts.OnClick(panel().picker)
         end)
     end)
 

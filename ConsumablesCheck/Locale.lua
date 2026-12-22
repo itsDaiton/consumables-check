@@ -36,6 +36,10 @@ ns.L = {
     HOW_AUTO = "from your talents",
     HOW_MANUAL = "chosen with /ccheck spec",
     HOW_FALLBACK = "no main tree yet",
+    HOW_PICKED = "until you close the sheet",
+    -- The list picker's menu.
+    PICK_TITLE = "Show the list for",
+    YOUR_LIST = "%s (yours)",
     EMPTY_LIST = "Nothing on this list yet.\nDrag an item here, or type /ccheck add <item> <count>",
     EMPTY_LIST_PRESET = "Nothing on this list yet.\nPick a preset below, or drag an item here.",
     PANEL_SHOWN = "Checklist shown.",

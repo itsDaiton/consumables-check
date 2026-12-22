@@ -26,7 +26,7 @@ Swap from Fury to Protection and the list swaps with you.
 ## Why you'll like it
 
 - **It follows your spec.** Every talent tree has its own list. Dual spec or respec, the right one shows up by
-  itself.
+  itself. Checking your off-spec takes two clicks.
 - **It fills itself.** Pick a preset and it adds your spec's usual raid consumables, in a best or a budget version.
 - **It knows what counts.** Foods with the same buff share a row, and so do an elixir and its cheaper stand-in.
 - **It checks your buffs too.** A flask in your bags doesn't help if you forgot to drink it.

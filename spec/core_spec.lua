@@ -26,6 +26,7 @@ local FAKED = {
     "IsShiftKeyDown",
     "GetCursorInfo",
     "ClearCursor",
+    "MenuUtil",
 }
 
 -- game.items[itemID] = { count, name, icon }; an item without a name hasn't loaded yet.
@@ -144,6 +145,22 @@ local function withFakeGame(run)
     _G.ClearCursor = function()
         game.cursor = nil
     end
+
+    -- Opening a menu fills game.menu: { title, entries = { text, isSelected, select } each }.
+    _G.MenuUtil = {
+        CreateContextMenu = function(owner, fill)
+            local menu = { owner = owner, entries = {} }
+            fill(owner, {
+                CreateTitle = function(_, text)
+                    menu.title = text
+                end,
+                CreateRadio = function(_, text, isSelected, select)
+                    menu.entries[#menu.entries + 1] = { text = text, isSelected = isSelected, select = select }
+                end,
+            })
+            game.menu = menu
+        end,
+    }
 
     local ok, err = pcall(run, frame, printed, game)
     for _, name in ipairs(FAKED) do
@@ -725,6 +742,97 @@ describe("Core", function()
             assert.are.equal(6, #drawn[#drawn].lines)
             drawn.layout.preset("best")
             assert.are.equal(7, #ns.db.lists["WARRIOR:Fury"]) -- only the flask was still missing
+        end)
+    end)
+
+    describe("picking another list on the panel", function()
+        local FURY = { { posX = 1020, ranks = 0 }, { posX = 5020, ranks = 31 }, { posX = 9080, ranks = 0 } }
+
+        -- Opens the sheet as a Fury warrior and picks an entry of the menu.
+        local function open(frame, game)
+            game.talents = FURY
+            game.sheetShown = true
+            local ns, drawn = logIn(frame, { version = 4 })
+            game.OnShow()
+            return ns, drawn
+        end
+
+        local function pick(drawn, game, index)
+            drawn.layout.pick("the subtitle")
+            game.menu.entries[index].select()
+        end
+
+        it("offers the class's lists, with your own named and the shown one selected", function()
+            withFakeGame(function(frame, _, game)
+                local _, drawn = open(frame, game)
+                drawn.layout.pick("the subtitle")
+                assert.are.equal("the subtitle", game.menu.owner)
+                assert.are.equal("Show the list for", game.menu.title)
+                local texts, selected = {}, {}
+                for i, entry in ipairs(game.menu.entries) do
+                    texts[i], selected[i] = entry.text, entry.isSelected()
+                end
+                assert.are.same({ "Arms", "Fury (yours)", "Protection", "General" }, texts)
+                assert.are.same({ false, true, false, false }, selected)
+            end)
+        end)
+
+        it("shows the picked list and works on it, without saving the choice", function()
+            withFakeGame(function(frame, _, game)
+                local ns, drawn = open(frame, game)
+                pick(drawn, game, 3)
+                assert.are.equal("Protection · until you close the sheet", drawn[#drawn].subtitle)
+                assert.is_false(game.menu.entries[2].isSelected())
+                assert.is_true(game.menu.entries[3].isSelected())
+                _G.SlashCmdList.CONSUMABLESCHECK("add 13446 10")
+                assert.are.same({ { items = { 13446 }, want = 10 } }, ns.db.lists["WARRIOR:Protection"])
+                assert.is_nil(ns.db.lists["WARRIOR:Fury"])
+                assert.are.same({}, ns.db.overrides)
+            end)
+        end)
+
+        it("goes back to your own list by picking it", function()
+            withFakeGame(function(frame, _, game)
+                local _, drawn = open(frame, game)
+                pick(drawn, game, 3)
+                pick(drawn, game, 2)
+                assert.are.equal("Fury · from your talents", drawn[#drawn].subtitle)
+            end)
+        end)
+
+        it("goes back to your own list when the sheet closes, also in the minimap tooltip", function()
+            withFakeGame(function(frame, _, game)
+                _G.Minimap = {}
+                local _, drawn = open(frame, game)
+                pick(drawn, game, 3)
+                game.sheetShown = false
+                game.OnHide()
+                assert.are.equal("Fury · from your talents", drawn.button.handlers.subtitle())
+                game.OnShow()
+                assert.are.equal("Fury · from your talents", drawn[#drawn].subtitle)
+            end)
+        end)
+
+        it("gives way to /ccheck spec and to a dual-spec swap", function()
+            withFakeGame(function(frame, _, game)
+                local _, drawn = open(frame, game)
+                pick(drawn, game, 3)
+                _G.SlashCmdList.CONSUMABLESCHECK("spec arms")
+                assert.are.equal("Arms · chosen with /ccheck spec", drawn[#drawn].subtitle)
+                pick(drawn, game, 3)
+                frame:onEvent("BAG_UPDATE_DELAYED")
+                assert.are.equal("Protection · until you close the sheet", drawn[#drawn].subtitle)
+                frame:onEvent("ACTIVE_COMBAT_CONFIG_CHANGED", 9001)
+                assert.are.equal("Arms · chosen with /ccheck spec", drawn[#drawn].subtitle)
+            end)
+        end)
+
+        it("has no picker when the game has no MenuUtil", function()
+            withFakeGame(function(frame, _, game)
+                _G.MenuUtil = nil
+                local _, drawn = open(frame, game)
+                assert.is_nil(drawn.layout.pick)
+            end)
         end)
     end)
 
