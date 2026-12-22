@@ -148,6 +148,16 @@ local function withFakeGame(run)
     end
 
     -- Opening a menu fills game.menu: { title, entries = { text, isSelected, select } each }.
+    -- Fills the panel's dropdown as the game does when it opens, and returns its entries.
+    function game.fillLists(drawn)
+        local entries = {}
+        drawn.layout.lists({
+            CreateRadio = function(_, text, isSelected, select)
+                entries[#entries + 1] = { text = text, isSelected = isSelected, select = select }
+            end,
+        })
+        return entries
+    end
     _G.MenuUtil = {
         CreateContextMenu = function(owner, fill)
             local menu = { owner = owner, entries = {} }
@@ -316,7 +326,7 @@ describe("Core", function()
                 local _, drawn = logIn(frame, { version = 1, lists = { ["WARRIOR:General"] = { [POTION] = 10 } } })
                 game.OnShow()
                 assert.are.equal(1, #drawn)
-                assert.are.equal("General · no main tree yet", drawn[1].subtitle)
+                assert.are.equal("General", drawn[1].subtitle)
                 local potion = { icon = 134834, name = "Major Healing Potion", loaded = true, count = "3/10" }
                 potion.stocked = false
                 potion.noBuff = false -- a potion's buff isn't tracked
@@ -336,7 +346,7 @@ describe("Core", function()
                 end
                 game.OnShow()
                 assert.are.equal("sheet opened", drawn[1])
-                assert.are.equal("General · no main tree yet", drawn[2].subtitle)
+                assert.are.equal("General", drawn[2].subtitle)
             end)
         end)
 
@@ -349,7 +359,7 @@ describe("Core", function()
                 game.sheetShown = true
                 frame:onEvent("BAG_UPDATE_DELAYED")
                 assert.are.equal(1, #drawn)
-                assert.are.equal("General · no main tree yet", drawn[1].subtitle)
+                assert.are.equal("General", drawn[1].subtitle)
             end)
         end)
 
@@ -485,7 +495,7 @@ describe("Core", function()
 
                 _G.SlashCmdList.CONSUMABLESCHECK("")
                 assert.is_true(ns.db.enabled)
-                assert.are.equal("General · no main tree yet", drawn[#drawn].subtitle)
+                assert.are.equal("General", drawn[#drawn].subtitle)
             end)
         end)
 
@@ -495,7 +505,7 @@ describe("Core", function()
                 logIn(frame, { version = 3, enabled = false, lists = { ["WARRIOR:General"] = { [POTION] = 10 } } })
                 _G.SlashCmdList.CONSUMABLESCHECK("list")
                 assert.are.equal(
-                    "General · no main tree yet: 0 of 1 stocked\n"
+                    "General: 0 of 1 stocked\n"
                         .. "  |cffffffff|Hitem:13446|h[Major Healing Potion]|h|r |cffff2121 3/10|r",
                     printed[#printed]
                 )
@@ -506,10 +516,7 @@ describe("Core", function()
             withFakeGame(function(frame, printed, game)
                 logIn(frame, { version = 3, lists = { ["WARRIOR:General"] = { [MONGOOSE] = 5 } } })
                 _G.SlashCmdList.CONSUMABLESCHECK("list")
-                assert.are.equal(
-                    "General · no main tree yet: 0 of 1 stocked\n  item 13452 |cffff2121 0/5|r",
-                    printed[#printed]
-                )
+                assert.are.equal("General: 0 of 1 stocked\n  item 13452 |cffff2121 0/5|r", printed[#printed])
                 assert.are.same({ MONGOOSE }, game.requested)
             end)
         end)
@@ -848,21 +855,18 @@ describe("Core", function()
         end
 
         local function pick(drawn, game, index)
-            drawn.layout.pick("the subtitle")
-            game.menu.entries[index].select()
+            game.fillLists(drawn)[index].select()
         end
 
         it("offers the class's lists, with your own named and the shown one selected", function()
             withFakeGame(function(frame, _, game)
                 local _, drawn = open(frame, game)
-                drawn.layout.pick("the subtitle")
-                assert.are.equal("the subtitle", game.menu.owner)
-                assert.are.equal("Show the list for", game.menu.title)
+                local entries = game.fillLists(drawn)
                 local texts, selected = {}, {}
-                for i, entry in ipairs(game.menu.entries) do
+                for i, entry in ipairs(entries) do
                     texts[i], selected[i] = entry.text, entry.isSelected()
                 end
-                assert.are.same({ "Arms", "Fury (yours)", "Protection", "General" }, texts)
+                assert.are.same({ "Arms", "Fury (your spec)", "Protection", "General" }, texts)
                 assert.are.same({ false, true, false, false }, selected)
             end)
         end)
@@ -871,9 +875,10 @@ describe("Core", function()
             withFakeGame(function(frame, _, game)
                 local ns, drawn = open(frame, game)
                 pick(drawn, game, 3)
-                assert.are.equal("Protection · until you close the sheet", drawn[#drawn].subtitle)
-                assert.is_false(game.menu.entries[2].isSelected())
-                assert.is_true(game.menu.entries[3].isSelected())
+                assert.are.equal("Protection", drawn[#drawn].subtitle)
+                local entries = game.fillLists(drawn)
+                assert.is_false(entries[2].isSelected())
+                assert.is_true(entries[3].isSelected())
                 _G.SlashCmdList.CONSUMABLESCHECK("add 13446 10")
                 assert.are.same({ { items = { 13446 }, want = 10 } }, ns.db.lists["WARRIOR:Protection"])
                 assert.is_nil(ns.db.lists["WARRIOR:Fury"])
@@ -886,7 +891,7 @@ describe("Core", function()
                 local _, drawn = open(frame, game)
                 pick(drawn, game, 3)
                 pick(drawn, game, 2)
-                assert.are.equal("Fury · from your talents", drawn[#drawn].subtitle)
+                assert.are.equal("Fury (your spec)", drawn[#drawn].subtitle)
             end)
         end)
 
@@ -897,9 +902,9 @@ describe("Core", function()
                 pick(drawn, game, 3)
                 game.sheetShown = false
                 game.OnHide()
-                assert.are.equal("Fury · from your talents", drawn.button.handlers.subtitle())
+                assert.are.equal("Fury (your spec)", drawn.button.handlers.subtitle())
                 game.OnShow()
-                assert.are.equal("Fury · from your talents", drawn[#drawn].subtitle)
+                assert.are.equal("Fury (your spec)", drawn[#drawn].subtitle)
             end)
         end)
 
@@ -908,20 +913,22 @@ describe("Core", function()
                 local _, drawn = open(frame, game)
                 pick(drawn, game, 3)
                 _G.SlashCmdList.CONSUMABLESCHECK("spec arms")
-                assert.are.equal("Arms · chosen with /ccheck spec", drawn[#drawn].subtitle)
+                assert.are.equal("Arms (your choice)", drawn[#drawn].subtitle)
                 pick(drawn, game, 3)
                 frame:onEvent("BAG_UPDATE_DELAYED")
-                assert.are.equal("Protection · until you close the sheet", drawn[#drawn].subtitle)
+                assert.are.equal("Protection", drawn[#drawn].subtitle)
                 frame:onEvent("ACTIVE_COMBAT_CONFIG_CHANGED", 9001)
-                assert.are.equal("Arms · chosen with /ccheck spec", drawn[#drawn].subtitle)
+                assert.are.equal("Arms (your choice)", drawn[#drawn].subtitle)
             end)
         end)
 
-        it("has no picker when the game has no MenuUtil", function()
+        it("marks a list chosen with /ccheck spec as your choice, not as your spec", function()
             withFakeGame(function(frame, _, game)
-                _G.MenuUtil = nil
                 local _, drawn = open(frame, game)
-                assert.is_nil(drawn.layout.pick)
+                _G.SlashCmdList.CONSUMABLESCHECK("spec arms")
+                local entries = game.fillLists(drawn)
+                assert.are.equal("Arms (your choice)", entries[1].text)
+                assert.are.equal("Fury", entries[2].text)
             end)
         end)
     end)
@@ -1201,8 +1208,8 @@ describe("Core", function()
                 _G.Minimap = {}
                 game.items[POTION] = { count = 3, name = "Major Healing Potion" }
                 local _, drawn = logIn(frame, { version = 3, lists = { ["WARRIOR:General"] = { [POTION] = 10 } } })
-                assert.are.equal("General · no main tree yet", drawn.button.handlers.subtitle())
-                assert.are.same({ text = "1 missing", stocked = false }, drawn.button.handlers.status())
+                assert.are.equal("General", drawn.button.handlers.subtitle())
+                assert.are.same({ text = "1 consumable missing", stocked = false }, drawn.button.handlers.status())
             end)
         end)
 
@@ -1248,7 +1255,7 @@ describe("Core", function()
                 game.talents = FURY
                 local _, drawn = logIn(frame, savedLists())
                 game.OnShow()
-                assert.are.equal("Fury · from your talents", drawn[1].subtitle)
+                assert.are.equal("Fury (your spec)", drawn[1].subtitle)
                 assert.are.equal("item 13446", drawn[1].lines[1].name)
             end)
         end)
@@ -1262,7 +1269,7 @@ describe("Core", function()
 
                 game.talents = PROTECTION
                 frame:onEvent("ACTIVE_TALENT_GROUP_CHANGED", 2, 1)
-                assert.are.equal("Protection · from your talents", drawn[#drawn].subtitle)
+                assert.are.equal("Protection (your spec)", drawn[#drawn].subtitle)
                 assert.are.equal("item 13452", drawn[#drawn].lines[1].name)
             end)
         end)
@@ -1277,12 +1284,12 @@ describe("Core", function()
                 -- In game the earlier swap events fire while the trait API still reads the old group.
                 frame:onEvent("PLAYER_TALENT_UPDATE")
                 frame:onEvent("ACTIVE_TALENT_GROUP_CHANGED", 2, 1)
-                assert.are.equal("Fury · from your talents", drawn[#drawn].subtitle)
+                assert.are.equal("Fury (your spec)", drawn[#drawn].subtitle)
 
                 game.talents = PROTECTION
                 assert.is_true(frame.registered.ACTIVE_COMBAT_CONFIG_CHANGED)
                 frame:onEvent("ACTIVE_COMBAT_CONFIG_CHANGED", 2)
-                assert.are.equal("Protection · from your talents", drawn[#drawn].subtitle)
+                assert.are.equal("Protection (your spec)", drawn[#drawn].subtitle)
             end)
         end)
 
@@ -1294,7 +1301,7 @@ describe("Core", function()
 
                 _G.SlashCmdList.CONSUMABLESCHECK("spec prot")
                 assert.are.equal("WARRIOR:Protection", ns.db.overrides["Daiton-Realm"])
-                assert.are.equal("Protection · chosen with /ccheck spec", drawn[#drawn].subtitle)
+                assert.are.equal("Protection (your choice)", drawn[#drawn].subtitle)
                 assert.are.equal(
                     "Using the Protection list on this character. /ccheck spec auto goes back.",
                     printed[#printed]
@@ -1302,7 +1309,7 @@ describe("Core", function()
 
                 _G.SlashCmdList.CONSUMABLESCHECK("spec auto")
                 assert.is_nil(ns.db.overrides["Daiton-Realm"])
-                assert.are.equal("Fury · from your talents", drawn[#drawn].subtitle)
+                assert.are.equal("Fury (your spec)", drawn[#drawn].subtitle)
             end)
         end)
 
@@ -1323,7 +1330,7 @@ describe("Core", function()
                 _G.C_ClassTalents = nil
                 local _, drawn = logIn(frame, savedLists())
                 game.OnShow()
-                assert.are.equal("General · no main tree yet", drawn[1].subtitle)
+                assert.are.equal("General", drawn[1].subtitle)
             end)
         end)
     end)

@@ -6,18 +6,18 @@ local L = ns.L
 local UI = {}
 ns.UI = UI
 
-local HOW_TEXT = {
-    auto = L.HOW_AUTO,
-    manual = L.HOW_MANUAL,
-    fallback = L.HOW_FALLBACK,
-    picked = L.HOW_PICKED,
-}
+-- What a list is called, given how it was chosen (view.how, below). General before you have a main tree, and a
+-- list picked on the panel, are just their name.
+function UI.listLabel(name, how)
+    if how == "auto" then
+        return L.YOUR_SPEC:format(name)
+    elseif how == "manual" then
+        return L.YOUR_CHOICE:format(name)
+    end
+    return name
+end
 
--- A small arrow pointing down, drawn inside a text: |T, the game's texture, its height and width, no offset,
--- then the texture's size and the part of it to show, |t.
-local ARROW = "|TInterface\\Buttons\\UI-SortArrow:8:9:0:0:16:8:0:9:0:8|t"
-
--- How the list stands: { text = "All stocked" or "N missing", stocked }, or nil for an empty list.
+-- How the list stands: { text = "All stocked" or "N consumables missing", stocked }, or nil for an empty list.
 local function status(rows)
     if #rows == 0 then
         return nil
@@ -31,7 +31,7 @@ local function status(rows)
     if missing == 0 then
         return { text = L.ALL_STOCKED, stocked = true }
     end
-    return { text = L.MISSING:format(missing), stocked = false }
+    return { text = missing == 1 and L.MISSING_ONE or L.MISSING:format(missing), stocked = false }
 end
 
 -- The items of a slot row besides the one it shows, for its tooltip.
@@ -51,14 +51,12 @@ end
 -- hasPreset (whether the list's spec has a preset, which the panel then offers in a dropdown) }
 -- A row's buff field, if Core.lua set it: false when the item's buff isn't on you (the line gets noBuff and
 -- counts in missingBuffs), true when it is, nil when it isn't tracked.
--- The model's picker is its subtitle with an arrow after the list's name, for when a click opens the menu.
 -- Each line's key is its row's first item: it stays the same when the row shows another of its items.
 -- Each line's others: the items that fill the same slot as the shown one, { name, count } each.
 function UI.model(view)
     local model = {
         title = L.ADDON_TITLE,
-        subtitle = L.SUBTITLE:format(view.listName, HOW_TEXT[view.how]),
-        picker = L.SUBTITLE:format(view.listName .. " " .. ARROW, HOW_TEXT[view.how]),
+        subtitle = UI.listLabel(view.listName, view.how),
         status = status(view.rows),
         missingBuffs = 0,
         hasPreset = view.hasPreset == true,
@@ -95,9 +93,12 @@ end
 -- Fits the longest preset name (Dirge's Kickin' Chimaerok Chops, about 200 px) next to the tag and the count.
 local PANEL_WIDTH = 390
 local PADDING = 10
--- The header is two lines: the title with the buttons, then the subtitle with the status.
-local HEADER_HEIGHT = 48
-local TITLE_HEIGHT = 22
+-- The header is two lines: the title with the buttons, then the list's name with the status.
+local HEADER_HEIGHT = 54
+-- The middle of the second line, from the panel's top.
+local SUBTITLE_Y = -45
+-- The list dropdown. Fits "Beast Mastery (your choice)" and leaves room for the status.
+local PICKER_WIDTH = 205
 local ROW_HEIGHT = 24
 local ICON_SIZE = 20
 local COUNT_WIDTH = 55
@@ -217,25 +218,49 @@ local function addHeader(frame)
     return header
 end
 
--- Makes the subtitle a button that opens the list picker. Its parent is the header, since a child gets the
--- clicks before its parent; the panel is then dragged by the title line.
-local function addPicker(header, subtitle)
-    local picker = CreateFrame("Button", nil, header)
-    picker:SetPoint("TOPLEFT", subtitle, "TOPLEFT", 0, 4)
-    picker:SetPoint("BOTTOMRIGHT", subtitle, "BOTTOMRIGHT", 0, -4)
-    picker:SetScript("OnEnter", function()
-        subtitle:SetTextColor(unpack(WHITE))
-    end)
-    picker:SetScript("OnLeave", function()
-        subtitle:SetTextColor(unpack(GREY))
-    end)
-    picker:SetScript("OnClick", function(self)
-        if currentLayout.pick then
-            currentLayout.pick(self)
-        end
-    end)
+local function setShown(widget, shown)
+    if shown then
+        widget:Show()
+    else
+        widget:Hide()
+    end
+end
+
+-- The game's dropdown with the class's lists, on the line under the title, or false when the game lacks
+-- its template. Its parent is the header, since a child gets the clicks before its parent; the panel is then
+-- dragged by the title line.
+local function addPicker(header, frame)
+    local ok, picker = pcall(CreateFrame, "DropdownButton", nil, header, "WowStyle1DropdownTemplate")
+    if not ok then
+        return false
+    end
+    picker:SetPoint("LEFT", frame, "TOPLEFT", PADDING, SUBTITLE_Y)
+    picker:SetWidth(PICKER_WIDTH)
     picker:SetScript("OnReceiveDrag", drop)
     return picker
+end
+
+local function fillPicker(_, menu)
+    currentLayout.lists(menu)
+end
+
+-- What the dropdown was last set up for. The dropdown takes its text from its menu, so it needs a new menu when
+-- another list shows. Not on every redraw: that could close it while the player has it open.
+local pickerShows
+
+-- The line under the title names the list: in the dropdown, or as plain text without one.
+local function drawListName(name)
+    local picker = currentLayout.lists and panel.picker
+    panel.subtitle:SetText(name)
+    setShown(panel.subtitle, not picker)
+    if panel.picker then
+        setShown(panel.picker, picker)
+    end
+    if picker and pickerShows ~= name then
+        pickerShows = name
+        picker:SetDefaultText(name)
+        picker:SetupMenu(fillPicker)
+    end
 end
 
 -- What a button looks like if the game lacks its template: a dark box with a thin grey border, whose text
@@ -280,14 +305,6 @@ local function removeButton(parent, onClick)
         button:SetText("x")
     end
     return button
-end
-
-local function setShown(widget, shown)
-    if shown then
-        widget:Show()
-    else
-        widget:Hide()
-    end
 end
 
 -- The lines in the order to draw them: as given, or while editing in the places they had when it started,
@@ -399,9 +416,9 @@ local function createPanel(parent)
 
     -- The line under the title: whose list this is on the left, how it stands on the right.
     frame.subtitle = greyText(frame)
-    frame.subtitle:SetPoint("TOPLEFT", PADDING, -(PADDING + TITLE_HEIGHT))
+    frame.subtitle:SetPoint("LEFT", frame, "TOPLEFT", PADDING, SUBTITLE_Y)
     frame.status = frame:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-    frame.status:SetPoint("TOPRIGHT", -PADDING, -(PADDING + TITLE_HEIGHT))
+    frame.status:SetPoint("RIGHT", frame, "TOPRIGHT", -PADDING, SUBTITLE_Y)
     frame.status:SetJustifyH("RIGHT")
 
     frame.empty = greyText(frame)
@@ -414,7 +431,7 @@ local function createPanel(parent)
     frame.hint:SetPoint("BOTTOMLEFT", PADDING, PADDING)
     frame.hint:SetText(L.DROP_HINT)
 
-    frame.picker = addPicker(addHeader(frame), frame.subtitle)
+    frame.picker = addPicker(addHeader(frame), frame)
     frame.edit = textButton(frame, L.EDIT, EDIT_BUTTON_WIDTH, toggleEditing)
     frame.preset = textButton(frame, L.PRESET, PRESET_BUTTON_WIDTH, function(self)
         currentLayout.preset(self)
@@ -549,7 +566,7 @@ end
 --   remove(itemID)              a click on a row's X
 --   drop()                      an item may have been dropped on the panel
 --   preset(owner)               a click on Preset: open its menu
---   pick(owner)                 a click on the subtitle: open the list picker; nil when there is none
+--   lists(menu)                 fills the list dropdown's menu; nil for a plain name instead
 function UI.render(model, parent, layout)
     panel = panel or createPanel(parent)
     currentLayout = layout or {}
@@ -566,7 +583,7 @@ end
 function draw(model)
     currentModel = model
     panel.title:SetText(model.title)
-    panel.subtitle:SetText(currentLayout.pick and model.picker or model.subtitle)
+    drawListName(model.subtitle)
     if model.status then
         panel.status:SetText(model.status.text)
         panel.status:SetTextColor(unpack(model.status.stocked and GREEN or RED))

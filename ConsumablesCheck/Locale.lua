@@ -4,7 +4,6 @@ local _, ns = ...
 ns.L = {
     ADDON_TITLE = "Consumables Check",
     LOADED = "%s loaded.",
-    SUBTITLE = "%s · %s",
     GENERAL = "General",
     -- Talent tree names, by the key Spec.TREE_KEYS uses.
     TREES = {
@@ -33,13 +32,9 @@ ns.L = {
         Balance = "Balance",
         Feral = "Feral Combat",
     },
-    HOW_AUTO = "from your talents",
-    HOW_MANUAL = "chosen with /ccheck spec",
-    HOW_FALLBACK = "no main tree yet",
-    HOW_PICKED = "until you close the sheet",
-    -- The list picker's menu.
-    PICK_TITLE = "Show the list for",
-    YOUR_LIST = "%s (yours)",
+    -- A list's name where it is the character's own: from the talents, or chosen with /ccheck spec.
+    YOUR_SPEC = "%s (your spec)",
+    YOUR_CHOICE = "%s (your choice)",
     EMPTY_LIST = "Nothing on this list yet.\nDrag an item here, or type /ccheck add <item> <count>",
     EMPTY_LIST_PRESET = "Nothing on this list yet.\nPick a preset above, or drag an item here.",
     PANEL_SHOWN = "Checklist shown.",
@@ -75,7 +70,8 @@ ns.L = {
     MISSING_BUFFS = "Missing buffs: %d",
     -- The buff food gives. Matched by name, because its spell ID differs per food.
     WELL_FED = "Well Fed",
-    MISSING = "%d missing",
+    MISSING_ONE = "1 consumable missing",
+    MISSING = "%d consumables missing",
     LIST_EMPTY = "%s: nothing on this list yet. Add items with /ccheck add <item> <count>.",
     LIST_EMPTY_PRESET = "%s: nothing on this list yet. Type /ccheck preset for your spec's usual consumables, "
         .. "or /ccheck add <item> <count>.",

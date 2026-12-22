@@ -221,7 +221,7 @@ local function activeModel()
     })
 end
 
--- The active list as the panel's subtitle names it, for example "Fury · from your talents". Without rows, so
+-- The active list as the panel's subtitle names it, for example "Fury (your spec)". Without rows, so
 -- it doesn't ask the game to load item data it won't show.
 local function subtitle()
     local key, how = activeList(readSpec())
@@ -262,22 +262,18 @@ local function dropItem()
     ns.Refresh()
 end
 
--- A click on the list's name: a menu at the cursor with the class's lists. owner: the frame it belongs to.
-local function pickList(owner)
+-- Fills the panel's list dropdown with the class's lists.
+local function fillLists(menu)
     local spec = readSpec()
-    local own = ownList(spec)
-    MenuUtil.CreateContextMenu(owner, function(_, menu)
-        menu:CreateTitle(L.PICK_TITLE)
-        for _, key in ipairs(ns.Spec.lists(spec.classFile)) do
-            local name = listName(key)
-            menu:CreateRadio(key == own and L.YOUR_LIST:format(name) or name, function()
-                return (picked or own) == key
-            end, function()
-                picked = key ~= own and key or nil
-                ns.Refresh()
-            end)
-        end
-    end)
+    local own, how = ownList(spec)
+    for _, key in ipairs(ns.Spec.lists(spec.classFile)) do
+        menu:CreateRadio(ns.UI.listLabel(listName(key), key == own and how), function()
+            return (picked or own) == key
+        end, function()
+            picked = key ~= own and key or nil
+            ns.Refresh()
+        end)
+    end
 end
 
 local TIERS = { "best", "budget" }
@@ -312,7 +308,7 @@ function ns.Refresh()
         end,
         change = changeWant,
         drop = dropItem,
-        pick = MenuUtil and pickList,
+        lists = fillLists,
         preset = pickPreset,
         remove = function(itemID)
             runCommand("remove " .. itemID)

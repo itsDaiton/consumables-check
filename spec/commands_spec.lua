@@ -346,11 +346,10 @@ describe("Commands.listText", function()
             { itemID = 13452, want = 5, have = 0, stocked = false },
             { itemID = POTION, want = 2, have = 2, stocked = true },
         }
-        local text =
-            Commands.listText("Fury · from your talents", rows, { total = 2, stocked = 1, missing = 1 }, linkOf)
+        local text = Commands.listText("Fury (your spec)", rows, { total = 2, stocked = 1, missing = 1 }, linkOf)
         assert.are.equal(
             table.concat({
-                "Fury · from your talents: 1 of 2 stocked",
+                "Fury (your spec): 1 of 2 stocked",
                 "  |cffffffff|Hitem:13452|h[Elixir of the Mongoose]|h|r |cffff2121 0/5|r",
                 "  |cffffffff|Hitem:13446|h[Major Healing Potion]|h|r |cff21ff21 2/2|r",
             }, "\n"),
@@ -360,21 +359,18 @@ describe("Commands.listText", function()
 
     it("says all stocked in the header when nothing is missing", function()
         local rows = { { itemID = POTION, want = 2, have = 3, stocked = true } }
-        local text =
-            Commands.listText("Fury · from your talents", rows, { total = 1, stocked = 1, missing = 0 }, linkOf)
+        local text = Commands.listText("Fury (your spec)", rows, { total = 1, stocked = 1, missing = 0 }, linkOf)
         assert.are.equal(
-            "Fury · from your talents: all stocked\n"
-                .. "  |cffffffff|Hitem:13446|h[Major Healing Potion]|h|r |cff21ff21 3/2|r",
+            "Fury (your spec): all stocked\n  |cffffffff|Hitem:13446|h[Major Healing Potion]|h|r |cff21ff21 3/2|r",
             text
         )
     end)
 
     it("names the other items of a slot row after its count", function()
         local rows = { { itemID = 13452, items = { 13452, 9187 }, want = 5, have = 2, stocked = false } }
-        local text =
-            Commands.listText("Fury · from your talents", rows, { total = 1, stocked = 0, missing = 1 }, linkOf)
+        local text = Commands.listText("Fury (your spec)", rows, { total = 1, stocked = 0, missing = 1 }, linkOf)
         assert.are.equal(
-            "Fury · from your talents: 0 of 1 stocked\n"
+            "Fury (your spec): 0 of 1 stocked\n"
                 .. "  |cffffffff|Hitem:13452|h[Elixir of the Mongoose]|h|r |cffff2121 2/5|r, or item 9187",
             text
         )
@@ -382,31 +378,21 @@ describe("Commands.listText", function()
 
     it("names an item by its ID while the game has no link for it", function()
         local rows = { { itemID = 99999, want = 1, have = 0, stocked = false } }
-        local text =
-            Commands.listText("General · no main tree yet", rows, { total = 1, stocked = 0, missing = 1 }, linkOf)
-        assert.are.equal("General · no main tree yet: 0 of 1 stocked\n  item 99999 |cffff2121 0/1|r", text)
+        local text = Commands.listText("General", rows, { total = 1, stocked = 0, missing = 1 }, linkOf)
+        assert.are.equal("General: 0 of 1 stocked\n  item 99999 |cffff2121 0/1|r", text)
     end)
 
     it("offers the spec's preset when the list is empty and has one", function()
-        local text = Commands.listText(
-            "Fury · from your talents",
-            {},
-            { total = 0, stocked = 0, missing = 0 },
-            linkOf,
-            true
-        )
+        local text = Commands.listText("Fury (your spec)", {}, { total = 0, stocked = 0, missing = 0 }, linkOf, true)
         assert.are.equal(
-            "Fury · from your talents: nothing on this list yet. Type /ccheck preset for your spec's usual "
+            "Fury (your spec): nothing on this list yet. Type /ccheck preset for your spec's usual "
                 .. "consumables, or /ccheck add <item> <count>.",
             text
         )
     end)
 
     it("says how to add items when the list is empty", function()
-        local text = Commands.listText("Fury · from your talents", {}, { total = 0, stocked = 0, missing = 0 }, linkOf)
-        assert.are.equal(
-            "Fury · from your talents: nothing on this list yet. Add items with /ccheck add <item> <count>.",
-            text
-        )
+        local text = Commands.listText("Fury (your spec)", {}, { total = 0, stocked = 0, missing = 0 }, linkOf)
+        assert.are.equal("Fury (your spec): nothing on this list yet. Add items with /ccheck add <item> <count>.", text)
     end)
 end)

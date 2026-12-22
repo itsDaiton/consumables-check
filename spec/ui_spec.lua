@@ -28,19 +28,19 @@ describe("UI.model", function()
         UI = loadUI()
     end)
 
-    it("names the list and says it is the fallback before any tree leads", function()
+    it("names the General list before any tree leads", function()
         local model = UI.model({ listName = "General", how = "fallback", rows = {}, item = itemsKnown({}) })
         assert.are.equal("Consumables Check", model.title)
-        assert.are.equal("General · no main tree yet", model.subtitle)
+        assert.are.equal("General", model.subtitle)
     end)
 
     it("says whether the list came from talents or from /ccheck spec", function()
         local auto = UI.model({ listName = "Fury", how = "auto", rows = {}, item = itemsKnown({}) })
         local manual = UI.model({ listName = "Protection", how = "manual", rows = {}, item = itemsKnown({}) })
-        assert.are.equal("Fury · from your talents", auto.subtitle)
-        assert.are.equal("Protection · chosen with /ccheck spec", manual.subtitle)
-        local arrow = "|TInterface\\Buttons\\UI-SortArrow:8:9:0:0:16:8:0:9:0:8|t"
-        assert.are.equal("Fury " .. arrow .. " · from your talents", auto.picker)
+        assert.are.equal("Fury (your spec)", auto.subtitle)
+        assert.are.equal("Protection (your choice)", manual.subtitle)
+        local picked = UI.model({ listName = "Arms", how = "picked", rows = {}, item = itemsKnown({}) })
+        assert.are.equal("Arms", picked.subtitle)
     end)
 
     it("shows a hint and no lines for an empty list", function()
@@ -108,8 +108,8 @@ describe("UI.model", function()
         local function status(rows)
             return UI.model({ listName = "Fury", how = "auto", rows = rows, item = item }).status
         end
-        assert.are.same({ text = "1 missing", stocked = false }, status(short))
-        assert.are.same({ text = "2 missing", stocked = false }, status(mixed))
+        assert.are.same({ text = "1 consumable missing", stocked = false }, status(short))
+        assert.are.same({ text = "2 consumables missing", stocked = false }, status(mixed))
         assert.are.same({ text = "All stocked", stocked = true }, status(full))
         assert.is_nil(status({}))
     end)
@@ -126,7 +126,8 @@ describe("UI.model", function()
         assert.is_true(model.lines[2].noBuff)
         assert.is_false(model.lines[3].noBuff)
         assert.are.equal(2, model.missingBuffs)
-        assert.are.same({ text = "1 missing", stocked = false }, model.status) -- buffs don't count as missing
+        -- Buffs don't count as missing.
+        assert.are.same({ text = "1 consumable missing", stocked = false }, model.status)
     end)
 
     it("gives a slot row the same key whichever item leads, so a preset swap doesn't move it", function()
@@ -192,6 +193,11 @@ local function fakeWidget()
                     self.shown = false
                 elseif method == "SetText" then
                     self.text = ...
+                elseif method == "SetDefaultText" then
+                    self.defaultText = ...
+                elseif method == "SetupMenu" then
+                    self.fillMenu = ...
+                    self.setups = (rawget(self, "setups") or 0) + 1
                 elseif method == "SetTextColor" then
                     self.color = { ... }
                 elseif method == "SetHeight" then
@@ -294,7 +300,7 @@ describe("UI.render", function()
     it("sizes the panel to its rows and hides rows left over from a longer list", function()
         UI.render({ title = "T", subtitle = "S", lines = { line("A", "0/1", false), line("B", "2/2", true) } }, {})
         local firstRow, secondRow = rows()[1], rows()[2]
-        assert.are.equal(116, panel().height) -- 10 + 48 header + 2 rows of 24 + 10
+        assert.are.equal(122, panel().height) -- 10 + 54 header + 2 rows of 24 + 10
         assert.are.equal("A", firstRow.name.text)
         assert.is_true(secondRow.shown)
 
@@ -302,7 +308,7 @@ describe("UI.render", function()
         assert.are.equal(2, #rows()) -- rows are reused, not made again
         assert.are.equal("C", firstRow.name.text)
         assert.is_false(secondRow.shown)
-        assert.are.equal(92, panel().height)
+        assert.are.equal(98, panel().height)
     end)
 
     it("is wide enough for the longest preset name next to the buff missing tag and the count", function()
@@ -471,7 +477,7 @@ describe("UI.render", function()
         UI.render({ title = "T", subtitle = "S", lines = {}, empty = "Nothing here" }, {})
         assert.are.equal("Nothing here", panel().empty.text)
         assert.is_true(panel().empty.shown)
-        assert.are.equal(116, panel().height) -- 10 + 48 header + 48 hint + 10
+        assert.are.equal(122, panel().height) -- 10 + 54 header + 48 hint + 10
     end)
 
     it("sits 56 px right of the sheet, clear of the tab column Forever puts on its right edge", function()
@@ -481,13 +487,16 @@ describe("UI.render", function()
     end)
 
     it("shows the status at the right of the line under the title, green or red, clear of the buttons", function()
-        UI.render({ title = "T", subtitle = "S", lines = {}, status = { text = "2 missing", stocked = false } }, {})
+        UI.render(
+            { title = "T", subtitle = "S", lines = {}, status = { text = "2 consumables missing", stocked = false } },
+            {}
+        )
         local status = panel().status
-        assert.are.equal("2 missing", status.text)
+        assert.are.equal("2 consumables missing", status.text)
         assert.are.same({ 1, 0.13, 0.13 }, status.color)
         assert.is_true(status.shown)
-        assert.are.same({ "TOPRIGHT", -10, -32 }, status.point)
-        assert.are.same({ "TOPLEFT", 10, -32 }, panel().subtitle.point) -- the same line
+        assert.are.same({ "RIGHT", panel(), "TOPRIGHT", -10, -45 }, status.point)
+        assert.are.same({ "LEFT", panel(), "TOPLEFT", 10, -45 }, panel().subtitle.point) -- the same line
         local _, _, _, _, editTop = unpack(panel().edit.point)
         assert.is_true(editTop - panel().edit.height >= -32)
 
@@ -718,44 +727,71 @@ describe("UI.render", function()
             item.key = 1
             render(item)
             assert.is_false(panel().hint.shown)
-            assert.are.equal(92, panel().height)
+            assert.are.equal(98, panel().height)
             panel().edit.scripts.OnClick(panel().edit)
             assert.is_true(panel().hint.shown)
             assert.are.equal("Drag an item here to add it.", panel().hint.text)
-            assert.are.equal(112, panel().height) -- and the footer of 20
+            assert.are.equal(118, panel().height) -- and the footer of 20
         end)
     end)
 
     describe("the list picker", function()
-        local MODEL = { title = "T", subtitle = "Fury · why", picker = "Fury v · why", lines = {} }
+        local function render(subtitle, lists)
+            UI.render({ title = "T", subtitle = subtitle, lines = {} }, {}, { lists = lists })
+        end
 
-        it("marks the list's name with an arrow, and asks for the menu on a click", function()
-            local owners = {}
-            UI.render(MODEL, {}, {
-                pick = function(owner)
-                    owners[#owners + 1] = owner
+        it("is the game's dropdown in place of the plain name, filled by the layout", function()
+            local filled
+            render("Fury (your spec)", function(menu)
+                filled = menu
+            end)
+            local picker = panel().picker
+            assert.are.equal("DropdownButton", picker.frameType)
+            assert.are.equal("WowStyle1DropdownTemplate", picker.template)
+            assert.are.equal("Fury (your spec)", picker.defaultText)
+            assert.is_true(picker.shown)
+            assert.is_false(panel().subtitle.shown)
+            picker.fillMenu(picker, "the menu")
+            assert.are.equal("the menu", filled)
+        end)
+
+        it("is set up again when another list shows, and only then", function()
+            local function lists() end
+            render("Fury (your spec)", lists)
+            local picker = panel().picker
+            render("Fury (your spec)", lists) -- a redraw, for example after a bag change
+            assert.are.equal(1, picker.setups)
+            render("Arms", lists)
+            assert.are.equal(2, picker.setups)
+            assert.are.equal("Arms", picker.defaultText)
+        end)
+
+        it("leaves room for the status, and sits on its line", function()
+            render("Fury", function() end)
+            local picker = panel().picker
+            local _, _, _, left, y = unpack(picker.points.LEFT)
+            assert.is_true(left + picker.width <= 390 - 10 - 145) -- "12 consumables missing" is about 145 px
+            assert.are.equal(select(5, unpack(panel().status.points.RIGHT)), y)
+        end)
+
+        it("takes an item dropped on it", function()
+            local drops = 0
+            UI.render({ title = "T", subtitle = "S", lines = {} }, {}, {
+                lists = function() end,
+                drop = function()
+                    drops = drops + 1
                 end,
             })
-            local picker = panel().picker
-            assert.are.equal("Fury v · why", panel().subtitle.text)
-            picker.scripts.OnClick(picker)
-            assert.are.equal(1, #owners)
-            assert.are.equal(picker, owners[1])
+            panel().picker.scripts.OnReceiveDrag()
+            assert.are.equal(1, drops)
         end)
 
-        it("turns white under the cursor", function()
-            UI.render(MODEL, {}, { pick = function() end })
-            local picker, subtitle = panel().picker, panel().subtitle
-            picker.scripts.OnEnter(picker)
-            assert.are.same({ 1, 1, 1 }, subtitle.color)
-            picker.scripts.OnLeave(picker)
-            assert.are.same({ 0.62, 0.62, 0.62 }, subtitle.color)
-        end)
-
-        it("shows the plain subtitle when there is no menu to open", function()
-            UI.render(MODEL, {}, {})
-            assert.are.equal("Fury · why", panel().subtitle.text)
-            panel().picker.scripts.OnClick(panel().picker)
+        it("is the plain name when the game lacks the dropdown", function()
+            missingTemplates.WowStyle1DropdownTemplate = true
+            render("Fury (your spec)", function() end)
+            assert.is_false(panel().picker)
+            assert.are.equal("Fury (your spec)", panel().subtitle.text)
+            assert.is_true(panel().subtitle.shown)
         end)
     end)
 
@@ -782,7 +818,7 @@ describe("UI.render", function()
             assert.are.equal("Preset", button.text)
             assert.is_true(button.shown)
             assert.are.equal(-28, (select(4, unpack(button.points.TOPRIGHT)))) -- right next to the X
-            assert.are.equal(116, panel().height) -- 10 + 48 header + 48 hint + 10
+            assert.are.equal(122, panel().height) -- 10 + 54 header + 48 hint + 10
             button.scripts.OnClick(button)
             assert.are.equal(button, openedBy)
         end)

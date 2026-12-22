@@ -149,7 +149,7 @@ local function others(row)
 end
 
 -- /ccheck list: the active list as one chat message, a line per item. subtitle: what the panel's subtitle
--- says, for example "Fury · from your talents". rows and summary: from Inventory.check, missing first.
+-- says, for example "Fury (your spec)". rows and summary: from Inventory.check, missing first.
 -- itemLink(itemID): the item's clickable link, or nil while the game hasn't loaded it. hasPreset: whether
 -- the list's spec has a preset, which an empty list then offers.
 function Commands.listText(subtitle, rows, summary, itemLink, hasPreset)
