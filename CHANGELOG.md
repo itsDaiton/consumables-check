@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.13.0](https://github.com/itsDaiton/consumables-check/compare/v0.12.0...v0.13.0) (2026-12-22)
+
+
+### Features
+
+* CC-117 swap presets from a button on the panel ([ab52c8c](https://github.com/itsDaiton/consumables-check/commit/ab52c8c171125b51411631e90ad949389254bfab))
+* CC-118 dock a moved checklist from the panel ([#124](https://github.com/itsDaiton/consumables-check/issues/124)) ([928c0be](https://github.com/itsDaiton/consumables-check/commit/928c0be776e1fe991a6a81cddcf3c155a126a03a))
+* CC-119 open the settings from the minimap button ([#125](https://github.com/itsDaiton/consumables-check/issues/125)) ([966cfcf](https://github.com/itsDaiton/consumables-check/commit/966cfcfdc7f71ebda81ac7d0bcfa41a149b6fffb))
+
+
+### Bug Fixes
+
+* CC-116 refuse dropped items that aren't consumables ([#121](https://github.com/itsDaiton/consumables-check/issues/121)) ([f680b54](https://github.com/itsDaiton/consumables-check/commit/f680b54d8a0003fd24cd2255ef910baa35d04d5f))
+* tell agents to keep PR text out of squash commits ([#123](https://github.com/itsDaiton/consumables-check/issues/123)) ([5e2189a](https://github.com/itsDaiton/consumables-check/commit/5e2189a70323aec043b861ea8e87b3e4e3e84e2f))
+
 ## [0.12.0](https://github.com/itsDaiton/consumables-check/compare/v0.11.0...v0.12.0) (2026-12-22)
 
 
