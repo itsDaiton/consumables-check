@@ -100,6 +100,17 @@ few globals it touches and restore them after each test. Follow `.claude/skills/
 - Squash-merge is the only merge method, so **the PR title is the commit release-please parses**:
   `feat: CC-<n> summary`, or `fix: summary` for ad-hoc work. Under 72 characters, and no `<` or `>`.
   The PR Title workflow checks it.
+- **The squash commit is the PR title only.** Release-please parses the commit's body too, and a line of a PR
+  description that starts with nested brackets, such as `math.min(unpack(items))`, makes it leave the change out
+  of the release while the workflow stays green. When merging through the API, pass an empty `commit_message`.
+  After a merge, check that the release PR lists the change. If it doesn't, add this to the merged PR's
+  description; the next push to `main` picks it up:
+
+  ```text
+  BEGIN_COMMIT_OVERRIDE
+  feat: CC-<n> summary
+  END_COMMIT_OVERRIDE
+  ```
 - Never merge the release-please PR, and never enable auto-merge on it. Merging it publishes to
   CurseForge; the developer merges it after testing in game.
 
