@@ -18,4 +18,5 @@ Presets.lua
 Commands.lua
 UI.lua
 MinimapButton.lua
+Settings.lua
 Core.lua

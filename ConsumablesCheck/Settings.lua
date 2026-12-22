@@ -1,0 +1,43 @@
+-- The addon's page in the game's options, under AddOns. It uses the game's own settings API and nothing else
+-- (ADR-0006); what a setting does is up to Core.lua, which passes it in.
+local _, ns = ...
+local L = ns.L
+
+local SettingsPage = {}
+ns.SettingsPage = SettingsPage
+
+-- A checkbox, on by default. A proxy setting keeps no value of its own: the game calls get to draw the
+-- checkbox and set when the player clicks it, so the value has one home, the addon's saved data.
+local function addCheckbox(category, variable, name, tooltip, get, set)
+    local setting = Settings.RegisterProxySetting(category, variable, "boolean", name, true, get, set)
+    Settings.CreateCheckbox(category, setting, tooltip)
+end
+
+-- handlers: { isShown(), setShown(on) for the checklist, isMinimapShown(), setMinimapShown(on), dock() }.
+function SettingsPage.create(handlers)
+    if not (Settings and Settings.RegisterProxySetting and CreateSettingsButtonInitializer) then
+        return
+    end
+    local category, layout = Settings.RegisterVerticalLayoutCategory(L.ADDON_TITLE)
+    addCheckbox(
+        category,
+        "CONSUMABLESCHECK_SHOWN",
+        L.SETTING_SHOWN,
+        L.SETTING_SHOWN_TIP,
+        handlers.isShown,
+        handlers.setShown
+    )
+    addCheckbox(
+        category,
+        "CONSUMABLESCHECK_MINIMAP",
+        L.SETTING_MINIMAP,
+        L.SETTING_MINIMAP_TIP,
+        handlers.isMinimapShown,
+        handlers.setMinimapShown
+    )
+    -- The last argument lets the options' search find the button.
+    layout:AddInitializer(
+        CreateSettingsButtonInitializer(L.SETTING_DOCK, L.SETTING_DOCK_BUTTON, handlers.dock, L.SETTING_DOCK_TIP, true)
+    )
+    Settings.RegisterAddOnCategory(category)
+end

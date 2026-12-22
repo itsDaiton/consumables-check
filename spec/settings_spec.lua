@@ -1,0 +1,108 @@
+-- Tests for Settings.lua: what the options page registers with the game, through a fake Settings API.
+local addon = require("spec.helpers.addon")
+
+local FAKED = { "Settings", "CreateSettingsButtonInitializer" }
+
+describe("SettingsPage.create", function()
+    local saved, page, calls, SettingsPage
+
+    before_each(function()
+        saved = {}
+        for _, name in ipairs(FAKED) do
+            saved[name] = _G[name]
+        end
+        page = { checkboxes = {}, buttons = {} }
+        calls = {}
+        local category = {}
+        _G.Settings = {
+            RegisterVerticalLayoutCategory = function(name)
+                page.name = name
+                return category,
+                    {
+                        AddInitializer = function(_, button)
+                            page.buttons[#page.buttons + 1] = button
+                        end,
+                    }
+            end,
+            RegisterProxySetting = function(_, variable, kind, name, default, get, set)
+                return { variable = variable, kind = kind, name = name, default = default, get = get, set = set }
+            end,
+            CreateCheckbox = function(_, setting, tooltip)
+                setting.tooltip = tooltip
+                page.checkboxes[#page.checkboxes + 1] = setting
+            end,
+            RegisterAddOnCategory = function(registered)
+                page.registered = registered == category
+            end,
+        }
+        _G.CreateSettingsButtonInitializer = function(name, text, onClick, tooltip, inSearch)
+            return { name = name, text = text, click = onClick, tooltip = tooltip, inSearch = inSearch }
+        end
+        local ns = {}
+        addon.load("Locale.lua", ns)
+        SettingsPage = addon.load("Settings.lua", ns).SettingsPage
+    end)
+
+    after_each(function()
+        for _, name in ipairs(FAKED) do
+            _G[name] = saved[name]
+        end
+    end)
+
+    local function create()
+        SettingsPage.create({
+            isShown = function()
+                return "shown?"
+            end,
+            setShown = function(on)
+                calls[#calls + 1] = { "shown", on }
+            end,
+            isMinimapShown = function()
+                return "minimap?"
+            end,
+            setMinimapShown = function(on)
+                calls[#calls + 1] = { "minimap", on }
+            end,
+            dock = function()
+                calls[#calls + 1] = { "dock" }
+            end,
+        })
+    end
+
+    it("registers a page named after the addon with two checkboxes, both on by default", function()
+        create()
+        assert.are.equal("Consumables Check", page.name)
+        assert.is_true(page.registered)
+        local names = {}
+        for i, setting in ipairs(page.checkboxes) do
+            names[i] = setting.name
+            assert.are.equal("boolean", setting.kind)
+            assert.is_true(setting.default)
+        end
+        assert.are.same({ "Show the checklist", "Show the minimap button" }, names)
+        assert.are_not.equal(page.checkboxes[1].variable, page.checkboxes[2].variable)
+    end)
+
+    it("reads and changes what each checkbox stands for", function()
+        create()
+        assert.are.equal("shown?", page.checkboxes[1].get())
+        assert.are.equal("minimap?", page.checkboxes[2].get())
+        page.checkboxes[1].set(false)
+        page.checkboxes[2].set(true)
+        assert.are.same({ { "shown", false }, { "minimap", true } }, calls)
+    end)
+
+    it("has a button that docks the checklist", function()
+        create()
+        assert.are.equal(1, #page.buttons)
+        assert.are.equal("Put it back", page.buttons[1].text)
+        page.buttons[1].click()
+        assert.are.same({ { "dock" } }, calls)
+    end)
+
+    it("does nothing when the game has no settings API", function()
+        _G.Settings = nil
+        create()
+        assert.is_nil(page.name)
+    end)
+end)

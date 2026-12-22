@@ -58,6 +58,11 @@ Left-click opens the character sheet, right-click turns the checklist off or on,
 around the minimap. Its tooltip shows the active list and what's missing. The addon's entry in the game's addon
 list at the minimap takes the same clicks.
 
+## Settings
+
+**Options > AddOns > Consumables Check** has a checkbox for the checklist and one for the minimap button, and a
+button that puts a moved checklist back next to the character sheet.
+
 ## Commands
 
 `/consumablescheck` works wherever `/ccheck` does.

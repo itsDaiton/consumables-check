@@ -335,6 +335,30 @@ local function onClick(mouseButton)
     end
 end
 
+-- What the options page reads and changes. Changes run the same commands as typing them. Two of those flip
+-- their setting, so they only run when the value differs.
+local settingsHandlers = {
+    isShown = function()
+        return ns.db.enabled
+    end,
+    setShown = function(on)
+        if on ~= ns.db.enabled then
+            runCommand("")
+        end
+    end,
+    isMinimapShown = function()
+        return not ns.db.minimap.hidden
+    end,
+    setMinimapShown = function(on)
+        if on == ns.db.minimap.hidden then
+            runCommand("minimap")
+        end
+    end,
+    dock = function()
+        runCommand("dock")
+    end,
+}
+
 local function onLoaded()
     ConsumablesCheckDB = ns.InitDB(ConsumablesCheckDB)
     ns.db = ConsumablesCheckDB
@@ -360,6 +384,7 @@ local function onLoaded()
             cursor = GetCursorPosition,
         })
     end
+    ns.SettingsPage.create(settingsHandlers)
     print(L.LOADED:format(L.ADDON_TITLE .. " " .. getVersion()))
 end
 

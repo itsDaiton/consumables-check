@@ -12,7 +12,7 @@ flowchart LR
   game([WoW Forever]) -->|events, item counts,<br/>talents, buffs| core[Core.lua]
   core --> logic["Logic<br/>Spec · Inventory · Slots<br/>Presets · Buffs · Commands"]
   logic --> core
-  core -->|a model of the panel| ui["Drawing<br/>UI · MinimapButton"]
+  core -->|a model of the panel| ui["Drawing<br/>UI · MinimapButton · Settings"]
   ui -->|clicks and drops| core
   core <--> saved[(ConsumablesCheckDB)]
 ```
@@ -28,6 +28,7 @@ flowchart LR
 | `Commands.lua` | What `/ccheck` and dropped items do |
 | `UI.lua` | The panel: a pure function that builds a model, and the code that draws it |
 | `MinimapButton.lua` | The button on the minimap |
+| `Settings.lua` | The page in the game's options |
 | `Locale.lua` | Every text the player sees |
 
 The files share one table, `ns`, which the game passes to each of them. The TOC lists them in load order.

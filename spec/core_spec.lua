@@ -745,6 +745,61 @@ describe("Core", function()
         end)
     end)
 
+    describe("the settings page", function()
+        -- Logs in with the page's handlers recorded.
+        local function open(frame, game, saved)
+            local handlers
+            local ns = loadCore()
+            ns.UI.render = function() end
+            ns.UI.hide = function() end
+            ns.SettingsPage.create = function(given)
+                handlers = given
+            end
+            _G.ConsumablesCheckDB = saved
+            game.sheetShown = true
+            frame:onEvent("ADDON_LOADED", addon.NAME)
+            return ns, handlers
+        end
+
+        it("shows and hides the checklist and the minimap button, as the commands do", function()
+            withFakeGame(function(frame, printed, game)
+                local ns, handlers = open(frame, game, { version = 4 })
+                assert.is_true(handlers.isShown())
+                handlers.setShown(false)
+                assert.is_false(ns.db.enabled)
+                assert.is_false(handlers.isShown())
+                assert.are.equal("Checklist hidden. Type /ccheck to show it again.", printed[#printed])
+
+                assert.is_true(handlers.isMinimapShown())
+                handlers.setMinimapShown(false)
+                assert.is_true(ns.db.minimap.hidden)
+                assert.is_false(handlers.isMinimapShown())
+            end)
+        end)
+
+        it("follows the commands, and leaves a setting that already has the value", function()
+            withFakeGame(function(frame, printed, game)
+                local ns, handlers = open(frame, game, { version = 4 })
+                _G.SlashCmdList.CONSUMABLESCHECK("")
+                assert.is_false(handlers.isShown())
+                local before = #printed
+                handlers.setShown(false)
+                handlers.setMinimapShown(true)
+                assert.is_false(ns.db.enabled)
+                assert.is_false(ns.db.minimap.hidden)
+                assert.are.equal(before, #printed)
+            end)
+        end)
+
+        it("puts a moved checklist back", function()
+            withFakeGame(function(frame, _, game)
+                local ns, handlers = open(frame, game, { version = 4, panel = { point = "CENTER", x = 0, y = 0 } })
+                handlers.dock()
+                assert.is_nil(ns.db.panel)
+            end)
+        end)
+    end)
+
     describe("picking another list on the panel", function()
         local FURY = { { posX = 1020, ranks = 0 }, { posX = 5020, ranks = 31 }, { posX = 9080, ranks = 0 } }
 
