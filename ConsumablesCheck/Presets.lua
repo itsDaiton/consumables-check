@@ -341,6 +341,16 @@ function Presets.add(list, preset, tier, groupOf)
     return added, skipped, swapped, removed
 end
 
+-- Whether list has a preset's tier: adding it would change nothing. It is tried on a copy of the rows.
+function Presets.has(list, preset, tier, groupOf)
+    local copy = {}
+    for index, row in ipairs(list) do
+        copy[index] = { items = { unpack(row.items) }, want = row.want }
+    end
+    local added, _, swapped, removed = Presets.add(copy, preset, tier, groupOf)
+    return added + swapped + removed == 0
+end
+
 -- How many the preset wants of the slot itemID fills, or nil when it has no such slot.
 function Presets.wantFor(preset, itemID, groupOf)
     for _, entry in ipairs(preset) do

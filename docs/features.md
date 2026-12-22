@@ -29,7 +29,8 @@ marked **(your choice)**; `/ccheck spec auto` goes back.
 ## Presets
 
 The **Preset** button adds your spec's usual raid consumables: **Best**, or **Budget** for the cheaper ones
-without a flask. The General list has no preset.
+without a flask. A dot in its menu marks the one your list has; changed counts and items you added don't matter. The
+General list has no preset.
 
 Pick the other one to swap: its items take over their rows and your counts stay. **Budget** takes the preset's
 flask off, **Best** puts it back. Other items you added yourself stay as they are. If you carry some of the item that was swapped

@@ -278,12 +278,15 @@ end
 
 local TIERS = { "best", "budget" }
 
--- A click on the Preset button: a menu at the cursor with the preset's tiers.
+-- A click on the Preset button: a menu at the cursor with the preset's tiers, and a dot at the one the list has.
 local function pickPreset(owner)
+    local key = activeList(readSpec())
     MenuUtil.CreateContextMenu(owner, function(_, menu)
         menu:CreateTitle(L.PRESET_TITLE)
         for _, tier in ipairs(TIERS) do
-            menu:CreateButton(L.PRESET_TIERS[tier], function()
+            menu:CreateRadio(L.PRESET_TIERS[tier], function()
+                return ns.Presets.has(ns.db.lists[key] or {}, ns.Presets.LISTS[key], tier, ns.Slots.groupOf)
+            end, function()
                 runCommand("preset " .. tier)
             end)
         end
