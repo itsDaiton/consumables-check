@@ -306,8 +306,8 @@ end
 
 -- Puts a preset on list. tier: "best" or "budget". A row holds the whole slot, with the tier's item first.
 -- A slot the list doesn't cover gets a new row. A row the other tier added is swapped: this tier's item leads
--- and the wanted count stays. The budget tier has no
--- flask, so it removes the best tier's, also when the player added that flask by hand: the rows look the same.
+-- and the wanted count stays. The budget tier has no flask, so it removes the best tier's, also when the player
+-- added that flask by hand: the rows look the same.
 -- Returns how many rows were added, left as they are, swapped and removed.
 function Presets.add(list, preset, tier, groupOf)
     local added, skipped, swapped, removed = 0, 0, 0, 0
