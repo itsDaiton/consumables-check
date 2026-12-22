@@ -1,0 +1,67 @@
+# Features
+
+## The checklist
+
+Press **C**. The checklist opens to the right of your character sheet, with one row per item: how many you
+carry and how many you want.
+
+- **Red** means you're short, **green** means you have enough. Missing items come first.
+- The top right sums it up: **All stocked**, or how many items are missing.
+- **no buff** in red marks a flask, elixir or food whose buff isn't on you. Buffs aren't read during combat, so
+  the tags catch up when the fight ends.
+- Hover a row for the item's tooltip. If other items count for that row too, the tooltip lists them with how
+  many you carry.
+
+## One list per spec
+
+Each talent tree has its own list, shared by all your characters of that class. The tree with the most points
+picks the list, and a dual-spec swap or a respec switches it.
+
+Before you spend points, or when two trees tie, you see the class's **General** list. To use another tree's
+list on one character, type `/ccheck spec prot`; `/ccheck spec auto` goes back.
+
+## Presets
+
+`/ccheck preset` adds your spec's usual raid consumables. `/ccheck preset budget` adds the cheaper ones, without
+a flask. Both only fill gaps: what is already on your list stays as it is. The General list has no preset.
+
+## Items that share a row
+
+Some items do the same job: foods that give the same Well Fed buff, or an elixir and its cheaper stand-in, such
+as Juju Power and Elixir of Greater Strength. They share one row, which counts them all and shows the one you
+carry most of. Adding the second item joins the first one's row.
+
+## Editing the list
+
+- **Add:** drag an item from your bags onto the checklist, or click the item and then the checklist. It starts
+  with the count from your spec's preset, or 5.
+- **Change:** click **Edit**, then **-** and **+**. Hold Shift for steps of five.
+- **Remove:** click **Edit**, then the **x** on the row.
+
+Click **Done** when you're finished. Lists are saved between sessions.
+
+## Placing the checklist
+
+Drag the checklist by its title to put it anywhere on the screen. It still opens and closes with the character
+sheet. `/ccheck dock` puts it back next to the sheet.
+
+## Minimap button
+
+Left-click opens the character sheet, right-click turns the checklist off or on, and dragging moves the button
+around the minimap. Its tooltip shows the active list and what's missing. The addon's entry in the game's addon
+list at the minimap takes the same clicks.
+
+## Commands
+
+`/consumablescheck` works wherever `/ccheck` does.
+
+| Command | What it does |
+| --- | --- |
+| `/ccheck` | Turn the checklist off or on |
+| `/ccheck preset` | Add your spec's usual consumables; `/ccheck preset budget` for the cheaper ones |
+| `/ccheck add <item> <count>` | Want `<count>` of an item: shift-click it into chat, or type its ID |
+| `/ccheck remove <item>` | Take an item off the list |
+| `/ccheck list` | Print the active list in chat, with clickable item links |
+| `/ccheck spec <tree>` | Use another tree's list on this character; `/ccheck spec auto` goes back |
+| `/ccheck dock` | Put a moved checklist back next to the character sheet |
+| `/ccheck minimap` | Hide or show the minimap button |

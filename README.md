@@ -1,91 +1,51 @@
 <div align="center">
   <img src="media/icon-144.png" alt="Consumables Check logo: a pixel-art red potion with a green tick" width="144" height="144">
   <h1>Consumables Check</h1>
-  <p>A consumables checklist next to your character sheet that follows your talent spec. For WoW Forever.</p>
+  <p><strong>Never show up to a raid without your flask again.</strong></p>
+  <p>A consumables checklist for WoW Forever that sits next to your character sheet and follows your talent spec.</p>
   <a href="https://github.com/itsDaiton/consumables-check/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/itsDaiton/consumables-check"></a>
   <a href="https://github.com/itsDaiton/consumables-check/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/itsDaiton/consumables-check/ci.yml?branch=main&label=CI"></a>
   <img alt="WoW Forever 1.60" src="https://img.shields.io/badge/WoW%20Forever-1.60-C69B6D">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/github/license/itsDaiton/consumables-check"></a>
 </div>
 
-## What it does
+Press **C** and you know what to farm, what to buy and what to drink before the pull:
 
-Open your character sheet and see, at a glance, which potions, flasks and food you carry for your current
-spec, and which are missing. Switch from Fury to Protection and the list switches with you.
+```text
+Consumables Check                      2 missing
+Fury · from your talents
 
-## Install
+Flask of the Titans             no buff      0/2
+Elixir of the Mongoose                       1/3
+Mighty Rage Potion                         10/10
+Smoked Desert Dumplings         no buff    12/12
+```
 
-**CurseForge app:** open the [project page](https://www.curseforge.com/wow/addons/consumables-check) and
-click **Install**. Updates then arrive through the app.
+Swap from Fury to Protection and the list swaps with you.
 
-**Manual:**
+## Why you'll like it
 
-1. Download `ConsumablesCheck-<version>.zip` from the
-   [latest release](https://github.com/itsDaiton/consumables-check/releases/latest). Not "Source code".
-2. Extract it into `World of Warcraft\_forever_\Interface\AddOns\`, so you end up with
-   `...\_forever_\Interface\AddOns\ConsumablesCheck\ConsumablesCheck.toc`.
-3. Start the game. On the character screen, open **AddOns** and check that Consumables Check is enabled.
+- **It follows your spec.** Every talent tree has its own list. Dual spec or respec, the right one shows up by
+  itself.
+- **It fills itself.** One command adds your spec's usual raid consumables, in a best or a budget version.
+- **It knows what counts.** Foods with the same buff share a row, and so do an elixir and its cheaper stand-in.
+- **It checks your buffs too.** A flask in your bags doesn't help if you forgot to drink it.
+- **You edit it with the mouse.** Drag items in from your bags, change the counts, remove what you don't need.
+- **It stays out of the way.** It opens and closes with your character sheet. No pop-ups, no sounds.
 
-## Usage
+## Get started
 
-Press **C**. The checklist opens to the right of your character sheet: each item with how many you carry
-and how many you want, red while you're short and green once you have enough. The top right says
-**All stocked** in green when you have everything, or how many items are missing in red. Flasks, elixirs
-and food whose buff isn't on you get a red **no buff** tag, so you see what to drink or eat before a pull.
+1. Install it from [CurseForge](https://www.curseforge.com/wow/addons/consumables-check), or unzip the
+   [latest release](https://github.com/itsDaiton/consumables-check/releases/latest) into
+   `World of Warcraft\_forever_\Interface\AddOns\`.
+2. In game, type `/ccheck preset` to fill the list for your spec.
+3. Press **C**.
 
-| Command | What it does |
-| --- | --- |
-| `/ccheck preset` | Add your spec's usual raid consumables to an empty or partial list; `/ccheck preset budget` adds the cheaper ones, without a flask |
-| `/ccheck add <item> <count>` | Want `<count>` of an item on your current spec's list: shift-click the item into chat, or type its ID |
-| `/ccheck remove <item>` | Take an item off the list |
-| `/ccheck spec <tree>` | Use another tree's list on this character, for example `/ccheck spec prot`; `/ccheck spec auto` goes back |
-| `/ccheck` | Turn the panel off or on |
-| `/ccheck list` | Print the active list in chat, missing items first, with clickable item links |
-| `/ccheck minimap` | Hide or show the minimap button |
-| `/ccheck dock` | Put a moved checklist back next to the character sheet |
+Everything else it can do is in the [feature guide](docs/features.md).
 
-`/consumablescheck` works wherever `/ccheck` does.
+## Run it and contribute
 
-**Items that fill the same slot:** foods that give the same Well Fed buff, and an elixir or oil with its
-cheaper stand-in (Juju Power or Elixir of Greater Strength, for example), share one row. Adding the second
-one joins the first one's row; the row counts both and shows the one you carry most of.
-
-**Adding items:** drag an item from your bags onto the checklist. It starts with your spec's usual count for
-that item, or 5.
-
-**Editing the list:** click **Edit** at the top of the checklist. Every row then has **-** and **+** to change
-how many you want (hold Shift for steps of five) and an **x** to take it off the list. Click **Done** when
-you're finished.
-
-**Tooltips:** hover a row to see the item's tooltip. When other items count for the row too, the tooltip
-lists them with how many of each you carry.
-
-**Moving the checklist:** drag it by its title to place it anywhere on the screen; it still opens and
-closes with the character sheet, and stays where you put it. `/ccheck dock` puts it back next to the sheet.
-
-**Minimap button:** left-click opens the character sheet with the checklist, right-click turns the panel
-off or on, and dragging moves the button around the minimap. Its tooltip names the active list. The same
-clicks work on the addon's entry in the addon list at the minimap.
-
-**Which list you see:** each talent tree has its own list, shared by all your characters of that class
-(Fury warriors share one, Protection warriors another). The tree with the most points picks the list, and
-a dual-spec swap switches it. Before you spend points, or when two trees tie, you see the class's General
-list. Lists are saved between sessions.
-
-## Bugs and ideas
-
-Open an [issue](https://github.com/itsDaiton/consumables-check/issues). For a Lua error, install
-[BugSack](https://www.curseforge.com/wow/addons/bugsack) and paste the error it shows.
-
----
-
-## Development
-
-The plan is in [docs/proposal.md](docs/proposal.md), decisions are in [docs/adr/](docs/adr/), and
-conventions for agents and contributors are in [AGENTS.md](AGENTS.md).
-
-You need Git, [Podman](https://podman.io/) and the WoW Forever client. In VS Code, install the
-recommended extensions (LuaLS, Ketho's WoW API, StyLua).
+You need Git and [Podman](https://podman.io/). This runs the format check, the linter and the tests:
 
 ```powershell
 git clone https://github.com/itsDaiton/consumables-check
@@ -93,18 +53,19 @@ cd consumables-check
 ./scripts/check.ps1
 ```
 
-`check.ps1` builds a container with Lua 5.1 and the pinned tools, then runs the format check, luacheck and
-busted.
+Bug reports, ideas and pull requests are welcome: open an
+[issue](https://github.com/itsDaiton/consumables-check/issues), or read the
+[development guide](docs/development.md) to try your changes in game. For a Lua error, paste what
+[BugSack](https://www.curseforge.com/wow/addons/bugsack) shows.
 
-To try your changes in game, link the addon folder into the game (from an elevated PowerShell, or with
-Developer Mode on), then `/reload` after each change:
+## Learn more
 
-```powershell
-New-Item -ItemType SymbolicLink -Path "<WoW>\_forever_\Interface\AddOns\ConsumablesCheck" -Target "$PWD\ConsumablesCheck"
-```
-
-Releases are automatic: merging the release PR tags a version, and the Package workflow uploads the zip to
-GitHub and CurseForge ([ADR-0003](docs/adr/0003-release-flow.md)).
+| | |
+| --- | --- |
+| [Features](docs/features.md) | Everything the addon does, and every command |
+| [Philosophy](docs/philosophy.md) | What it is for, and what it will never do |
+| [Architecture](docs/architecture.md) | How the code fits together, and how WoW Forever behaves |
+| [Development](docs/development.md) | Setup, testing in game, pull requests and releases |
 
 ## License
 

@@ -504,7 +504,7 @@ describe("Core", function()
 
     describe("saved data", function()
         -- The game writes ConsumablesCheckDB at logout or /reload and hands the same contents back before
-        -- ADDON_LOADED (verified in game, docs/forever-api.md). A new log-in with that table is a reload.
+        -- ADDON_LOADED (verified in game, docs/architecture.md). A new log-in with that table is a reload.
         it("keeps a list, an override and the on/off choice made with /ccheck through a reload", function()
             withFakeGame(function(frame)
                 logIn(frame, nil)
