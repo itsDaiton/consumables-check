@@ -46,6 +46,7 @@ ns.L = {
     ITEM_COUNT = "%s: %d",
     ADDED = "%s: want %d.",
     DROP_HINT = "Drag an item here to add it.",
+    NOT_GEAR = "%s is gear, so it wasn't added.",
     ALREADY_ON_LIST = "%s is already on this list.",
     JOINED = "%s now counts for the %s row.",
     REMOVED = "%s removed.",

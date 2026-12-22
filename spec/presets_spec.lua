@@ -114,6 +114,15 @@ describe("Presets.add", function()
     end)
 end)
 
+describe("Presets.uses", function()
+    it("knows the items of every spec's preset, and no others", function()
+        local ns = loadAll()
+        assert.is_true(ns.Presets.uses(13603, ns.Slots.groupOf)) -- Major Spellstone
+        assert.is_true(ns.Presets.uses(9187, ns.Slots.groupOf)) -- a budget item
+        assert.is_false(ns.Presets.uses(11815, ns.Slots.groupOf)) -- Hand of Justice, a trinket
+    end)
+end)
+
 describe("Presets.wantFor", function()
     local ns, fury
 

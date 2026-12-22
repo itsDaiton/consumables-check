@@ -223,8 +223,16 @@ end
 -- How many a dropped item starts with when the list's preset doesn't have it.
 local DROP_WANT = 5
 
+-- Item classes that are gear: 2 is a weapon, 4 is armor, trinkets included.
+local GEAR = { [2] = true, [4] = true }
+
 -- An item dropped on the panel: adds it to the list and returns what to say in chat. itemLink as for handle.
-function Commands.drop(id, db, listKey, itemLink)
+-- classID: the item's class. Gear is refused, except what a preset uses: the game files a warlock's
+-- spellstone and firestone as armor.
+function Commands.drop(id, db, listKey, itemLink, classID)
+    if GEAR[classID] and not ns.Presets.uses(id, ns.Slots.groupOf) then
+        return L.NOT_GEAR:format(names({ id }, itemLink))
+    end
     local list = db.lists[listKey] or {}
     local preset = ns.Presets.LISTS[listKey]
     local want = preset and ns.Presets.wantFor(preset, id, ns.Slots.groupOf) or DROP_WANT

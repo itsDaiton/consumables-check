@@ -768,6 +768,42 @@ describe("Core", function()
             end)
         end)
 
+        it("refuses weapons and armor, trinkets included, and says why", function()
+            withFakeGame(function(frame, printed, game)
+                local TRINKET, SWORD = 11815, 19019
+                game.items[TRINKET] = { name = "Hand of Justice", class = 4, subclass = 0 }
+                game.items[SWORD] = { name = "Thunderfury", class = 2, subclass = 7 }
+                local ns, drawn = open(frame, game)
+                for id, name in pairs({ [TRINKET] = "Hand of Justice", [SWORD] = "Thunderfury" }) do
+                    game.cursor = { "item", id }
+                    drawn.layout.drop()
+                    assert.is_nil(ns.db.lists["WARRIOR:General"])
+                    assert.is_nil(game.cursor) -- the item is back in its bag
+                    assert.are.equal(name .. " is gear, so it wasn't added.", printed[#printed])
+                end
+            end)
+        end)
+
+        it("still takes a warlock's spellstone, which the game files as armor", function()
+            withFakeGame(function(frame, _, game)
+                local SPELLSTONE = 13603
+                game.items[SPELLSTONE] = { name = "Major Spellstone", class = 4, subclass = 0 }
+                local ns, drawn = open(frame, game)
+                game.cursor = { "item", SPELLSTONE }
+                drawn.layout.drop()
+                assert.are.same({ { items = { SPELLSTONE }, want = 5 } }, ns.db.lists["WARRIOR:General"])
+            end)
+        end)
+
+        it("leaves gear that is typed in to the player", function()
+            withFakeGame(function(frame, _, game)
+                game.items[11815] = { name = "Hand of Justice", class = 4, subclass = 0 }
+                local ns = open(frame, game)
+                _G.SlashCmdList.CONSUMABLESCHECK("add 11815 1")
+                assert.are.same({ { items = { 11815 }, want = 1 } }, ns.db.lists["WARRIOR:General"])
+            end)
+        end)
+
         it("leaves anything but an item on the cursor, and does nothing with an empty one", function()
             withFakeGame(function(frame, printed, game)
                 local ns, drawn = open(frame, game)
