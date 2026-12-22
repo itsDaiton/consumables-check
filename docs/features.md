@@ -26,9 +26,12 @@ To keep using another tree's list on one character, type `/ccheck spec prot`; `/
 
 ## Presets
 
-The **Preset** dropdown adds your spec's usual raid consumables: **Best**, or **Budget** for the cheaper ones
-without a flask. It shows on an empty list, and at the bottom while you edit. Presets only fill gaps: what is
-already on your list stays as it is. The General list has no preset.
+The **Preset** button adds your spec's usual raid consumables: **Best**, or **Budget** for the cheaper ones
+without a flask. The General list has no preset.
+
+Pick the other one to swap: its items take over their rows and your counts stay. **Budget** takes the preset's
+flask off, **Best** puts it back. Other items you added yourself stay as they are. If you carry some of the item that was swapped
+out, the row keeps showing whichever you carry most of, since both count.
 
 `/ccheck preset` and `/ccheck preset budget` do the same from chat.
 

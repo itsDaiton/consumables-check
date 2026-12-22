@@ -273,46 +273,72 @@ function Presets.slot(entry, groupOf)
     return items
 end
 
-local function covers(list, items)
-    for _, row in ipairs(list) do
-        for _, have in ipairs(row.items) do
-            for _, id in ipairs(items) do
-                if have == id then
-                    return true
-                end
+-- The place in items of any of ids, or nil.
+local function indexOfAny(items, ids)
+    for index, have in ipairs(items) do
+        for _, id in ipairs(ids) do
+            if have == id then
+                return index
             end
         end
     end
-    return false
 end
 
--- Adds a preset's rows to list. tier: "best" or "budget". A row holds the whole slot, with the tier's item
--- first. A slot the list already covers, with any of its items, is skipped and its row left as it is.
--- Returns how many rows were added and how many slots were skipped.
-function Presets.add(list, preset, tier, groupOf)
-    local added, skipped = 0, 0
-    for _, entry in ipairs(preset) do
-        local item = entry.best
-        if tier == "budget" and entry.budget ~= nil then
-            item = entry.budget
-        end
-        if item then
-            local slot = Presets.slot(entry, groupOf)
-            if covers(list, slot) then
-                skipped = skipped + 1
-            else
-                local items = { item }
-                for _, id in ipairs(slot) do
-                    if id ~= item then
-                        items[#items + 1] = id
-                    end
-                end
-                list[#list + 1] = { items = items, want = entry.want }
-                added = added + 1
-            end
+-- The first row of list that holds any of a slot's items, and its place, or nil.
+local function rowFor(list, slot)
+    for index, row in ipairs(list) do
+        if indexOfAny(row.items, slot) then
+            return row, index
         end
     end
-    return added, skipped
+end
+
+-- Puts item first in a row that the other tier leads. Only a preset's row has both tiers' items, so a row
+-- without item, or led by something else, is the player's own and stays. Returns whether it swapped.
+local function lead(row, item, other)
+    local place = indexOfAny(row.items, { item })
+    if not place or row.items[1] ~= other then
+        return false
+    end
+    table.insert(row.items, 1, table.remove(row.items, place))
+    return true
+end
+
+-- Puts a preset on list. tier: "best" or "budget". A row holds the whole slot, with the tier's item first.
+-- A slot the list doesn't cover gets a new row. A row the other tier added is swapped: this tier's item leads
+-- and the wanted count stays. The budget tier has no flask, so it removes the best tier's, also when the player
+-- added that flask by hand: the rows look the same.
+-- Returns how many rows were added, left as they are, swapped and removed.
+function Presets.add(list, preset, tier, groupOf)
+    local added, skipped, swapped, removed = 0, 0, 0, 0
+    for _, entry in ipairs(preset) do
+        local item, other = entry.best, entry.budget
+        if tier == "budget" and entry.budget ~= nil then
+            item, other = entry.budget, entry.best
+        end
+        local slot = Presets.slot(entry, groupOf)
+        local row, index = rowFor(list, slot)
+        if not item then
+            if row then
+                table.remove(list, index)
+                removed = removed + 1
+            end
+        elseif not row then
+            local items = { item }
+            for _, id in ipairs(slot) do
+                if id ~= item then
+                    items[#items + 1] = id
+                end
+            end
+            list[#list + 1] = { items = items, want = entry.want }
+            added = added + 1
+        elseif other and lead(row, item, other) then
+            swapped = swapped + 1
+        else
+            skipped = skipped + 1
+        end
+    end
+    return added, skipped, swapped, removed
 end
 
 -- How many the preset wants of the slot itemID fills, or nil when it has no such slot.

@@ -7,8 +7,8 @@ you open your character sheet.
 
 - **One glance.** Missing items come first and in red. If everything is there, the panel says so in two words.
 - **No setup.** The list follows your talents. You shouldn't have to tell the addon which spec you play.
-- **Your list, not ours.** Presets are a starting point. They only add what's missing from your list and never
-  change a count you set.
+- **Your list, not ours.** Presets are a starting point. They add what's missing from your list, never change
+  a count you set, and leave the items you added alone.
 - **Slots, not items.** What matters is having the Strength food buff, not which of three foods gives it.
 - **Quiet.** The panel opens and closes with the character sheet. No pop-ups, no sounds.
 - **Honest.** When the addon can't know something, such as whether a buff ran out during a fight, it doesn't guess.

@@ -100,20 +100,28 @@ local function chooseSpec(action, db, spec)
     return L.SPEC_SET:format(tree.name)
 end
 
--- /ccheck preset: adds the active list's preset, skipping slots the list already covers.
+-- /ccheck preset: puts the active list's preset on it (Presets.add) and says what changed.
 local function addPreset(tier, db, listKey)
     local preset = ns.Presets.LISTS[listKey]
     if not preset then
         return L.PRESET_NONE
     end
     local list = db.lists[listKey] or {}
-    local added, skipped = ns.Presets.add(list, preset, tier, ns.Slots.groupOf)
+    local added, skipped, swapped, removed = ns.Presets.add(list, preset, tier, ns.Slots.groupOf)
     local name = L.PRESET_TIERS[tier]
-    if added == 0 then
+    if added + swapped + removed == 0 then
         return L.PRESET_NOTHING:format(name)
     end
     db.lists[listKey] = list
-    return L.PRESET_ADDED:format(name, added, skipped)
+    local counts = { { L.PRESET_ADDED, added }, { L.PRESET_SWAPPED, swapped }, { L.PRESET_REMOVED, removed } }
+    local changes = {}
+    for _, change in ipairs(counts) do
+        if change[2] > 0 then
+            changes[#changes + 1] = change[1]:format(change[2])
+        end
+    end
+    changes[#changes + 1] = L.PRESET_KEPT:format(skipped)
+    return L.PRESET_DONE:format(name, table.concat(changes, ", "))
 end
 
 -- Colour codes for chat: |cffRRGGBB starts a colour and |r ends it. The same red and green as the panel.

@@ -141,9 +141,22 @@ describe("Commands.handle", function()
         assert.are.equal(6, #db.lists["WARRIOR:Fury"])
     end)
 
-    it("says so when the list already covers every slot of the preset", function()
+    it("swaps to the other preset and says what changed", function()
         local db = newDB()
         Commands.handle("preset", db, "WARRIOR:Fury")
+        assert.are.equal(
+            "Budget preset: 3 swapped, 1 removed, 3 already on your list.",
+            Commands.handle("preset budget", db, "WARRIOR:Fury")
+        )
+        assert.are.equal(
+            "Best preset: 1 added, 3 swapped, 3 already on your list.",
+            Commands.handle("preset", db, "WARRIOR:Fury")
+        )
+    end)
+
+    it("says so when the list already covers every slot of the preset", function()
+        local db = newDB()
+        Commands.handle("preset budget", db, "WARRIOR:Fury")
         assert.are.equal(
             "Budget preset: every slot is already on your list.",
             Commands.handle("preset budget", db, "WARRIOR:Fury")
