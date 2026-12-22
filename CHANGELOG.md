@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.12.0](https://github.com/itsDaiton/consumables-check/compare/v0.11.0...v0.12.0) (2026-12-22)
+
+
+### Features
+
+* CC-100 make the panel bigger and say buff missing ([#110](https://github.com/itsDaiton/consumables-check/issues/110)) ([fed5535](https://github.com/itsDaiton/consumables-check/commit/fed55359f86e1a37236b266d944d163aa0f5292e))
+* CC-102 keep gear off the list when it is dropped on the panel ([#112](https://github.com/itsDaiton/consumables-check/issues/112)) ([997dc8c](https://github.com/itsDaiton/consumables-check/commit/997dc8c78bbe98cf6d95fdb73bf9799879d88d2c))
+* CC-33 add a settings page ([#115](https://github.com/itsDaiton/consumables-check/issues/115)) ([ddff32d](https://github.com/itsDaiton/consumables-check/commit/ddff32dec89a0680df4cb534faa30fbb051fb748))
+* CC-35 pick any list from a list picker ([#114](https://github.com/itsDaiton/consumables-check/issues/114)) ([a6a793e](https://github.com/itsDaiton/consumables-check/commit/a6a793ec558ca949759fec9234e11aa8c05a9c26))
+* CC-96 fill a list from a preset dropdown ([#113](https://github.com/itsDaiton/consumables-check/issues/113)) ([4a39dde](https://github.com/itsDaiton/consumables-check/commit/4a39dde68d3b3068aba5c9341476b038568fbbc0))
+* CC-99 make the panel's buttons look like buttons ([#111](https://github.com/itsDaiton/consumables-check/issues/111)) ([68d2893](https://github.com/itsDaiton/consumables-check/commit/68d2893130bbc0e64dd95acb5cb6f889def9911a))
+
+
+### Bug Fixes
+
+* CC-104 see Juju Power's buff ([#107](https://github.com/itsDaiton/consumables-check/issues/107)) ([4aefbe7](https://github.com/itsDaiton/consumables-check/commit/4aefbe7e7130b914229f4a396e13a86060e23267))
+* rewrite the README and keep only lasting docs in the repo ([#106](https://github.com/itsDaiton/consumables-check/issues/106)) ([5611853](https://github.com/itsDaiton/consumables-check/commit/56118539453120aadfed521efdcfd6efa829ff0d))
+* stop the tooltip and the panel from redrawing forever ([#103](https://github.com/itsDaiton/consumables-check/issues/103)) ([d455c98](https://github.com/itsDaiton/consumables-check/commit/d455c9823ee2b0819f839448f493d2b6b31b0c5d))
+
 ## [0.11.0](https://github.com/itsDaiton/consumables-check/compare/v0.10.0...v0.11.0) (2026-12-21)
 
 
