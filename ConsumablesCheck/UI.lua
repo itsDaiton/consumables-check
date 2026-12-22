@@ -83,17 +83,19 @@ end
 -- Drawing. Sizes match the mockups in the #23 PR and its follow-up. The panel is parented to the character
 -- sheet, so the game shows and hides it with the sheet. Where it sits is separate: docked next to the sheet,
 -- or, once dragged by its header, anchored to the screen (UIParent) where it was dropped.
--- Fits the longest preset name (Dirge's Kickin' Chimaerok Chops, about 165 px) next to the tag and the count.
-local PANEL_WIDTH = 320
+-- Fits the longest preset name (Dirge's Kickin' Chimaerok Chops, about 200 px) next to the tag and the count.
+local PANEL_WIDTH = 390
 local PADDING = 10
-local HEADER_HEIGHT = 40
-local ROW_HEIGHT = 20
-local ICON_SIZE = 16
-local COUNT_WIDTH = 50
-local EMPTY_HEIGHT = 40
+-- The header is two lines: the title with the buttons, then the subtitle with the status.
+local HEADER_HEIGHT = 48
+local TITLE_HEIGHT = 22
+local ROW_HEIGHT = 24
+local ICON_SIZE = 20
+local COUNT_WIDTH = 55
+local EMPTY_HEIGHT = 48
 -- The edit controls: each button, and the wanted number between - and + (up to four digits).
-local BUTTON_WIDTH = 20
-local WANT_WIDTH = 30
+local BUTTON_WIDTH = 24
+local WANT_WIDTH = 36
 -- With less room than this right of a row, its tooltip opens to the left. Item tooltips are narrower.
 local TOOLTIP_ROOM = 320
 -- Forever puts a column of tab buttons, about 50 px wide, on the sheet's right edge; start past it.
@@ -258,6 +260,13 @@ local function toggleEditing()
     draw(currentModel)
 end
 
+-- Grey text for everything that isn't the title or a row.
+local function greyText(frame)
+    local text = frame:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+    text:SetTextColor(unpack(GREY))
+    return text
+end
+
 local function createPanel(parent)
     -- BackdropTemplate works on Forever (0.5.0); still use it only if the game has it, else a plain box.
     local hasBackdrop = BackdropTemplateMixin ~= nil
@@ -281,24 +290,23 @@ local function createPanel(parent)
         background:SetColorTexture(0, 0, 0, 0.82)
     end
 
-    frame.title = frame:CreateFontString(nil, "ARTWORK", "GameFontNormal")
+    frame.title = frame:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
     frame.title:SetPoint("TOPLEFT", PADDING, -PADDING)
 
-    -- The status sits at the right of the title line, left of the Edit button and the X.
-    frame.status = frame:CreateFontString(nil, "ARTWORK", "GameFontNormalSmall")
-    frame.status:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -(CLOSE_BUTTON_WIDTH + EDIT_BUTTON_WIDTH + 4), -PADDING)
+    -- The line under the title: whose list this is on the left, how it stands on the right.
+    frame.subtitle = greyText(frame)
+    frame.subtitle:SetPoint("TOPLEFT", PADDING, -(PADDING + TITLE_HEIGHT))
+    frame.status = frame:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+    frame.status:SetPoint("TOPRIGHT", -PADDING, -(PADDING + TITLE_HEIGHT))
     frame.status:SetJustifyH("RIGHT")
 
-    frame.subtitle = frame:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
-    frame.subtitle:SetPoint("TOPLEFT", frame.title, "BOTTOMLEFT", 0, -2)
-
-    frame.empty = frame:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
+    frame.empty = greyText(frame)
     frame.empty:SetPoint("TOPLEFT", PADDING, -(PADDING + HEADER_HEIGHT))
     frame.empty:SetWidth(PANEL_WIDTH - 2 * PADDING)
     frame.empty:SetJustifyH("LEFT")
 
     -- Under the rows while editing.
-    frame.hint = frame:CreateFontString(nil, "ARTWORK", "GameFontDisableSmall")
+    frame.hint = greyText(frame)
     frame.hint:SetPoint("BOTTOMLEFT", PADDING, PADDING)
     frame.hint:SetText(L.DROP_HINT)
 
@@ -354,7 +362,7 @@ local function addControls(row)
         currentLayout.change(row.line.itemID, 1)
     end)
     controls.plus:SetPoint("RIGHT", controls.remove, "LEFT")
-    controls.want = controls:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    controls.want = controls:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
     controls.want:SetWidth(WANT_WIDTH)
     controls.want:SetJustifyH("CENTER")
     controls.want:SetPoint("RIGHT", controls.plus, "LEFT")
@@ -378,17 +386,17 @@ local function getRow(index)
     row.icon:SetSize(ICON_SIZE, ICON_SIZE)
     row.icon:SetPoint("LEFT")
 
-    row.count = row:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    row.count = row:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
     row.count:SetPoint("RIGHT")
     row.count:SetWidth(COUNT_WIDTH)
     row.count:SetJustifyH("RIGHT")
 
     -- Empty unless the item's buff isn't on you; empty text has no width, so the name then reaches the count.
-    row.buffTag = row:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    row.buffTag = row:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
     row.buffTag:SetPoint("RIGHT", row.count, "LEFT", -4, 0)
     row.buffTag:SetTextColor(unpack(RED))
 
-    row.name = row:CreateFontString(nil, "ARTWORK", "GameFontHighlightSmall")
+    row.name = row:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
     row.name:SetPoint("LEFT", row.icon, "RIGHT", 6, 0)
     row.name:SetJustifyH("LEFT")
     row.name:SetWordWrap(false)
@@ -418,7 +426,7 @@ local function drawLine(row, line)
     row.name:SetPoint("RIGHT", editing and row.controls or row.buffTag, "LEFT", -4, 0)
     row.count:SetText(line.count)
     row.count:SetTextColor(unpack(line.stocked and GREEN or RED))
-    row.buffTag:SetText(line.noBuff and L.NO_BUFF or "")
+    row.buffTag:SetText(line.noBuff and L.BUFF_MISSING or "")
     row.controls.want:SetText(tostring(line.want))
     setShown(row.count, not editing)
     setShown(row.buffTag, not editing)
