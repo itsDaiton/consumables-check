@@ -372,12 +372,60 @@ describe("Core", function()
             end)
         end)
 
-        it("doesn't redraw for an item the game failed to load", function()
+        it("doesn't redraw for an item the game failed to load, and asks for it again next time", function()
             withFakeGame(function(frame, _, game)
                 local _, drawn = logIn(frame, { version = 1, lists = { ["WARRIOR:General"] = { [MONGOOSE] = 5 } } })
                 game.sheetShown = true
+                game.OnShow()
                 frame:onEvent("ITEM_DATA_LOAD_RESULT", MONGOOSE, false)
+                assert.are.equal(1, #drawn)
+                frame:onEvent("BAG_UPDATE_DELAYED")
+                assert.are.same({ MONGOOSE, MONGOOSE }, game.requested)
+            end)
+        end)
+
+        -- BugSack, 0.11.0: the redraw showed the hovered row's tooltip, another addon asked for the item from
+        -- inside it, and the game reported it loaded at once, which redrew the panel until the stack was full.
+        it("ignores items other addons load, even during its own redraw", function()
+            withFakeGame(function(frame, _, game)
+                game.items[POTION] = { count = 3, name = "Major Healing Potion" }
+                local ns, drawn = logIn(frame, { version = 1, lists = { ["WARRIOR:General"] = { [POTION] = 10 } } })
+                game.sheetShown = true
+                local draws = 0
+                ns.UI.render = function()
+                    draws = draws + 1
+                    if draws < 10 then
+                        frame:onEvent("ITEM_DATA_LOAD_RESULT", POTION, true)
+                    end
+                end
+                game.OnShow()
+                assert.are.equal(1, draws)
                 assert.are.equal(0, #drawn)
+            end)
+        end)
+
+        it("asks once for an item whose use spell stays unknown after it loads", function()
+            withFakeGame(function(frame, _, game)
+                game.items[MONGOOSE] = { count = 2, name = "Elixir of the Mongoose", class = 0, subclass = 2 }
+                local _, drawn = logIn(frame, { version = 1, lists = { ["WARRIOR:General"] = { [MONGOOSE] = 5 } } })
+                game.sheetShown = true
+                game.OnShow()
+                frame:onEvent("ITEM_DATA_LOAD_RESULT", MONGOOSE, true)
+                frame:onEvent("ITEM_DATA_LOAD_RESULT", MONGOOSE, true)
+                assert.are.same({ MONGOOSE }, game.requested)
+                assert.are.equal(2, #drawn)
+            end)
+        end)
+
+        it("doesn't ask again for an item that loaded while the sheet was closed", function()
+            withFakeGame(function(frame, _, game)
+                game.items[MONGOOSE] = { count = 2, name = "Elixir of the Mongoose", class = 0, subclass = 2 }
+                logIn(frame, { version = 1, lists = { ["WARRIOR:General"] = { [MONGOOSE] = 5 } } })
+                game.OnShow()
+                frame:onEvent("ITEM_DATA_LOAD_RESULT", MONGOOSE, true)
+                game.sheetShown = true
+                game.OnShow()
+                assert.are.same({ MONGOOSE }, game.requested)
             end)
         end)
     end)
