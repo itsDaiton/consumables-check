@@ -41,7 +41,8 @@ update them; bump them by hand.
   `Core.lua` makes, `UnitName`, dragging the panel, the `BackdropTemplate`, `UIPanelCloseButton` and
   `UIPanelButtonTemplate` templates, `WowStyle1DropdownTemplate` with `SetDefaultText` and `SetupMenu` (also called again, to refresh its text), `Settings.OpenToCategory`, `MenuUtil.CreateContextMenu` with titles,
   buttons and radios, the minimap button's calls and the addon compartment, `GameTooltip:SetItemByID`,
-  `IsShiftKeyDown`, and `GetCursorInfo` with `ClearCursor`. Anything else is unverified: use it only
+  `IsShiftKeyDown`, `GetCursorInfo` with `ClearCursor`, `C_PaperDollInfo.GetTemporaryEnchantmentInfo` for an
+  enchanted main hand, and `WEAPON_ENCHANT_CHANGED`. Anything else is unverified: use it only
   in `Core.lua`, guard it with a nil check, and name it in the PR so the developer can check it in game.
 - `WOW_PROJECT_ID` is 18, not `WOW_PROJECT_MAINLINE`. Item names arrive late: request them and redraw on
   `ITEM_DATA_LOAD_RESULT`.

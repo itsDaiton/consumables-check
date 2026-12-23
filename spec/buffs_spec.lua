@@ -30,6 +30,17 @@ describe("Buffs.kind", function()
         assert.is_nil(Buffs.kind(12, 0, 12450)) -- any other quest item
     end)
 
+    it(
+        "tracks sharpening stones, weightstones, oils and poisons on the weapon, and nothing else of their type",
+        function()
+            assert.are.equal("weapon", Buffs.kind(0, 8, 18262)) -- Elemental Sharpening Stone
+            assert.are.equal("weapon", Buffs.kind(0, 8, 3239)) -- Rough Weightstone
+            assert.are.equal("weapon", Buffs.kind(0, 8, 20748)) -- Brilliant Mana Oil
+            assert.are.equal("weapon", Buffs.kind(0, 8, 2892)) -- Deadly Poison
+            assert.is_nil(Buffs.kind(0, 8, 20520)) -- Dark Rune
+        end
+    )
+
     it("doesn't track potions, bandages or anything that isn't a consumable", function()
         assert.is_nil(Buffs.kind(0, 1)) -- potion
         assert.is_nil(Buffs.kind(0, 7)) -- bandage
@@ -58,6 +69,31 @@ describe("Buffs.collect and Buffs.active", function()
     it("counts food as active while any Well Fed buff is on", function()
         assert.is_true(Buffs.active("wellfed", nil, auras))
         assert.is_false(Buffs.active("wellfed", nil, Buffs.collect({})))
+    end)
+
+    describe("for a weapon item", function()
+        local WEAPON, ARMOR = 2, 4 -- item classes
+        local function active(...)
+            return Buffs.active("weapon", nil, Buffs.collect({}, { ... }))
+        end
+
+        it("is on once every equipped weapon has something on it", function()
+            assert.is_true(active({ classID = WEAPON, enchanted = true }))
+            assert.is_false(active({ classID = WEAPON, enchanted = false }))
+            assert.is_true(active({ classID = WEAPON, enchanted = true }, { classID = WEAPON, enchanted = true }))
+            assert.is_false(active({ classID = WEAPON, enchanted = true }, { classID = WEAPON, enchanted = false }))
+            assert.is_false(active({ classID = WEAPON, enchanted = false }, { classID = WEAPON, enchanted = true }))
+        end)
+
+        it("ignores a shield or held item, and can't tell without a weapon", function()
+            assert.is_true(active({ classID = WEAPON, enchanted = true }, { classID = ARMOR, enchanted = false }))
+            assert.is_nil(active({ classID = ARMOR, enchanted = false }))
+            assert.is_nil(active())
+        end)
+
+        it("can't tell when the game doesn't say what is on your weapons", function()
+            assert.is_nil(Buffs.active("weapon", nil, Buffs.collect({})))
+        end)
     end)
 
     it("can't tell before the item's spell has loaded, or for an untracked item", function()

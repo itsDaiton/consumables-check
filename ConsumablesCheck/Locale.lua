@@ -64,6 +64,7 @@ ns.L = {
     LIST_ALL_STOCKED = "%s: all stocked",
     ALL_STOCKED = "All stocked",
     BUFF_MISSING = "buff missing",
+    NOT_ON_WEAPON = "not on weapon",
     EDIT = "Edit",
     DONE = "Done",
     MISSING_BUFFS = "Missing buffs: %d",

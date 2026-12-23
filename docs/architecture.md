@@ -24,7 +24,7 @@ flowchart LR
 | `Inventory.lua` | The rows of a list, and how they compare to what you carry |
 | `Slots.lua` | Which items fill the same slot |
 | `Presets.lua` | The ready-made list for each spec |
-| `Buffs.lua` | Which items leave a buff, and whether it's on |
+| `Buffs.lua` | Which items leave a buff or go on a weapon, and whether it's on |
 | `Commands.lua` | What `/ccheck` and dropped items do |
 | `UI.lua` | The panel: a pure function that builds a model, and the code that draws it |
 | `MinimapButton.lua` | The button on the minimap |
@@ -35,7 +35,7 @@ The files share one table, `ns`, which the game passes to each of them. The TOC 
 
 ## A redraw
 
-1. An event arrives: the sheet opened, the bags or buffs changed, talents changed, or an item finished loading.
+1. An event arrives: the sheet opened, the bags, buffs or weapons changed, talents changed, or an item finished loading.
 2. `Core.lua` reads the talents, and `Spec.lua` turns them into the active list's key.
 3. `Inventory.lua` compares that list with your bags.
 4. `UI.model` turns the result into texts and flags, and `UI.render` draws them.
@@ -82,5 +82,10 @@ at once, so the addon only reacts to items it asked for itself.
 **Buffs.** An elixir's or flask's buff has the same spell ID as the item's use spell. Well Fed is matched by name.
 Juju Power and Juju Might work like elixirs, but the game files them as quest items, so `Buffs.lua` names them.
 Buffs are only read out of combat.
+
+**Weapons.** A stone, oil or poison goes on the weapon, not on you. `C_PaperDollInfo.GetTemporaryEnchantmentInfo` says
+which enchant a hand has, but not which item it came from, so any of them counts. The game files these items as
+"Other" consumables, so `Buffs.lua` lists them. `WEAPON_ENCHANT_CHANGED` fires when one is applied. Weapons are read
+together with the buffs.
 
 **Bags.** `BAG_UPDATE_DELAYED` fires once per batch of changes, `BAG_UPDATE` many times.

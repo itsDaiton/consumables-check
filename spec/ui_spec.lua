@@ -119,12 +119,13 @@ describe("UI.model", function()
             { itemID = POTION, want = 10, have = 3, stocked = false },
             { itemID = MONGOOSE, want = 5, have = 6, stocked = true, buff = false },
             { itemID = 13510, want = 1, have = 1, stocked = true, buff = true },
-            { itemID = 8952, want = 20, have = 20, stocked = true, buff = false },
+            { itemID = 18262, want = 6, have = 6, stocked = true, buff = false, onWeapon = true },
         }
         local model = UI.model({ listName = "Fury", how = "auto", rows = rows, item = itemsKnown({}) })
         assert.is_false(model.lines[1].noBuff)
         assert.is_true(model.lines[2].noBuff)
         assert.is_false(model.lines[3].noBuff)
+        assert.is_true(model.lines[4].noBuff and model.lines[4].onWeapon)
         assert.are.equal(2, model.missingBuffs)
         -- Buffs don't count as missing.
         assert.are.same({ text = "1 consumable missing", stocked = false }, model.status)
@@ -335,6 +336,10 @@ describe("UI.render", function()
         local row = rows()[1]
         assert.are.equal("buff missing", row.buffTag.text)
         assert.are.same({ 1, 0.13, 0.13 }, row.buffTag.color)
+
+        noBuff.onWeapon = true
+        UI.render({ title = "T", subtitle = "S", lines = { noBuff } }, {})
+        assert.are.equal("not on weapon", row.buffTag.text)
 
         noBuff.noBuff = false
         UI.render({ title = "T", subtitle = "S", lines = { noBuff } }, {})

@@ -22,6 +22,8 @@ local FAKED = {
     "ToggleCharacter",
     "ConsumablesCheck_OnAddonCompartmentClick",
     "C_UnitAuras",
+    "C_PaperDollInfo",
+    "GetInventoryItemID",
     "InCombatLockdown",
     "IsShiftKeyDown",
     "GetCursorInfo",
@@ -131,6 +133,17 @@ local function withFakeGame(run)
         GetBuffDataByIndex = function(_, index)
             local buff = game.buffs[index]
             return buff and { name = buff.name, spellId = buff.spellID }
+        end,
+    }
+    -- game.equipped and game.enchants: by inventory slot (16 main hand, 17 off hand), the item and enchant IDs.
+    game.equipped, game.enchants = {}, {}
+    _G.GetInventoryItemID = function(unit, slot)
+        return unit == "player" and game.equipped[slot] or nil
+    end
+    _G.C_PaperDollInfo = {
+        GetTemporaryEnchantmentInfo = function(slot)
+            local enchantID = game.enchants[slot]
+            return enchantID and { enchantID = enchantID, hasExpirationTime = true, remainingTimeMs = 1784968 }
         end,
     }
     _G.InCombatLockdown = function()
@@ -681,6 +694,80 @@ describe("Core", function()
                 game.buffs = { { name = "Juju Power", spellID = 16323 } }
                 frame:onEvent("UNIT_AURA", "player")
                 assert.is_false(drawn[#drawn].lines[1].noBuff)
+            end)
+        end)
+
+        describe("on your weapons", function()
+            local STONE, SWORD, DAGGER, SHIELD = 18262, 19019, 18816, 17066
+            -- Logs in with a stone on the list and a sword in the main hand, and opens the sheet.
+            local function withStone(test, prepare)
+                withFakeGame(function(frame, _, game)
+                    game.items[STONE] = { count = 6, name = "Elemental Sharpening Stone", class = 0, subclass = 8 }
+                    game.items[SWORD] = { class = 2, subclass = 7 }
+                    game.items[DAGGER] = { class = 2, subclass = 15 }
+                    game.items[SHIELD] = { class = 4, subclass = 6 }
+                    game.equipped[16] = SWORD
+                    game.sheetShown = true
+                    if prepare then
+                        prepare(game)
+                    end
+                    local row = { items = { STONE }, want = 6 }
+                    local _, drawn = logIn(frame, { version = 4, lists = { ["WARRIOR:General"] = { row } } })
+                    game.OnShow()
+                    test(frame, game, drawn)
+                end)
+            end
+
+            it("tags a stone until one is on the weapon, also with the sheet open", function()
+                withStone(function(frame, game, drawn)
+                    assert.is_true(drawn[#drawn].lines[1].noBuff)
+                    assert.is_true(drawn[#drawn].lines[1].onWeapon)
+                    assert.are.equal(1, drawn[#drawn].missingBuffs)
+
+                    game.enchants[16] = 1643 -- a Rough Sharpening Stone's: any enchant will do
+                    frame:onEvent("WEAPON_ENCHANT_CHANGED")
+                    assert.is_false(drawn[#drawn].lines[1].noBuff)
+                    assert.are.equal(0, drawn[#drawn].missingBuffs)
+                end)
+            end)
+
+            it("wants one on the off hand too when it holds a weapon, but not on a shield", function()
+                withStone(function(frame, game, drawn)
+                    game.enchants[16] = 1643
+                    game.equipped[17] = DAGGER
+                    frame:onEvent("UNIT_INVENTORY_CHANGED", "player")
+                    assert.is_true(drawn[#drawn].lines[1].noBuff)
+
+                    game.equipped[17] = SHIELD
+                    local before = #drawn
+                    frame:onEvent("UNIT_INVENTORY_CHANGED", "party1")
+                    assert.are.equal(before, #drawn)
+                    frame:onEvent("UNIT_INVENTORY_CHANGED", "player")
+                    assert.is_false(drawn[#drawn].lines[1].noBuff)
+                end)
+            end)
+
+            it("takes an enchant with ID 0 as nothing on the weapon", function()
+                withStone(function(_, _, drawn)
+                    assert.is_true(drawn[#drawn].lines[1].noBuff)
+                end, function(game)
+                    game.enchants[16] = 0
+                end)
+            end)
+
+            it("listens for the events that say your weapons changed", function()
+                withStone(function(frame)
+                    assert.is_true(frame.registered.WEAPON_ENCHANT_CHANGED)
+                    assert.is_true(frame.registered.UNIT_INVENTORY_CHANGED)
+                end)
+            end)
+
+            it("shows no tag when the game can't say what is on your weapons", function()
+                withStone(function(_, _, drawn)
+                    assert.is_false(drawn[#drawn].lines[1].noBuff)
+                end, function()
+                    _G.C_PaperDollInfo = nil
+                end)
             end)
         end)
 

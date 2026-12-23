@@ -9,6 +9,8 @@ carry and how many you want.
 - The line under the title sums it up: **All stocked**, or how many consumables are missing.
 - **buff missing** in red marks a flask, elixir or food whose buff isn't on you. Buffs aren't read during combat, so
   the tags catch up when the fight ends.
+- **not on weapon** in red marks a sharpening stone, weightstone, oil or poison while a weapon you hold has nothing
+  on it. Any of them counts, not just the one on your list. With two weapons, both need one.
 - Hover a row for the item's tooltip. If other items count for that row too, the tooltip lists them with how
   many you carry.
 
