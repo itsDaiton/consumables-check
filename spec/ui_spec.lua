@@ -34,10 +34,10 @@ describe("UI.model", function()
         assert.are.equal("General", model.subtitle)
     end)
 
-    it("says whether the list came from talents or from /ccheck spec", function()
+    it("marks only a list chosen with /ccheck spec", function()
         local auto = UI.model({ listName = "Fury", how = "auto", rows = {}, item = itemsKnown({}) })
         local manual = UI.model({ listName = "Protection", how = "manual", rows = {}, item = itemsKnown({}) })
-        assert.are.equal("Fury (your spec)", auto.subtitle)
+        assert.are.equal("Fury", auto.subtitle)
         assert.are.equal("Protection (your choice)", manual.subtitle)
         local picked = UI.model({ listName = "Arms", how = "picked", rows = {}, item = itemsKnown({}) })
         assert.are.equal("Arms", picked.subtitle)
@@ -742,13 +742,13 @@ describe("UI.render", function()
 
         it("is the game's dropdown in place of the plain name, filled by the layout", function()
             local filled
-            render("Fury (your spec)", function(menu)
+            render("Fury", function(menu)
                 filled = menu
             end)
             local picker = panel().picker
             assert.are.equal("DropdownButton", picker.frameType)
             assert.are.equal("WowStyle1DropdownTemplate", picker.template)
-            assert.are.equal("Fury (your spec)", picker.defaultText)
+            assert.are.equal("Fury", picker.defaultText)
             assert.is_true(picker.shown)
             assert.is_false(panel().subtitle.shown)
             picker.fillMenu(picker, "the menu")
@@ -757,9 +757,9 @@ describe("UI.render", function()
 
         it("is set up again when another list shows, and only then", function()
             local function lists() end
-            render("Fury (your spec)", lists)
+            render("Fury", lists)
             local picker = panel().picker
-            render("Fury (your spec)", lists) -- a redraw, for example after a bag change
+            render("Fury", lists) -- a redraw, for example after a bag change
             assert.are.equal(1, picker.setups)
             render("Arms", lists)
             assert.are.equal(2, picker.setups)
@@ -788,9 +788,9 @@ describe("UI.render", function()
 
         it("is the plain name when the game lacks the dropdown", function()
             missingTemplates.WowStyle1DropdownTemplate = true
-            render("Fury (your spec)", function() end)
+            render("Fury", function() end)
             assert.is_false(panel().picker)
-            assert.are.equal("Fury (your spec)", panel().subtitle.text)
+            assert.are.equal("Fury", panel().subtitle.text)
             assert.is_true(panel().subtitle.shown)
         end)
     end)

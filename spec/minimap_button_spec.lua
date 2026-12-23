@@ -57,8 +57,8 @@ end)
 describe("MinimapButton.tooltip", function()
     it("adds the list's status under its name, in green or red", function()
         local MinimapButton = loadButton()
-        local stocked = MinimapButton.tooltip("Fury (your spec)", { text = "All stocked", stocked = true })
-        local missing = MinimapButton.tooltip("Fury (your spec)", { text = "2 consumables missing", stocked = false })
+        local stocked = MinimapButton.tooltip("Fury", { text = "All stocked", stocked = true })
+        local missing = MinimapButton.tooltip("Fury", { text = "2 consumables missing", stocked = false })
         assert.are.equal("|cff21ff21All stocked|r", stocked[3])
         assert.are.equal("|cffff21212 consumables missing|r", missing[3])
         assert.are.equal("Left-click: open the character sheet", missing[4])
@@ -67,17 +67,17 @@ describe("MinimapButton.tooltip", function()
     it("says how many buffs are missing, in red, and nothing when none are", function()
         local MinimapButton = loadButton()
         local status = { text = "All stocked", stocked = true }
-        local lines = MinimapButton.tooltip("Fury (your spec)", status, 2)
+        local lines = MinimapButton.tooltip("Fury", status, 2)
         assert.are.equal("|cffff2121Missing buffs: 2|r", lines[4])
         assert.are.equal("Left-click: open the character sheet", lines[5])
         assert.are.equal("Left-click: open the character sheet", MinimapButton.tooltip("Fury", status, 0)[4])
     end)
 
     it("names the addon and the active list, then what each mouse action does", function()
-        local lines = loadButton().tooltip("Fury (your spec)")
+        local lines = loadButton().tooltip("Fury")
         assert.are.same({
             "Consumables Check",
-            "Fury (your spec)",
+            "Fury",
             "Left-click: open the character sheet",
             "Shift + left-click: open the settings",
             "Right-click: turn the checklist on or off",
@@ -159,7 +159,7 @@ describe("MinimapButton.create", function()
                 clicks[#clicks + 1] = button
             end,
             subtitle = function()
-                return "Fury (your spec)"
+                return "Fury"
             end,
             status = function()
                 return { text = "2 consumables missing", stocked = false }
@@ -199,7 +199,7 @@ describe("MinimapButton.create", function()
     it("shows the tooltip on hover and hides it on leave", function()
         local button = create({ angle = 225, hidden = false })
         button.scripts.OnEnter(button)
-        local expected = MinimapButton.tooltip("Fury (your spec)", { text = "2 consumables missing", stocked = false })
+        local expected = MinimapButton.tooltip("Fury", { text = "2 consumables missing", stocked = false })
         assert.are.same(expected, tooltip.lines)
         assert.is_true(tooltip.shown)
         button.scripts.OnLeave(button)

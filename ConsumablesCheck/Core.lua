@@ -221,7 +221,7 @@ local function activeModel()
     })
 end
 
--- The active list as the panel's subtitle names it, for example "Fury (your spec)". Without rows, so
+-- The active list as the panel's subtitle names it, for example "Fury". Without rows, so
 -- it doesn't ask the game to load item data it won't show.
 local function subtitle()
     local key, how = activeList(readSpec())
