@@ -338,7 +338,7 @@ describe("Core", function()
             end)
         end)
 
-        it("tells the panel the sheet opened before drawing, so a panel closed with the X comes back", function()
+        it("tells the panel the sheet opened before drawing, so editing starts over", function()
             withFakeGame(function(frame, _, game)
                 local ns, drawn = logIn(frame, { version = 1 })
                 ns.UI.sheetOpened = function()
@@ -490,7 +490,10 @@ describe("Core", function()
                 game.sheetShown = true
                 _G.SlashCmdList.CONSUMABLESCHECK("")
                 assert.is_false(ns.db.enabled)
-                assert.are.equal("Checklist hidden. Type /ccheck to show it again.", printed[#printed])
+                assert.are.equal(
+                    "Checklist hidden. Right-click the minimap button or type /ccheck to show it again.",
+                    printed[#printed]
+                )
                 assert.are.equal("hidden", drawn[#drawn])
 
                 _G.SlashCmdList.CONSUMABLESCHECK("")
@@ -775,6 +778,26 @@ describe("Core", function()
         end)
     end)
 
+    it("stays off after a click on the panel's X, also when the sheet opens again, until it is turned on", function()
+        withFakeGame(function(frame, printed, game)
+            _G.Minimap = {}
+            game.sheetShown = true
+            local ns, drawn = logIn(frame, { version = 4 })
+            game.OnShow()
+            drawn.layout.close()
+            assert.is_false(ns.db.enabled) -- saved, so it lasts through a restart too
+            assert.are.equal("hidden", drawn[#drawn])
+            assert.are.equal(
+                "Checklist hidden. Right-click the minimap button or type /ccheck to show it again.",
+                printed[#printed]
+            )
+            game.OnShow()
+            assert.are.equal("hidden", drawn[#drawn])
+            drawn.button.handlers.click("RightButton")
+            assert.is_table(drawn[#drawn])
+        end)
+    end)
+
     it("offers to dock right after a drag, and docks as /ccheck dock does", function()
         withFakeGame(function(frame, printed, game)
             game.sheetShown = true
@@ -814,7 +837,10 @@ describe("Core", function()
                 handlers.setShown(false)
                 assert.is_false(ns.db.enabled)
                 assert.is_false(handlers.isShown())
-                assert.are.equal("Checklist hidden. Type /ccheck to show it again.", printed[#printed])
+                assert.are.equal(
+                    "Checklist hidden. Right-click the minimap button or type /ccheck to show it again.",
+                    printed[#printed]
+                )
 
                 assert.is_true(handlers.isMinimapShown())
                 handlers.setMinimapShown(false)
@@ -1202,7 +1228,10 @@ describe("Core", function()
                 game.sheetShown = true
                 drawn.button.handlers.click("RightButton")
                 assert.is_false(ns.db.enabled)
-                assert.are.equal("Checklist hidden. Type /ccheck to show it again.", printed[#printed])
+                assert.are.equal(
+                    "Checklist hidden. Right-click the minimap button or type /ccheck to show it again.",
+                    printed[#printed]
+                )
                 assert.are.equal("hidden", drawn[#drawn])
             end)
         end)

@@ -1018,30 +1018,15 @@ describe("UI.render", function()
             assert.are.same({ "TOPRIGHT", panel(), "TOPRIGHT", 0, 0 }, button.point)
         end)
 
-        it("hides the panel and keeps it hidden through redraws while the sheet stays open", function()
-            UI.render(MODEL, {})
+        it("asks to turn the panel off", function()
+            local closed = 0
+            UI.render(MODEL, {}, {
+                close = function()
+                    closed = closed + 1
+                end,
+            })
             closeButton().scripts.OnClick(closeButton())
-            assert.is_false(panel().shown)
-
-            UI.render({ title = "T", subtitle = "S2", lines = {} }, {})
-            assert.is_false(panel().shown)
-            assert.are.equal("S2", panel().subtitle.text) -- still kept up to date
-        end)
-
-        it("shows the panel again once the sheet opens again", function()
-            UI.render(MODEL, {})
-            closeButton().scripts.OnClick(closeButton())
-            UI.sheetOpened()
-            UI.render(MODEL, {})
-            assert.is_true(panel().shown)
-        end)
-
-        it("comes back when /ccheck turns the panel off and on again", function()
-            UI.render(MODEL, {})
-            closeButton().scripts.OnClick(closeButton())
-            UI.hide() -- /ccheck: off
-            UI.render(MODEL, {}) -- /ccheck: on
-            assert.is_true(panel().shown)
+            assert.are.equal(1, closed)
         end)
 
         it("is left out, and the panel still works, when the game has no close button template", function()

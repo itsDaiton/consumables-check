@@ -131,8 +131,6 @@ local GREY = { 0.62, 0.62, 0.62 }
 
 local panel
 local rowFrames = {}
--- Set by the X; the panel then stays hidden until the character sheet opens again (UI.sheetOpened).
-local dismissed = false
 -- The latest layout from UI.render (see there). The drag handlers and the row buttons read it.
 local currentLayout = {}
 -- True while the header is being dragged, so a redraw doesn't put the panel back under the cursor.
@@ -150,11 +148,6 @@ local currentModel
 -- The places keep the rows where they were when editing started, so none jumps away from the cursor.
 local editing
 
-local function dismiss()
-    dismissed = true
-    panel:Hide()
-end
-
 -- The game's standard X. UIPanelCloseButton works on Forever (0.5.0), but CreateFrame throws for a
 -- template the game doesn't have, so the panel goes without an X rather than breaking.
 local function addCloseButton(frame)
@@ -163,7 +156,9 @@ local function addCloseButton(frame)
         return
     end
     button:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, 0)
-    button:SetScript("OnClick", dismiss)
+    button:SetScript("OnClick", function()
+        currentLayout.close()
+    end)
 end
 
 -- Docked (no position): next to the sheet, past its tab column. Moved: where it was dropped on the screen.
@@ -556,10 +551,11 @@ local function drawLine(row, line)
     row:Show()
 end
 
--- Shows a model from UI.model with parent (the character sheet). A panel closed with the X stays hidden,
--- but its contents are still kept up to date. layout, optional, is what the panel's controls call:
+-- Shows a model from UI.model with parent (the character sheet). layout, optional, is what the panel's controls
+-- call:
 --   position                    where it was dropped, nil when docked
 --   moved(position), dock()     a drag ended; a click on <
+--   close()                     a click on the panel's X: turn it off
 --   change(itemID, direction)   a click on - or +: -1 or 1
 --   remove(itemID)              a click on a row's X
 --   drop()                      an item may have been dropped on the panel
@@ -614,20 +610,16 @@ function draw(model)
     end
     local footerHeight = editing and FOOTER_HEIGHT or 0
     panel:SetHeight(2 * PADDING + HEADER_HEIGHT + bodyHeight + footerHeight)
-    if not dismissed then
-        panel:Show()
-    end
+    panel:Show()
 end
 
--- The character sheet opened: a panel closed with the X comes back, and editing starts over.
+-- The character sheet opened: editing starts over.
 function UI.sheetOpened()
-    dismissed = false
     editing = nil
 end
 
--- The panel is turned off (/ccheck). That ends a dismissal by the X, so turning it on shows it again.
+-- The panel is turned off.
 function UI.hide()
-    dismissed = false
     editing = nil
     if panel then
         panel:Hide()
