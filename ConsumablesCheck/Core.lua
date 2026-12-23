@@ -157,6 +157,28 @@ end
 -- the game allows it; in combat the last reading stands until PLAYER_REGEN_ENABLED.
 local auras
 
+-- The main hand's and off hand's inventory slots.
+local HANDS = { 16, 17 }
+
+-- What you hold in each hand, { classID, enchanted } each, or nil when the game can't say.
+local function readHands()
+    if not (GetInventoryItemID and C_PaperDollInfo and C_PaperDollInfo.GetTemporaryEnchantmentInfo) then
+        return nil
+    end
+    local held = {}
+    for _, slot in ipairs(HANDS) do
+        local itemID = GetInventoryItemID("player", slot)
+        if itemID then
+            local enchant = C_PaperDollInfo.GetTemporaryEnchantmentInfo(slot)
+            held[#held + 1] = {
+                classID = select(6, C_Item.GetItemInfoInstant(itemID)),
+                enchanted = enchant ~= nil and (enchant.enchantID or 0) ~= 0,
+            }
+        end
+    end
+    return held
+end
+
 local function readAuras()
     if (InCombatLockdown and InCombatLockdown()) or not (C_UnitAuras and C_UnitAuras.GetBuffDataByIndex) then
         return
@@ -169,11 +191,11 @@ local function readAuras()
         end
         buffs[#buffs + 1] = { name = aura.name, spellID = aura.spellId }
     end
-    auras = ns.Buffs.collect(buffs)
+    auras = ns.Buffs.collect(buffs, readHands())
 end
 
 -- Whether an item's buff is on you: true, false, or nil (not tracked, buffs not read yet, or the item's use
--- spell not loaded yet; then ask for it, and ITEM_DATA_LOAD_RESULT redraws).
+-- spell not loaded yet; then ask for it, and ITEM_DATA_LOAD_RESULT redraws). Also returns the item's kind.
 local function buffOf(itemID)
     if not auras then
         return nil
@@ -187,29 +209,29 @@ local function buffOf(itemID)
             requestItem(itemID)
         end
     end
-    return ns.Buffs.active(kind, spellID, auras)
+    return ns.Buffs.active(kind, spellID, auras), kind
 end
 
 -- A row's buff: on (true) when any of its items' buff is on, missing (false) when it is tracked and none is
--- on, nil when none of its items is tracked.
+-- on, nil when none of its items is tracked. Second, whether the missing one goes on your weapon.
 local function rowBuff(items)
-    local buff
+    local buff, onWeapon
     for _, itemID in ipairs(items) do
-        local active = buffOf(itemID)
+        local active, kind = buffOf(itemID)
         if active then
             return true
         elseif active == false then
-            buff = false
+            buff, onWeapon = false, kind == "weapon"
         end
     end
-    return buff
+    return buff, onWeapon
 end
 
 local function activeModel()
     local key, how = activeList(readSpec())
     local rows = ns.Inventory.check(ns.db.lists[key] or {}, countItem)
     for _, row in ipairs(rows) do
-        row.buff = rowBuff(row.items)
+        row.buff, row.onWeapon = rowBuff(row.items)
     end
     return ns.UI.model({
         listName = listName(key),
@@ -421,16 +443,24 @@ function ConsumablesCheck_OnAddonCompartmentClick(_, mouseButton)
     end
 end
 
+-- The events that call for reading your buffs and weapons again.
+local AURA_EVENTS = {
+    UNIT_AURA = true,
+    UNIT_INVENTORY_CHANGED = true,
+    WEAPON_ENCHANT_CHANGED = true,
+    PLAYER_REGEN_ENABLED = true,
+}
+
 -- Bags changed, talents changed (a dual-spec swap or a respec), or an item the addon asked for arrived. The
 -- panel only shows with the sheet, so a closed sheet needs no redraw.
 local function onGameChange(event, ...)
     if not ns.db then
         return
     end
-    -- Your buffs changed, or combat ended (buffs that changed in combat weren't read). Other units' buff
-    -- changes fire UNIT_AURA too: skip them.
-    if event == "UNIT_AURA" or event == "PLAYER_REGEN_ENABLED" then
-        if event == "UNIT_AURA" and ... ~= "player" then
+    -- Your buffs, your equipment or what is on your weapons changed, or combat ended (what changed in combat
+    -- wasn't read). The UNIT_ events fire for other units too: skip those.
+    if AURA_EVENTS[event] then
+        if event:sub(1, 5) == "UNIT_" and ... ~= "player" then
             return
         end
         readAuras()
@@ -469,6 +499,9 @@ eventFrame:RegisterEvent("ACTIVE_COMBAT_CONFIG_CHANGED")
 eventFrame:RegisterEvent("PLAYER_TALENT_UPDATE")
 eventFrame:RegisterEvent("TRAIT_CONFIG_UPDATED")
 eventFrame:RegisterEvent("UNIT_AURA")
+eventFrame:RegisterEvent("UNIT_INVENTORY_CHANGED")
+-- Fires without arguments when an oil, stone or poison is applied (seen in game).
+eventFrame:RegisterEvent("WEAPON_ENCHANT_CHANGED")
 eventFrame:RegisterEvent("PLAYER_REGEN_ENABLED")
 eventFrame:SetScript("OnEvent", function(self, event, ...)
     if event == "ADDON_LOADED" then

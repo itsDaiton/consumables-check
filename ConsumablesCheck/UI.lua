@@ -48,7 +48,7 @@ end
 -- item(itemID) -> name, icon, count(itemID) -> how many you carry (needed for slot rows),
 -- hasPreset (whether the list's spec has a preset, which the panel then offers in a dropdown) }
 -- A row's buff field, if Core.lua set it: false when the item's buff isn't on you (the line gets noBuff and
--- counts in missingBuffs), true when it is, nil when it isn't tracked.
+-- counts in missingBuffs), true when it is, nil when it isn't tracked. onWeapon: the buff goes on your weapon.
 -- Each line's key is its row's first item: it stays the same when the row shows another of its items.
 -- Each line's others: the items that fill the same slot as the shown one, { name, count } each.
 function UI.model(view)
@@ -76,6 +76,7 @@ function UI.model(view)
             count = row.have .. "/" .. row.want,
             stocked = row.stocked,
             noBuff = row.buff == false,
+            onWeapon = row.onWeapon,
             others = otherItems(row, view),
         }
         if row.buff == false then
@@ -543,7 +544,7 @@ local function drawLine(row, line)
     row.name:SetPoint("RIGHT", editing and row.controls or row.buffTag, "LEFT", -4, 0)
     row.count:SetText(line.count)
     row.count:SetTextColor(unpack(line.stocked and GREEN or RED))
-    row.buffTag:SetText(line.noBuff and L.BUFF_MISSING or "")
+    row.buffTag:SetText(line.noBuff and (line.onWeapon and L.NOT_ON_WEAPON or L.BUFF_MISSING) or "")
     row.controls.want:SetText(tostring(line.want))
     setShown(row.count, not editing)
     setShown(row.buffTag, not editing)
