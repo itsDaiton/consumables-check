@@ -19,9 +19,8 @@ picks the list, and a dual-spec swap or a respec switches it.
 
 Before you spend points, or when two trees tie, you see the class's **General** list.
 
-To look at another list, pick it in the dropdown under the title, where your own is marked **(your spec)**. You can
-edit the other list while it shows, and commands work on it too. Your own list comes back when you close the
-character sheet or swap specs.
+To look at another list, pick it in the dropdown under the title. You can edit it while it shows, and commands work
+on it too. Your own list comes back when you close the character sheet or swap specs.
 
 To keep using another tree's list on one character, type `/ccheck spec prot`. That list is then
 marked **(your choice)**; `/ccheck spec auto` goes back.

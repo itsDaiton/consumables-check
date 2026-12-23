@@ -32,8 +32,7 @@ ns.L = {
         Balance = "Balance",
         Feral = "Feral Combat",
     },
-    -- A list's name where it is the character's own: from the talents, or chosen with /ccheck spec.
-    YOUR_SPEC = "%s (your spec)",
+    -- A list's name when it was chosen with /ccheck spec.
     YOUR_CHOICE = "%s (your choice)",
     EMPTY_LIST = "Nothing on this list yet.\nDrag an item here, or type /ccheck add <item> <count>",
     EMPTY_LIST_PRESET = "Nothing on this list yet.\nPick a preset above, or drag an item here.",

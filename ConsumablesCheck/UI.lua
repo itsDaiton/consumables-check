@@ -6,12 +6,10 @@ local L = ns.L
 local UI = {}
 ns.UI = UI
 
--- What a list is called, given how it was chosen (view.how, below). General before you have a main tree, and a
--- list picked on the panel, are just their name.
+-- What a list is called, given how it was chosen (view.how, below). Only a list chosen with /ccheck spec is
+-- marked, since it may not match your talents.
 function UI.listLabel(name, how)
-    if how == "auto" then
-        return L.YOUR_SPEC:format(name)
-    elseif how == "manual" then
+    if how == "manual" then
         return L.YOUR_CHOICE:format(name)
     end
     return name
