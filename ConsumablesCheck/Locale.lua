@@ -37,7 +37,7 @@ ns.L = {
     EMPTY_LIST = "Nothing on this list yet.\nDrag an item here, or type /ccheck add <item> <count>",
     EMPTY_LIST_PRESET = "Nothing on this list yet.\nPick a preset above, or drag an item here.",
     PANEL_SHOWN = "Checklist shown.",
-    PANEL_HIDDEN = "Checklist hidden. Type /ccheck to show it again.",
+    PANEL_HIDDEN = "Checklist hidden. Right-click the minimap button or type /ccheck to show it again.",
     ITEM_ID = "item %d",
     -- A slot row's tooltip: a heading, then each other item that counts, with how many you carry.
     ALSO_COUNTS = "Also counts for this row:",

@@ -12,6 +12,9 @@ carry and how many you want.
 - Hover a row for the item's tooltip. If other items count for that row too, the tooltip lists them with how
   many you carry.
 
+Click the red **X** in the corner to turn the checklist off. It stays off until you turn it on again: right-click the
+minimap button, use the [settings](#settings) or type `/ccheck`.
+
 ## One list per spec
 
 Each talent tree has its own list, shared by all your characters of that class. The tree with the most points

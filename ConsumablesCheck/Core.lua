@@ -309,6 +309,9 @@ function ns.Refresh()
         dock = function()
             runCommand("dock")
         end,
+        close = function()
+            runCommand("") -- it is on, so this turns it off
+        end,
         change = changeWant,
         drop = dropItem,
         lists = fillLists,
