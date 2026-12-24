@@ -57,13 +57,14 @@ end
 -- view: { listName, how ("auto", "manual", "fallback" or "picked"), rows (from Inventory.check),
 -- item(itemID) -> name, icon, count(itemID) -> how many you carry (needed for slot rows),
 -- bank(itemID), optional -> how many are in your bank,
+-- atAuctionHouse, optional: true makes the short lines say how many to buy, and the tooltips how to search,
 -- hasPreset (whether the list's spec has a preset, which the panel then offers in a dropdown) }
 -- A row's buff field, if Core.lua set it: false when the item's buff isn't on you (the line gets noBuff and
 -- counts in missingBuffs), true when it is, nil when it isn't tracked. onWeapon: the buff goes on your weapon.
 -- Each line's key is its row's first item: it stays the same when the row shows another of its items.
 -- Each line's others: the items that fill the same slot as the shown one, { name, count, bank } each.
 -- Each line's bank: how many of the shown item are in the bank; inBank: how many of all the row's items, when the
--- row is short. Both, and an other's bank, are nil for none.
+-- row is short; buy: how many to buy, at the auction house. All, and an other's bank, are nil for none.
 function UI.model(view)
     local model = {
         title = L.ADDON_TITLE,
@@ -71,6 +72,7 @@ function UI.model(view)
         status = status(view.rows),
         missingBuffs = 0,
         hasPreset = view.hasPreset == true,
+        canSearch = view.atAuctionHouse or nil,
         lines = {},
     }
     if #view.rows == 0 then
@@ -92,6 +94,7 @@ function UI.model(view)
             onWeapon = row.onWeapon,
             others = otherItems(row, view),
             bank = inBank(view, row.itemID),
+            buy = view.atAuctionHouse and (row.buy or 0) > 0 and row.buy or nil,
             inBank = not row.stocked and (row.bank or 0) > 0 and row.bank or nil,
         }
         if row.buff == false then
@@ -148,6 +151,8 @@ local GREY = { 0.62, 0.62, 0.62 }
 
 local panel
 local rowFrames = {}
+-- The window the panel is in: the character sheet or the auction house.
+local currentParent
 -- The latest layout from UI.render (see there). The drag handlers and the row buttons read it.
 local currentLayout = {}
 -- True while the header is being dragged, so a redraw doesn't put the panel back under the cursor.
@@ -178,13 +183,14 @@ local function addCloseButton(frame)
     end)
 end
 
--- Docked (no position): next to the sheet, past its tab column. Moved: where it was dropped on the screen.
-local function place(frame, parent, position)
+-- Docked (no position): next to its window, past the sheet's tab column unless gap says otherwise. Moved: where it
+-- was dropped on the screen.
+local function place(frame, parent, position, gap)
     frame:ClearAllPoints()
     if position then
         frame:SetPoint(position.point, UIParent, position.relativePoint, position.x, position.y)
     else
-        frame:SetPoint("TOPLEFT", parent, "TOPRIGHT", SHEET_GAP, 0)
+        frame:SetPoint("TOPLEFT", parent, "TOPRIGHT", gap or SHEET_GAP, 0)
     end
 end
 
@@ -193,6 +199,15 @@ end
 local function drop()
     if currentLayout.drop then
         currentLayout.drop()
+    end
+end
+
+-- A click on a row. The caller drops the item on the cursor, if there is one.
+local function clickRow(row, mouseButton)
+    if currentLayout.click then
+        currentLayout.click(row.line.itemID, mouseButton)
+    else
+        drop()
     end
 end
 
@@ -475,6 +490,10 @@ local function showTooltip(row)
             GameTooltip:AddLine(text, 1, 1, 1)
         end
     end
+    if currentModel.canSearch then
+        GameTooltip:AddLine(" ")
+        GameTooltip:AddLine(L.SEARCH_TIP, unpack(GREEN))
+    end
     GameTooltip:Show()
 end
 
@@ -530,7 +549,7 @@ local function getRow(index)
     row.count:SetWidth(COUNT_WIDTH)
     row.count:SetJustifyH("RIGHT")
 
-    -- Empty unless the row is short and the bank has some.
+    -- Empty unless the row is short and there is something to fetch or to buy.
     row.bankTag = row:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
     row.bankTag:SetPoint("RIGHT", row.count, "LEFT", -4, 0)
     row.bankTag:SetTextColor(unpack(YELLOW))
@@ -548,6 +567,7 @@ local function getRow(index)
     row.controls = addControls(row)
 
     takesDrops(row)
+    row:SetScript("OnMouseUp", clickRow)
     row:SetScript("OnEnter", function(self)
         hoveredRow = self
         showTooltip(self)
@@ -571,7 +591,7 @@ local function drawLine(row, line)
     row.count:SetText(line.count)
     row.count:SetTextColor(unpack(line.stocked and GREEN or RED))
     row.buffTag:SetText(line.noBuff and (line.onWeapon and L.NOT_ON_WEAPON or L.BUFF_MISSING) or "")
-    row.bankTag:SetText(line.inBank and L.IN_BANK:format(line.inBank) or "")
+    row.bankTag:SetText(line.buy and L.BUY:format(line.buy) or line.inBank and L.IN_BANK:format(line.inBank) or "")
     row.controls.want:SetText(tostring(line.want))
     setShown(row.count, not editing)
     setShown(row.buffTag, not editing)
@@ -580,8 +600,10 @@ local function drawLine(row, line)
     row:Show()
 end
 
--- Shows a model from UI.model with parent (the character sheet). layout, optional, is what the panel's controls
--- call:
+-- Shows a model from UI.model with parent (the character sheet or the auction house). layout, optional, is where the
+-- panel goes and what its controls call:
+--   gap                         the space between parent and the docked panel, nil for the sheet's
+--   click(itemID, mouseButton)  a click on a row, maybe with an item on the cursor
 --   position                    where it was dropped, nil when docked
 --   moved(position), dock()     a drag ended; a click on <
 --   close()                     a click on the panel's X: turn it off
@@ -592,9 +614,13 @@ end
 --   lists(menu)                 fills the list dropdown's menu; nil for a plain name instead
 function UI.render(model, parent, layout)
     panel = panel or createPanel(parent)
+    if parent ~= currentParent then
+        panel:SetParent(parent)
+        currentParent = parent
+    end
     currentLayout = layout or {}
     if not dragging then
-        place(panel, parent, currentLayout.position)
+        place(panel, parent, currentLayout.position, currentLayout.gap)
     end
     -- Another list shows, or nothing is left to edit: that ends the editing.
     if editing and (editing.subtitle ~= model.subtitle or #model.lines == 0) then
@@ -642,7 +668,7 @@ function draw(model)
     panel:Show()
 end
 
--- The character sheet opened: editing starts over.
+-- The character sheet or the auction house opened: editing starts over.
 function UI.sheetOpened()
     editing = nil
 end
