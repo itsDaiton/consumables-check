@@ -40,7 +40,8 @@ The files share one table, `ns`, which the game passes to each of them. The TOC 
 3. `Inventory.lua` compares that list with your bags.
 4. `UI.model` turns the result into texts and flags, and `UI.render` draws them.
 
-Nothing is drawn while the character sheet is closed.
+Nothing is drawn while both the character sheet and the auction house are closed. With both open, the panel sits next
+to the character sheet.
 
 ## Saved data
 
@@ -89,6 +90,9 @@ which enchant a hand has, but not which item it came from, so any of them counts
 together with the buffs.
 
 **Bags.** `BAG_UPDATE_DELAYED` fires once per batch of changes, `BAG_UPDATE` many times.
+
+**Auction house.** Its window, `AuctionHouseFrame`, belongs to an addon the game loads the first time you open it, so
+`Core.lua` looks for it on every `ADDON_LOADED` until it's there. Searching fills in the window's own search bar.
 
 **Bank.** `C_Item.GetItemCount(itemID, true)` counts the bags and the bank together, so `Core.lua` takes the bags off.
 Bank items never count as carried.

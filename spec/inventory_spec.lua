@@ -64,6 +64,17 @@ describe("Inventory.check", function()
         assert.are.equal(1, summary.missing)
     end)
 
+    it("says how many to buy once the bags and the bank are taken off", function()
+        local list = { { items = { POTION }, want = 10 } }
+        local function buy(bags, bank)
+            return Inventory.check(list, bagWith({ [POTION] = bags }), bagWith({ [POTION] = bank }))[1].buy
+        end
+        assert.are.equal(2, buy(3, 5))
+        assert.are.equal(0, buy(3, 7))
+        assert.are.equal(0, buy(3, 20))
+        assert.are.equal(0, buy(12, 0))
+    end)
+
     it("shows a slot row's first item when you carry none of them", function()
         local list = { { items = { BRUSCITTI, DUMPLINGS }, want = 12 } }
         local rows = Inventory.check(list, bagWith({}))

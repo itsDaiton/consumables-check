@@ -29,11 +29,13 @@ Swap from Fury to Protection and the list swaps with you.
   itself. Checking your off-spec takes two clicks.
 - **It fills itself.** Pick a preset and it adds your spec's usual raid consumables, in a best or a budget version.
 - **It knows what counts.** Foods with the same buff share a row, and so do an elixir and its cheaper stand-in.
+- **It helps you shop.** It opens next to the auction house too, says how many to buy, and searches for an item when
+  you Shift-click its row.
 - **It looks in your bank.** Short on something? The row says how many you could fetch.
 - **It checks your buffs too.** A flask in your bags doesn't help if you forgot to drink it, and neither
   does a sharpening stone that isn't on your weapon.
 - **You edit it with the mouse.** Drag items in from your bags, change the counts, remove what you don't need.
-- **It stays out of the way.** It opens and closes with your character sheet. No pop-ups, no sounds.
+- **It stays out of the way.** It opens and closes with your character sheet and the auction house. No pop-ups, no sounds.
 
 ## Get started
 

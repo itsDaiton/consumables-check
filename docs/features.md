@@ -19,6 +19,14 @@ carry and how many you want.
 Click the red **X** in the corner to turn the checklist off. It stays off until you turn it on again: right-click the
 minimap button, use the [settings](#settings) or type `/ccheck`.
 
+## At the auction house
+
+The checklist also opens next to the auction house, so you can buy what's missing.
+
+- **buy 2** in yellow says how many to buy, with your bags and your bank taken off. When the bank has enough, the row
+  says how many are in there instead.
+- **Shift + left-click** a row to search for its item. That needs the auction house's **Buy** tab.
+
 ## One list per spec
 
 Each talent tree has its own list, shared by all your characters of that class. The tree with the most points
@@ -63,7 +71,8 @@ Click **Done** when you're finished. Lists are saved between sessions.
 ## Placing the checklist
 
 Drag the checklist by its title to put it anywhere on the screen. It still opens and closes with the character
-sheet. While it's away from the sheet, a small **<** button in its title line puts it back, like `/ccheck dock`.
+sheet and the auction house. Once you've moved it, a small **<** button in its title line puts it back next to them,
+like `/ccheck dock`.
 
 ## Minimap button
 

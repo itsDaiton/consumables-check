@@ -158,6 +158,19 @@ local function listName(key)
     return L.TREES[treeKey] or L.GENERAL
 end
 
+-- The auction house's window. The game makes it the first time you open the auction house.
+local function auctionHouseShown()
+    return AuctionHouseFrame ~= nil and AuctionHouseFrame:IsShown()
+end
+
+-- The window the panel sits next to, or nil while neither is open. The sheet wins: its right side is free.
+local function openWindow()
+    if CharacterFrame:IsShown() then
+        return CharacterFrame
+    end
+    return auctionHouseShown() and AuctionHouseFrame or nil
+end
+
 -- What the panel shows for the active list: its subtitle, status and rows (UI.model).
 -- Your buffs as last read (Buffs.collect), or nil before the first reading. Read only out of combat, where
 -- the game allows it; in combat the last reading stands until PLAYER_REGEN_ENABLED.
@@ -246,6 +259,7 @@ local function activeModel()
         item = itemInfo,
         count = countItem,
         bank = countBank,
+        atAuctionHouse = auctionHouseShown(),
         hasPreset = MenuUtil ~= nil and ns.Presets.LISTS[key] ~= nil,
     })
 end
@@ -277,11 +291,11 @@ end
 -- ClearCursor puts the item back in its bag.
 local function dropItem()
     if not (GetCursorInfo and ClearCursor) then
-        return
+        return false
     end
     local kind, itemID = GetCursorInfo()
     if kind ~= "item" then
-        return
+        return false
     end
     ClearCursor()
     local classID = select(6, C_Item.GetItemInfoInstant(itemID))
@@ -289,6 +303,32 @@ local function dropItem()
     local listKey = activeList(readSpec())
     print(ns.Commands.drop(itemID, ns.db, listKey, C_Item.GetItemNameByID, classID, stackSize))
     ns.Refresh()
+    return true
+end
+
+-- Searches the auction house for an item by name, as typing it in the search bar would.
+local function searchFor(itemID)
+    local name = C_Item.GetItemNameByID(itemID)
+    local bar = AuctionHouseFrame.SearchBar
+    if not (name and bar and bar.SetSearchText and bar.StartSearch) then
+        return
+    end
+    if not bar:IsVisible() then
+        print(L.SEARCH_BUY_TAB)
+        return
+    end
+    bar:SetSearchText(name)
+    bar:StartSearch()
+end
+
+-- A click on a row: takes the item on the cursor, or searches for the row's item with Shift + left-click.
+local function clickRow(itemID, mouseButton)
+    if dropItem() or mouseButton ~= "LeftButton" or not auctionHouseShown() then
+        return
+    end
+    if IsShiftKeyDown and IsShiftKeyDown() then
+        searchFor(itemID)
+    end
 end
 
 -- Fills the panel's list dropdown with the class's lists.
@@ -322,14 +362,18 @@ local function pickPreset(owner)
     end)
 end
 
--- Draws the active list next to the character sheet.
+-- The auction house has no tabs on its right side, so the panel can sit close to it.
+local AUCTION_HOUSE_GAP = 8
+
+-- Draws the active list next to the open window, if there is one.
 function ns.Refresh()
     if not ns.db.enabled then
         ns.UI.hide()
         return
     end
-    local model = activeModel()
-    ns.UI.render(model, CharacterFrame, {
+    local window = openWindow() or CharacterFrame
+    ns.UI.render(activeModel(), window, {
+        gap = window ~= CharacterFrame and AUCTION_HOUSE_GAP or nil,
         position = ns.db.panel,
         moved = function(position)
             ns.db.panel = position
@@ -343,6 +387,7 @@ function ns.Refresh()
         end,
         change = changeWant,
         drop = dropItem,
+        click = clickRow,
         lists = fillLists,
         preset = pickPreset,
         remove = function(itemID)
@@ -368,7 +413,7 @@ function runCommand(text)
     if ns.minimapButton then
         ns.MinimapButton.update(ns.minimapButton, Minimap, ns.db.minimap)
     end
-    if CharacterFrame:IsShown() then
+    if openWindow() then
         ns.Refresh()
     end
 end
@@ -413,18 +458,38 @@ local settingsHandlers = {
     end,
 }
 
-local function onLoaded()
-    ConsumablesCheckDB = ns.InitDB(ConsumablesCheckDB)
-    ns.db = ConsumablesCheckDB
-    readAuras()
-    CharacterFrame:HookScript("OnShow", function()
+-- Shows the panel with a window, and hides it with it: the panel is its child. When the other window is still open,
+-- the panel moves there.
+local function followWindow(window)
+    window:HookScript("OnShow", function()
         ns.UI.sheetOpened()
         readAuras()
         ns.Refresh()
     end)
-    CharacterFrame:HookScript("OnHide", function()
-        picked = nil
+    window:HookScript("OnHide", function()
+        if openWindow() then
+            ns.Refresh()
+        else
+            picked = nil
+        end
     end)
+end
+
+-- Follows the auction house's window once the game has made it.
+local followsAuctionHouse = false
+local function followAuctionHouse()
+    if AuctionHouseFrame and not followsAuctionHouse then
+        followsAuctionHouse = true
+        followWindow(AuctionHouseFrame)
+    end
+end
+
+local function onLoaded()
+    ConsumablesCheckDB = ns.InitDB(ConsumablesCheckDB)
+    ns.db = ConsumablesCheckDB
+    readAuras()
+    followWindow(CharacterFrame)
+    followAuctionHouse()
     if Minimap then
         ns.minimapButton = ns.MinimapButton.create(Minimap, ns.db.minimap, {
             click = onClick,
@@ -459,7 +524,7 @@ local AURA_EVENTS = {
 }
 
 -- Bags changed, talents changed (a dual-spec swap or a respec), or an item the addon asked for arrived. The
--- panel only shows with the sheet, so a closed sheet needs no redraw.
+-- panel only shows with the sheet or the auction house, so with both closed there is nothing to redraw.
 local function onGameChange(event, ...)
     if not ns.db then
         return
@@ -478,7 +543,7 @@ local function onGameChange(event, ...)
     if event == "ITEM_DATA_LOAD_RESULT" and not itemArrived(...) then
         return
     end
-    if CharacterFrame:IsShown() then
+    if openWindow() then
         ns.Refresh()
     end
 end
@@ -512,9 +577,14 @@ eventFrame:RegisterEvent("WEAPON_ENCHANT_CHANGED")
 eventFrame:RegisterEvent("PLAYER_REGEN_ENABLED")
 eventFrame:SetScript("OnEvent", function(self, event, ...)
     if event == "ADDON_LOADED" then
+        -- The game loads its auction house as an addon of its own, long after this one.
         if ... == addonName then
-            self:UnregisterEvent("ADDON_LOADED")
             onLoaded()
+        elseif ns.db then
+            followAuctionHouse()
+        end
+        if followsAuctionHouse then
+            self:UnregisterEvent("ADDON_LOADED")
         end
         return
     end
