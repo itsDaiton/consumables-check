@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.15.0](https://github.com/itsDaiton/consumables-check/compare/v0.14.0...v0.15.0) (2026-12-24)
+
+
+### Features
+
+* CC-109 check for an oil or stone on your weapon ([#134](https://github.com/itsDaiton/consumables-check/issues/134)) ([0c8c960](https://github.com/itsDaiton/consumables-check/commit/0c8c9607d52e42ab851dc169d31112df3ef4cbcc))
+* CC-38 share a list as text ([#137](https://github.com/itsDaiton/consumables-check/issues/137)) ([c45eabe](https://github.com/itsDaiton/consumables-check/commit/c45eabe8bb3febc84a790a9e9cd35a37841ef4f7))
+* CC-40 show what's in your bank ([#135](https://github.com/itsDaiton/consumables-check/issues/135)) ([67dd586](https://github.com/itsDaiton/consumables-check/commit/67dd586a7ecdac972d9e77323fe2f16356793e64))
+* CC-43 shop from the checklist at the auction house ([#136](https://github.com/itsDaiton/consumables-check/issues/136)) ([48740e6](https://github.com/itsDaiton/consumables-check/commit/48740e617f8b8437858ceed7add9b10a12516a68))
+
+
+### Bug Fixes
+
+* keep the checklist off after a click on its X ([#133](https://github.com/itsDaiton/consumables-check/issues/133)) ([9af6541](https://github.com/itsDaiton/consumables-check/commit/9af65412dcc3ffc27217efc104acc95a9eea660d))
+* name your own list without the your spec label ([#131](https://github.com/itsDaiton/consumables-check/issues/131)) ([7b8ab6f](https://github.com/itsDaiton/consumables-check/commit/7b8ab6f2bf6d1dd60a6fa2602d30398c5254a891))
+
 ## [0.14.0](https://github.com/itsDaiton/consumables-check/compare/v0.13.0...v0.14.0) (2026-12-22)
 
 
