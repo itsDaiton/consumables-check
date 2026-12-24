@@ -10,9 +10,9 @@ plain Lua that can be tested without the game.
 ```mermaid
 flowchart LR
   game([WoW Forever]) -->|events, item counts,<br/>talents, buffs| core[Core.lua]
-  core --> logic["Logic<br/>Spec · Inventory · Slots<br/>Presets · Buffs · Commands"]
+  core --> logic["Logic<br/>Spec · Inventory · Slots<br/>Presets · Buffs · Commands<br/>Share"]
   logic --> core
-  core -->|a model of the panel| ui["Drawing<br/>UI · MinimapButton · Settings"]
+  core -->|a model of the panel| ui["Drawing<br/>UI · ShareWindow<br/>MinimapButton · Settings"]
   ui -->|clicks and drops| core
   core <--> saved[(ConsumablesCheckDB)]
 ```
@@ -26,7 +26,9 @@ flowchart LR
 | `Presets.lua` | The ready-made list for each spec |
 | `Buffs.lua` | Which items leave a buff or go on a weapon, and whether it's on |
 | `Commands.lua` | What `/ccheck` and dropped items do |
+| `Share.lua` | Writing a list as text, and reading one |
 | `UI.lua` | The panel: a pure function that builds a model, and the code that draws it |
+| `ShareWindow.lua` | The window to copy a list from or paste one into |
 | `MinimapButton.lua` | The button on the minimap |
 | `Settings.lua` | The page in the game's options |
 | `Locale.lua` | Every text the player sees |
@@ -75,6 +77,8 @@ widest gaps, and names the three columns from its own table.
 
 **Dual spec.** A swap fires several events. The new talents can only be read from the last one,
 `ACTIVE_COMBAT_CONFIG_CHANGED`.
+
+**Clipboard.** Addons can't reach it, so sharing goes through a text box where the player presses Ctrl+C or Ctrl+V.
 
 **Item data arrives late.** An item's name and use spell are missing until the game has loaded the item. The addon
 asks for it and redraws on `ITEM_DATA_LOAD_RESULT`. That event also fires for items other addons ask for, sometimes

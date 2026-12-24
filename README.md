@@ -34,6 +34,7 @@ Swap from Fury to Protection and the list swaps with you.
 - **It looks in your bank.** Short on something? The row says how many you could fetch.
 - **It checks your buffs too.** A flask in your bags doesn't help if you forgot to drink it, and neither
   does a sharpening stone that isn't on your weapon.
+- **You can share it.** Copy a list as a short text and send it to a guildmate, who pastes it in.
 - **You edit it with the mouse.** Drag items in from your bags, change the counts, remove what you don't need.
 - **It stays out of the way.** It opens and closes with your character sheet and the auction house. No pop-ups, no sounds.
 

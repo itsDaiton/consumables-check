@@ -58,7 +58,7 @@ Each file's header comment states its responsibility. The saved table's shape is
   `ConsumablesCheckDB`, the `SLASH_` names, and `ConsumablesCheck_OnAddonCompartmentClick`, which the TOC's
   `AddonCompartmentFunc` names.
 - **All WoW API calls live in `Core.lua`**, except the frame API (`CreateFrame` and widget methods), which
-  `UI.lua` and `MinimapButton.lua` use to draw, and the `Settings` API, which only `Settings.lua` uses. Logic files (`Inventory.lua`, `Slots.lua`, `Presets.lua`, `Buffs.lua`, `Spec.lua`, `Commands.lua`) are pure Lua and
+  `UI.lua`, `ShareWindow.lua` and `MinimapButton.lua` use to draw, and the `Settings` API, which only `Settings.lua` uses. Logic files (`Inventory.lua`, `Slots.lua`, `Presets.lua`, `Buffs.lua`, `Spec.lua`, `Commands.lua`, `Share.lua`) are pure Lua and
   take what they need as arguments, for example a function that counts an item. That keeps them
   testable with busted without stubbing WoW.
 - Every string the player sees comes from `ns.L` in `Locale.lua`. English only for now.

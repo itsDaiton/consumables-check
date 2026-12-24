@@ -120,8 +120,9 @@ local ROW_HEIGHT = 24
 local ICON_SIZE = 20
 local COUNT_WIDTH = 55
 local EMPTY_HEIGHT = 48
--- The line at the bottom with the drop hint.
-local FOOTER_HEIGHT = 20
+-- The line at the bottom with the drop hint, Export and Import.
+local FOOTER_HEIGHT = 28
+local SHARE_BUTTON_WIDTH = 70
 -- The edit controls: each button, and the wanted number between - and + (up to four digits).
 local BUTTON_WIDTH = 24
 local BUTTON_HEIGHT = 22
@@ -172,15 +173,13 @@ local editing
 
 -- The game's standard X. UIPanelCloseButton works on Forever (0.5.0), but CreateFrame throws for a
 -- template the game doesn't have, so the panel goes without an X rather than breaking.
-local function addCloseButton(frame)
+function UI.addCloseButton(frame, onClick)
     local ok, button = pcall(CreateFrame, "Button", nil, frame, "UIPanelCloseButton")
     if not ok then
         return
     end
     button:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 0, 0)
-    button:SetScript("OnClick", function()
-        currentLayout.close()
-    end)
+    button:SetScript("OnClick", onClick)
 end
 
 -- Docked (no position): next to its window, past the sheet's tab column unless gap says otherwise. Moved: where it
@@ -323,6 +322,8 @@ local function textButton(parent, label, width, onClick)
     return button
 end
 
+UI.textButton = textButton
+
 -- The game's red X, which has no text of its own.
 local function removeButton(parent, onClick)
     local button, hasTemplate = newButton(parent, "UIPanelCloseButton", BUTTON_WIDTH, BUTTON_WIDTH, onClick)
@@ -413,19 +414,11 @@ local function greyText(frame)
     return text
 end
 
-local function createPanel(parent)
+-- A frame with the game's tooltip look.
+function UI.newBox(name, parent)
     -- BackdropTemplate works on Forever (0.5.0); still use it only if the game has it, else a plain box.
     local hasBackdrop = BackdropTemplateMixin ~= nil
-    local frame = CreateFrame("Frame", "ConsumablesCheckPanel", parent, hasBackdrop and "BackdropTemplate" or nil)
-    frame:SetWidth(PANEL_WIDTH)
-    takesDrops(frame)
-    frame:SetMovable(true)
-    frame:SetClampedToScreen(true)
-    -- The game would also remember a dragged frame's spot in its own layout file; the saved data does that.
-    if frame.SetDontSavePosition then
-        frame:SetDontSavePosition(true)
-    end
-
+    local frame = CreateFrame("Frame", name, parent, hasBackdrop and "BackdropTemplate" or nil)
     if hasBackdrop then
         frame:SetBackdrop(BACKDROP)
         frame:SetBackdropColor(0.04, 0.04, 0.04, 0.92)
@@ -434,6 +427,19 @@ local function createPanel(parent)
         local background = frame:CreateTexture(nil, "BACKGROUND")
         background:SetAllPoints()
         background:SetColorTexture(0, 0, 0, 0.82)
+    end
+    return frame
+end
+
+local function createPanel(parent)
+    local frame = UI.newBox("ConsumablesCheckPanel", parent)
+    frame:SetWidth(PANEL_WIDTH)
+    takesDrops(frame)
+    frame:SetMovable(true)
+    frame:SetClampedToScreen(true)
+    -- The game would also remember a dragged frame's spot in its own layout file; the saved data does that.
+    if frame.SetDontSavePosition then
+        frame:SetDontSavePosition(true)
     end
 
     frame.title = frame:CreateFontString(nil, "ARTWORK", "GameFontNormalLarge")
@@ -451,10 +457,18 @@ local function createPanel(parent)
     frame.empty:SetWidth(PANEL_WIDTH - 2 * PADDING)
     frame.empty:SetJustifyH("LEFT")
 
-    -- Under the rows while editing.
+    -- Under the rows while editing. An empty list can't be edited, but it can be filled, so it has Import too.
     frame.hint = greyText(frame)
-    frame.hint:SetPoint("BOTTOMLEFT", PADDING, PADDING)
+    frame.hint:SetPoint("BOTTOMLEFT", PADDING, PADDING + 5)
     frame.hint:SetText(L.DROP_HINT)
+    frame.import = textButton(frame, L.IMPORT, SHARE_BUTTON_WIDTH, function()
+        currentLayout.import()
+    end)
+    frame.import:SetPoint("BOTTOMRIGHT", -PADDING, PADDING)
+    frame.export = textButton(frame, L.EXPORT, SHARE_BUTTON_WIDTH, function()
+        currentLayout.export()
+    end)
+    frame.export:SetPoint("RIGHT", frame.import, "LEFT")
 
     frame.picker = addPicker(addHeader(frame), frame)
     frame.edit = textButton(frame, L.EDIT, EDIT_BUTTON_WIDTH, toggleEditing)
@@ -462,7 +476,9 @@ local function createPanel(parent)
         currentLayout.preset(self)
     end)
     frame.dock = dockButton(frame)
-    addCloseButton(frame)
+    UI.addCloseButton(frame, function()
+        currentLayout.close()
+    end)
     return frame
 end
 
@@ -607,6 +623,7 @@ end
 --   position                    where it was dropped, nil when docked
 --   moved(position), dock()     a drag ended; a click on <
 --   close()                     a click on the panel's X: turn it off
+--   export(), import()          a click on those buttons
 --   change(itemID, direction)   a click on - or +: -1 or 1
 --   remove(itemID)              a click on a row's X
 --   drop()                      an item may have been dropped on the panel
@@ -654,7 +671,10 @@ function draw(model)
         showTooltip(hoveredRow)
     end
 
+    local hasFooter = editing or #model.lines == 0
     setShown(panel.hint, editing)
+    setShown(panel.export, editing)
+    setShown(panel.import, hasFooter)
     local bodyHeight = #model.lines * ROW_HEIGHT
     if model.empty then
         panel.empty:SetText(model.empty)
@@ -663,7 +683,7 @@ function draw(model)
     else
         panel.empty:Hide()
     end
-    local footerHeight = editing and FOOTER_HEIGHT or 0
+    local footerHeight = hasFooter and FOOTER_HEIGHT or 0
     panel:SetHeight(2 * PADDING + HEADER_HEIGHT + bodyHeight + footerHeight)
     panel:Show()
 end

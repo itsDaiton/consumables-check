@@ -591,6 +591,63 @@ describe("Core", function()
         end)
     end)
 
+    describe("sharing", function()
+        -- Records what the share window is asked to show.
+        local function withShareWindow(test)
+            withFakeGame(function(frame, printed, game)
+                game.sheetShown = true
+                local list = { { items = { POTION }, want = 10 }, { items = { MONGOOSE }, want = 3 } }
+                local ns, drawn = logIn(frame, { version = 4, lists = { ["WARRIOR:General"] = list } })
+                local shown = {}
+                ns.ShareWindow.export = function(...)
+                    shown.export = { ... }
+                end
+                ns.ShareWindow.import = function(name, preview, import)
+                    shown.name, shown.preview, shown.import = name, preview, import
+                end
+                game.OnShow()
+                test(drawn, shown, { printed = printed, game = game, ns = ns })
+            end)
+        end
+
+        it("exports the list that shows", function()
+            withShareWindow(function(drawn, shown)
+                drawn.layout.export()
+                assert.are.same({ "General", "CC1:13446x10,13452x3" }, shown.export)
+            end)
+        end)
+
+        it("previews an import, then replaces the list and redraws", function()
+            withShareWindow(function(drawn, shown, with)
+                drawn.layout.import()
+                assert.are.equal("General", shown.name)
+                local ok, message = shown.preview("CC1:13452x5")
+                assert.is_true(ok)
+                assert.are.equal("This replaces your list. Rows now: 2, after: 1.", message)
+                assert.are.equal(2, #with.ns.db.lists["WARRIOR:General"])
+
+                shown.import("CC1:13452x5")
+                assert.are.same({ { items = { MONGOOSE }, want = 5 } }, with.ns.db.lists["WARRIOR:General"])
+                assert.are.equal("0/5", drawn[#drawn].lines[1].count)
+                assert.are.equal("General: list imported. Rows: 1.", with.printed[#with.printed])
+            end)
+        end)
+
+        it("imports into the list it was opened for, and draws nothing once the sheet is closed", function()
+            withShareWindow(function(drawn, shown, with)
+                drawn.layout.import()
+                with.game.talents =
+                    { { posX = 1020, ranks = 0 }, { posX = 5020, ranks = 31 }, { posX = 9080, ranks = 0 } } -- Fury
+                with.game.sheetShown = false
+                local before = #drawn
+                shown.import("CC1:13452x5")
+                assert.are.equal(1, #with.ns.db.lists["WARRIOR:General"])
+                assert.is_nil(with.ns.db.lists["WARRIOR:Fury"])
+                assert.are.equal(before, #drawn)
+            end)
+        end)
+    end)
+
     describe("at the auction house", function()
         -- Like the game, which makes the window the first time it is needed and says so with ADDON_LOADED.
         -- auctionHouse: { shown, tabShown (whether the search bar is), searched }.
