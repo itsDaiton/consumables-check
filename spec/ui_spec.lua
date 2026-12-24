@@ -624,7 +624,7 @@ describe("UI.render", function()
         UI.render({ title = "T", subtitle = "S", lines = {}, empty = "Nothing here" }, {})
         assert.are.equal("Nothing here", panel().empty.text)
         assert.is_true(panel().empty.shown)
-        assert.are.equal(122, panel().height) -- 10 + 54 header + 48 hint + 10
+        assert.are.equal(150, panel().height) -- 10 + 54 header + 48 hint + 28 footer + 10
     end)
 
     it("sits 56 px right of the sheet, clear of the tab column Forever puts on its right edge", function()
@@ -878,7 +878,43 @@ describe("UI.render", function()
             panel().edit.scripts.OnClick(panel().edit)
             assert.is_true(panel().hint.shown)
             assert.are.equal("Drag an item here to add it.", panel().hint.text)
-            assert.are.equal(118, panel().height) -- and the footer of 20
+            assert.are.equal(126, panel().height) -- and the footer of 28
+        end)
+    end)
+
+    describe("Export and Import", function()
+        local clicked
+        local function render(...)
+            UI.render({ title = "T", subtitle = "S", lines = { ... } }, {}, {
+                export = function()
+                    clicked = "export"
+                end,
+                import = function()
+                    clicked = "import"
+                end,
+            })
+        end
+
+        it("show while editing and call the layout", function()
+            local item = line("A", "0/1", false)
+            item.key = 1
+            render(item)
+            assert.is_false(panel().export.shown)
+            assert.is_false(panel().import.shown)
+            panel().edit.scripts.OnClick(panel().edit)
+            assert.is_true(panel().export.shown)
+            assert.is_true(panel().import.shown)
+            panel().export.scripts.OnClick(panel().export)
+            assert.are.equal("export", clicked)
+            panel().import.scripts.OnClick(panel().import)
+            assert.are.equal("import", clicked)
+        end)
+
+        it("leave only Import on an empty list, which can't be edited", function()
+            render()
+            assert.is_false(panel().export.shown)
+            assert.is_true(panel().import.shown)
+            assert.is_false(panel().hint.shown)
         end)
     end)
 
@@ -965,7 +1001,7 @@ describe("UI.render", function()
             assert.are.equal("Preset", button.text)
             assert.is_true(button.shown)
             assert.are.equal(-28, (select(4, unpack(button.points.TOPRIGHT)))) -- right next to the X
-            assert.are.equal(122, panel().height) -- 10 + 54 header + 48 hint + 10
+            assert.are.equal(150, panel().height) -- 10 + 54 header + 48 hint + 28 footer + 10
             button.scripts.OnClick(button)
             assert.are.equal(button, openedBy)
         end)

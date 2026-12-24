@@ -362,6 +362,26 @@ local function pickPreset(owner)
     end)
 end
 
+-- A click on Export: shows the list as text, to copy.
+local function exportList()
+    local key = activeList(readSpec())
+    ns.ShareWindow.export(listName(key), ns.Share.encode(ns.db.lists[key] or {}))
+end
+
+-- A click on Import: asks for a text and puts its list in place of the one that shows now, even if another one
+-- shows by the time the player confirms.
+local function importList()
+    local key = activeList(readSpec())
+    ns.ShareWindow.import(listName(key), function(text)
+        return ns.Share.preview(text, ns.db.lists[key] or {})
+    end, function(text)
+        print(ns.Share.import(text, ns.db, key, listName(key)))
+        if openWindow() then
+            ns.Refresh()
+        end
+    end)
+end
+
 -- The auction house has no tabs on its right side, so the panel can sit close to it.
 local AUCTION_HOUSE_GAP = 8
 
@@ -385,6 +405,8 @@ function ns.Refresh()
         close = function()
             runCommand("") -- it is on, so this turns it off
         end,
+        export = exportList,
+        import = importList,
         change = changeWant,
         drop = dropItem,
         click = clickRow,

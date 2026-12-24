@@ -16,7 +16,9 @@ Buffs.lua
 Spec.lua
 Presets.lua
 Commands.lua
+Share.lua
 UI.lua
+ShareWindow.lua
 MinimapButton.lua
 Settings.lua
 Core.lua

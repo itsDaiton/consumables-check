@@ -68,6 +68,15 @@ carry most of. Adding the second item joins the first one's row.
 
 Click **Done** when you're finished. Lists are saved between sessions.
 
+## Sharing a list
+
+Click **Edit**, then **Export**: a window opens with the list as a short text, already selected. Press Ctrl+C and
+paste it to a friend. It holds the items and how many you want of each, nothing about you or your character.
+
+To use someone's list, open the list you want to replace, click **Edit**, then **Import**, and paste the text with
+Ctrl+V. The window says what will change, and nothing does until you click **Import** there. An empty list has the
+**Import** button without clicking **Edit**.
+
 ## Placing the checklist
 
 Drag the checklist by its title to put it anywhere on the screen. It still opens and closes with the character

@@ -5,7 +5,8 @@ local _, ns = ...
 local Inventory = {}
 ns.Inventory = Inventory
 
-local MAX_WANT = 1000
+-- The most a list can want of a row.
+Inventory.MAX_WANT = 1000
 
 local function isWholeNumber(value, min, max)
     return type(value) == "number" and value == math.floor(value) and value >= min and value <= max
@@ -42,7 +43,7 @@ function Inventory.setWant(list, itemID, count, groupOf)
     if not isWholeNumber(itemID, 1, math.huge) then
         return false, "item"
     end
-    if not isWholeNumber(count, 1, MAX_WANT) then
+    if not isWholeNumber(count, 1, Inventory.MAX_WANT) then
         return false, "count"
     end
     local row = rowWith(list, itemID)
@@ -82,7 +83,7 @@ end
 function Inventory.changeWant(list, itemID, step)
     local row = rowWith(list, itemID)
     if row then
-        row.want = math.max(1, math.min(MAX_WANT, row.want + step))
+        row.want = math.max(1, math.min(Inventory.MAX_WANT, row.want + step))
     end
 end
 
