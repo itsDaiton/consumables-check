@@ -42,6 +42,9 @@ ns.L = {
     -- A slot row's tooltip: a heading, then each other item that counts, with how many you carry.
     ALSO_COUNTS = "Also counts for this row:",
     ITEM_COUNT = "%s: %d",
+    ITEM_COUNT_BANK = "%s: %d (%d in your bank)",
+    IN_YOUR_BANK = "%d in your bank",
+    IN_BANK = "%d in bank",
     ADDED = "%s: want %d.",
     DROP_HINT = "Drag an item here to add it.",
     NOT_CONSUMABLE = "%s isn't a consumable, so it wasn't added.",

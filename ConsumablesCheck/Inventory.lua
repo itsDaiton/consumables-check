@@ -117,21 +117,34 @@ end
 
 -- list: rows as above. countItem(itemID) returns how many you carry. Each checked row has have (the sum
 -- over its items), itemID (the item you carry most of, else its first), items, want and stocked.
+-- countBank(itemID), optional, returns how many are in your bank: the row's bank is their sum. They don't help in
+-- a raid, so they don't count as carried.
 -- Returns the rows and a summary { total, stocked, missing }.
-function Inventory.check(list, countItem)
+function Inventory.check(list, countItem, countBank)
     local rows = {}
     local summary = { total = 0, stocked = 0, missing = 0 }
     for _, entry in ipairs(list) do
         local have, shown, most = 0, entry.items[1], 0
+        local bank = countBank and 0
         for _, itemID in ipairs(entry.items) do
             local count = countItem(itemID)
             have = have + count
+            if countBank then
+                bank = bank + countBank(itemID)
+            end
             if count > most then
                 shown, most = itemID, count
             end
         end
         local stocked = have >= entry.want
-        rows[#rows + 1] = { itemID = shown, items = entry.items, want = entry.want, have = have, stocked = stocked }
+        rows[#rows + 1] = {
+            itemID = shown,
+            items = entry.items,
+            want = entry.want,
+            have = have,
+            stocked = stocked,
+            bank = bank,
+        }
         summary.total = summary.total + 1
         if stocked then
             summary.stocked = summary.stocked + 1

@@ -53,6 +53,17 @@ describe("Inventory.check", function()
         assert.are.equal(7, rows[1].have)
     end)
 
+    it("adds up what the bank holds of a row's items, without counting it as carried", function()
+        local list = { { items = { DUMPLINGS, BRUSCITTI }, want = 12 } }
+        local bank = bagWith({ [DUMPLINGS] = 20, [BRUSCITTI] = 4 })
+        local rows, summary = Inventory.check(list, bagWith({ [BRUSCITTI] = 3 }), bank)
+        assert.are.equal(24, rows[1].bank)
+        assert.are.equal(3, rows[1].have)
+        assert.are.equal(BRUSCITTI, rows[1].itemID) -- still the one you carry
+        assert.is_false(rows[1].stocked)
+        assert.are.equal(1, summary.missing)
+    end)
+
     it("shows a slot row's first item when you carry none of them", function()
         local list = { { items = { BRUSCITTI, DUMPLINGS }, want = 12 } }
         local rows = Inventory.check(list, bagWith({}))

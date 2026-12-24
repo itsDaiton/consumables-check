@@ -32,13 +32,23 @@ local function status(rows)
     return { text = missing == 1 and L.MISSING_ONE or L.MISSING:format(missing), stocked = false }
 end
 
+-- How many of an item are in the bank, or nil for none.
+local function inBank(view, itemID)
+    local count = view.bank and view.bank(itemID) or 0
+    return count > 0 and count or nil
+end
+
 -- The items of a slot row besides the one it shows, for its tooltip.
 local function otherItems(row, view)
     local others = {}
     for _, itemID in ipairs(row.items or {}) do
         if itemID ~= row.itemID then
             local name = view.item(itemID)
-            others[#others + 1] = { name = name or L.ITEM_ID:format(itemID), count = view.count(itemID) }
+            others[#others + 1] = {
+                name = name or L.ITEM_ID:format(itemID),
+                count = view.count(itemID),
+                bank = inBank(view, itemID),
+            }
         end
     end
     return others
@@ -46,11 +56,14 @@ end
 
 -- view: { listName, how ("auto", "manual", "fallback" or "picked"), rows (from Inventory.check),
 -- item(itemID) -> name, icon, count(itemID) -> how many you carry (needed for slot rows),
+-- bank(itemID), optional -> how many are in your bank,
 -- hasPreset (whether the list's spec has a preset, which the panel then offers in a dropdown) }
 -- A row's buff field, if Core.lua set it: false when the item's buff isn't on you (the line gets noBuff and
 -- counts in missingBuffs), true when it is, nil when it isn't tracked. onWeapon: the buff goes on your weapon.
 -- Each line's key is its row's first item: it stays the same when the row shows another of its items.
--- Each line's others: the items that fill the same slot as the shown one, { name, count } each.
+-- Each line's others: the items that fill the same slot as the shown one, { name, count, bank } each.
+-- Each line's bank: how many of the shown item are in the bank; inBank: how many of all the row's items, when the
+-- row is short. Both, and an other's bank, are nil for none.
 function UI.model(view)
     local model = {
         title = L.ADDON_TITLE,
@@ -78,6 +91,8 @@ function UI.model(view)
             noBuff = row.buff == false,
             onWeapon = row.onWeapon,
             others = otherItems(row, view),
+            bank = inBank(view, row.itemID),
+            inBank = not row.stocked and (row.bank or 0) > 0 and row.bank or nil,
         }
         if row.buff == false then
             model.missingBuffs = model.missingBuffs + 1
@@ -89,8 +104,8 @@ end
 -- Drawing. Sizes match the mockups in the #23 PR and its follow-up. The panel is parented to the character
 -- sheet, so the game shows and hides it with the sheet. Where it sits is separate: docked next to the sheet,
 -- or, once dragged by its header, anchored to the screen (UIParent) where it was dropped.
--- Fits the longest preset name (Dirge's Kickin' Chimaerok Chops, about 200 px) next to the tag and the count.
-local PANEL_WIDTH = 390
+-- Fits the longest preset name (Dirge's Kickin' Chimaerok Chops, about 200 px) next to the tag, the bank and the count.
+local PANEL_WIDTH = 455
 local PADDING = 10
 -- The header is two lines: the title with the buttons, then the list's name with the status.
 local HEADER_HEIGHT = 54
@@ -127,6 +142,7 @@ local BACKDROP = {
 
 local GREEN = { 0.13, 1, 0.13 }
 local RED = { 1, 0.13, 0.13 }
+local YELLOW = { 1, 0.82, 0 }
 local WHITE = { 1, 1, 1 }
 local GREY = { 0.62, 0.62, 0.62 }
 
@@ -447,11 +463,16 @@ local function showTooltip(row)
     else
         GameTooltip:SetText(line.name)
     end
+    if line.bank then
+        GameTooltip:AddLine(L.IN_YOUR_BANK:format(line.bank), unpack(YELLOW))
+    end
     if #line.others > 0 then
         GameTooltip:AddLine(" ")
         GameTooltip:AddLine(L.ALSO_COUNTS)
         for _, other in ipairs(line.others) do
-            GameTooltip:AddLine(L.ITEM_COUNT:format(other.name, other.count), 1, 1, 1)
+            local text = other.bank and L.ITEM_COUNT_BANK:format(other.name, other.count, other.bank)
+                or L.ITEM_COUNT:format(other.name, other.count)
+            GameTooltip:AddLine(text, 1, 1, 1)
         end
     end
     GameTooltip:Show()
@@ -509,9 +530,14 @@ local function getRow(index)
     row.count:SetWidth(COUNT_WIDTH)
     row.count:SetJustifyH("RIGHT")
 
-    -- Empty unless the item's buff isn't on you; empty text has no width, so the name then reaches the count.
+    -- Empty unless the row is short and the bank has some.
+    row.bankTag = row:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
+    row.bankTag:SetPoint("RIGHT", row.count, "LEFT", -4, 0)
+    row.bankTag:SetTextColor(unpack(YELLOW))
+
+    -- Empty unless the item's buff isn't on you; empty text has no width, so the name then reaches past it.
     row.buffTag = row:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-    row.buffTag:SetPoint("RIGHT", row.count, "LEFT", -4, 0)
+    row.buffTag:SetPoint("RIGHT", row.bankTag, "LEFT", -4, 0)
     row.buffTag:SetTextColor(unpack(RED))
 
     row.name = row:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
@@ -534,7 +560,7 @@ local function getRow(index)
     return row
 end
 
--- Puts a line on its row. While editing, the controls take the place of the count and the buff tag, and
+-- Puts a line on its row. While editing, the controls take the place of the count and the tags, and
 -- the name reaches up to them.
 local function drawLine(row, line)
     row.line = line
@@ -545,9 +571,11 @@ local function drawLine(row, line)
     row.count:SetText(line.count)
     row.count:SetTextColor(unpack(line.stocked and GREEN or RED))
     row.buffTag:SetText(line.noBuff and (line.onWeapon and L.NOT_ON_WEAPON or L.BUFF_MISSING) or "")
+    row.bankTag:SetText(line.inBank and L.IN_BANK:format(line.inBank) or "")
     row.controls.want:SetText(tostring(line.want))
     setShown(row.count, not editing)
     setShown(row.buffTag, not editing)
+    setShown(row.bankTag, not editing)
     setShown(row.controls, editing)
     row:Show()
 end

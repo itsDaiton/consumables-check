@@ -173,6 +173,48 @@ describe("UI.model", function()
         }, model.lines[1].others)
     end)
 
+    describe("with items in the bank", function()
+        local FOODS = { 20452, 250070 }
+        local function lineFor(row, bank)
+            return UI.model({
+                listName = "Fury",
+                how = "auto",
+                rows = { row },
+                item = itemsKnown({ [20452] = { name = "Smoked Desert Dumplings", icon = 1 } }),
+                count = function()
+                    return 0
+                end,
+                bank = function(itemID)
+                    return bank[itemID] or 0
+                end,
+            }).lines[1]
+        end
+
+        it("says how many a short row's items have there", function()
+            local row = { itemID = 250070, items = FOODS, want = 12, have = 3, bank = 24, stocked = false }
+            local result = lineFor(row, { [20452] = 20, [250070] = 4 })
+            assert.are.equal(24, result.inBank)
+            assert.are.equal(4, result.bank)
+            assert.are.same({ { name = "Smoked Desert Dumplings", count = 0, bank = 20 } }, result.others)
+            assert.are.equal("3/12", result.count)
+        end)
+
+        it("keeps a stocked row clean, but still tells its tooltip", function()
+            local row = { itemID = 250070, items = FOODS, want = 2, have = 3, bank = 4, stocked = true }
+            local result = lineFor(row, { [250070] = 4 })
+            assert.is_nil(result.inBank)
+            assert.are.equal(4, result.bank)
+            assert.is_nil(result.others[1].bank)
+        end)
+
+        it("says nothing when the bank has none", function()
+            local row = { itemID = 250070, items = FOODS, want = 12, have = 3, bank = 0, stocked = false }
+            local result = lineFor(row, {})
+            assert.is_nil(result.inBank)
+            assert.is_nil(result.bank)
+        end)
+    end)
+
     it("shows the item ID until the game has loaded the item's name", function()
         local rows = { { itemID = MONGOOSE, want = 5, have = 2, stocked = false } }
         local model = UI.model({ listName = "General", how = "fallback", rows = rows, item = itemsKnown({}) })
@@ -312,13 +354,13 @@ describe("UI.render", function()
         assert.are.equal(98, panel().height)
     end)
 
-    it("is wide enough for the longest preset name next to the buff missing tag and the count", function()
+    it("is wide enough for the longest preset name next to the tags and the count", function()
         UI.render(
             { title = "T", subtitle = "S", lines = { line("Dirge's Kickin' Chimaerok Chops", "12/12", true) } },
             {}
         )
-        assert.are.equal(390, panel().width)
-        assert.are.equal(370, rows()[1].width) -- 10 px of padding on each side
+        assert.are.equal(455, panel().width)
+        assert.are.equal(435, rows()[1].width) -- 10 px of padding on each side
     end)
 
     it("writes the rows in the game's normal font, not the small one", function()
@@ -344,6 +386,26 @@ describe("UI.render", function()
         noBuff.noBuff = false
         UI.render({ title = "T", subtitle = "S", lines = { noBuff } }, {})
         assert.are.equal("", row.buffTag.text)
+    end)
+
+    it("says in yellow how many are in the bank, next to the count, but not while editing", function()
+        local short = line("Major Healing Potion", "3/10", false)
+        short.inBank, short.key, short.want = 7, POTION, 10
+        UI.render({ title = "T", subtitle = "S", lines = { short } }, {})
+        local row = rows()[1]
+        assert.are.equal("7 in bank", row.bankTag.text)
+        assert.are.same({ 1, 0.82, 0 }, row.bankTag.color)
+        assert.is_true(row.bankTag.shown)
+        assert.are.equal(row.count, row.bankTag.points.RIGHT[2])
+        assert.are.equal(row.bankTag, row.buffTag.points.RIGHT[2])
+
+        panel().edit.scripts.OnClick(panel().edit)
+        assert.is_false(row.bankTag.shown)
+        panel().edit.scripts.OnClick(panel().edit)
+
+        short.inBank = nil
+        UI.render({ title = "T", subtitle = "S", lines = { short } }, {})
+        assert.are.equal("", row.bankTag.text)
     end)
 
     it("shows only the item's name on a slot row, without a marker for its other items", function()
@@ -431,6 +493,23 @@ describe("UI.render", function()
                 { " ", "Also counts for this row:", "Bear Bruscitti: 2", "Steaming Stag Steak: 0" },
                 tooltip.lines
             )
+        end)
+
+        it("adds how many of each item are in the bank", function()
+            local row = itemLine(20452, "Smoked Desert Dumplings", {
+                { name = "Bear Bruscitti", count = 2, bank = 5 },
+                { name = "Steaming Stag Steak", count = 0 },
+            })
+            row.bank = 20
+            render(row)
+            hover(rows()[1])
+            assert.are.same({
+                "20 in your bank",
+                " ",
+                "Also counts for this row:",
+                "Bear Bruscitti: 2 (5 in your bank)",
+                "Steaming Stag Steak: 0",
+            }, tooltip.lines)
         end)
 
         it("opens to the right, or to the left when the panel is near the screen's right edge", function()
@@ -775,7 +854,7 @@ describe("UI.render", function()
             render("Fury", function() end)
             local picker = panel().picker
             local _, _, _, left, y = unpack(picker.points.LEFT)
-            assert.is_true(left + picker.width <= 390 - 10 - 145) -- "12 consumables missing" is about 145 px
+            assert.is_true(left + picker.width <= 455 - 10 - 145) -- "12 consumables missing" is about 145 px
             assert.are.equal(select(5, unpack(panel().status.points.RIGHT)), y)
         end)
 

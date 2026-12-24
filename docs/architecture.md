@@ -89,3 +89,6 @@ which enchant a hand has, but not which item it came from, so any of them counts
 together with the buffs.
 
 **Bags.** `BAG_UPDATE_DELAYED` fires once per batch of changes, `BAG_UPDATE` many times.
+
+**Bank.** `C_Item.GetItemCount(itemID, true)` counts the bags and the bank together, so `Core.lua` takes the bags off.
+Bank items never count as carried.
