@@ -11,8 +11,10 @@ carry and how many you want.
   the tags catch up when the fight ends.
 - **not on weapon** in red marks a sharpening stone, weightstone, oil or poison while a weapon you hold has nothing
   on it. Any of them counts, not just the one on your list. With two weapons, both need one.
+- **7 in bank** in yellow, on a row you're short on, says how many you could fetch. The row stays red until they're in
+  your bags.
 - Hover a row for the item's tooltip. If other items count for that row too, the tooltip lists them with how
-  many you carry.
+  many you carry. It also says how many are in your bank.
 
 Click the red **X** in the corner to turn the checklist off. It stays off until you turn it on again: right-click the
 minimap button, use the [settings](#settings) or type `/ccheck`.

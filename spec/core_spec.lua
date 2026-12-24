@@ -98,8 +98,9 @@ local function withFakeGame(run)
         end,
     }
     _G.C_Item = {
-        GetItemCount = function(itemID)
-            return game.items[itemID] and game.items[itemID].count or 0
+        GetItemCount = function(itemID, includeBank)
+            local item = game.items[itemID] or {}
+            return (item.count or 0) + (includeBank and item.bank or 0)
         end,
         GetItemNameByID = function(itemID)
             return game.items[itemID] and game.items[itemID].name
@@ -348,6 +349,19 @@ describe("Core", function()
                 potion.want = 10
                 potion.others = {}
                 assert.are.same({ potion }, drawn[1].lines)
+            end)
+        end)
+
+        it("shows what your bank holds of a short row, and still counts the row as missing", function()
+            withFakeGame(function(frame, _, game)
+                game.items[POTION] = { count = 3, bank = 7, name = "Major Healing Potion", icon = 134834 }
+                local _, drawn = logIn(frame, { version = 1, lists = { ["WARRIOR:General"] = { [POTION] = 10 } } })
+                game.OnShow()
+                local potion = drawn[1].lines[1]
+                assert.are.equal("3/10", potion.count)
+                assert.are.equal(7, potion.inBank)
+                assert.are.equal(7, potion.bank)
+                assert.is_false(potion.stocked)
             end)
         end)
 

@@ -96,6 +96,12 @@ local function countItem(itemID)
     return C_Item.GetItemCount(itemID) or 0
 end
 
+-- How many are in your bank. The game remembers the bank, so this works away from it. The second argument
+-- adds the bank to the count, so the bags are taken off again.
+local function countBank(itemID)
+    return (C_Item.GetItemCount(itemID, true) or 0) - countItem(itemID)
+end
+
 -- The active talent group's talents as { posX, ranks }, through the trait API (verified in game:
 -- docs/architecture.md). Empty when it can't be read, which makes the list fall back to General.
 local function readTalentNodes()
@@ -229,7 +235,7 @@ end
 
 local function activeModel()
     local key, how = activeList(readSpec())
-    local rows = ns.Inventory.check(ns.db.lists[key] or {}, countItem)
+    local rows = ns.Inventory.check(ns.db.lists[key] or {}, countItem, countBank)
     for _, row in ipairs(rows) do
         row.buff, row.onWeapon = rowBuff(row.items)
     end
@@ -239,6 +245,7 @@ local function activeModel()
         rows = rows,
         item = itemInfo,
         count = countItem,
+        bank = countBank,
         hasPreset = MenuUtil ~= nil and ns.Presets.LISTS[key] ~= nil,
     })
 end
