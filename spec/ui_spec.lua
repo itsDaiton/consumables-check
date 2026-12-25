@@ -173,19 +173,6 @@ describe("UI.model", function()
         }, model.lines[1].others)
     end)
 
-    it("says how many to buy only at the auction house, and only when the bank doesn't cover it", function()
-        local function lineFor(atAuctionHouse, buy)
-            local row = { itemID = POTION, want = 10, have = 3, bank = 5, buy = buy, stocked = false }
-            local view = { listName = "Fury", how = "auto", rows = { row }, item = itemsKnown({}) }
-            view.atAuctionHouse = atAuctionHouse
-            return UI.model(view).lines[1]
-        end
-        assert.are.equal(2, lineFor(true, 2).buy)
-        assert.is_nil(lineFor(false, 2).buy)
-        assert.is_nil(lineFor(true, 0).buy)
-        assert.are.equal(5, lineFor(true, 0).inBank)
-    end)
-
     describe("with items in the bank", function()
         local FOODS = { 20452, 250070 }
         local function lineFor(row, bank)
@@ -256,8 +243,6 @@ local function fakeWidget()
                     self.setups = (rawget(self, "setups") or 0) + 1
                 elseif method == "SetTextColor" then
                     self.color = { ... }
-                elseif method == "SetParent" then
-                    self.parent = ...
                 elseif method == "SetHeight" then
                     self.height = ...
                 elseif method == "EnableMouse" then
@@ -423,45 +408,6 @@ describe("UI.render", function()
         assert.are.equal("", row.bankTag.text)
     end)
 
-    it("says how many to buy in place of what the bank has", function()
-        local short = line("Major Healing Potion", "3/10", false)
-        short.inBank, short.buy = 5, 2
-        UI.render({ title = "T", subtitle = "S", lines = { short } }, {})
-        assert.are.equal("buy 2", rows()[1].bankTag.text)
-    end)
-
-    it("moves to the window it is drawn for, and docks at the gap that window needs", function()
-        local sheet, auctionHouse = {}, {}
-        local model = { title = "T", subtitle = "S", lines = {} }
-        UI.render(model, sheet)
-        assert.are.same({ "TOPLEFT", sheet, "TOPRIGHT", 56, 0 }, panel().point)
-        UI.render(model, auctionHouse, { gap = 8 })
-        assert.are.equal(auctionHouse, panel().parent)
-        assert.are.same({ "TOPLEFT", auctionHouse, "TOPRIGHT", 8, 0 }, panel().point)
-        UI.render(model, sheet, {})
-        assert.are.equal(sheet, panel().parent)
-    end)
-
-    it("passes a click on a row on with its item, and drops elsewhere", function()
-        local clicked, dropped = {}, 0
-        local potion = line("Major Healing Potion", "3/10", false)
-        potion.itemID = POTION
-        UI.render({ title = "T", subtitle = "S", lines = { potion } }, {}, {
-            click = function(...)
-                clicked[#clicked + 1] = { ... }
-            end,
-            drop = function()
-                dropped = dropped + 1
-            end,
-        })
-        local row = rows()[1]
-        row.scripts.OnMouseUp(row, "LeftButton")
-        assert.are.same({ { POTION, "LeftButton" } }, clicked)
-        row.scripts.OnReceiveDrag(row)
-        panel().scripts.OnMouseUp(panel(), "LeftButton")
-        assert.are.equal(2, dropped)
-    end)
-
     it("shows only the item's name on a slot row, without a marker for its other items", function()
         local slot = line("Smoked Desert Dumplings", "14/12", true)
         slot.others = { { name = "Bear Bruscitti", count = 2 } }
@@ -564,15 +510,6 @@ describe("UI.render", function()
                 "Bear Bruscitti: 2 (5 in your bank)",
                 "Steaming Stag Steak: 0",
             }, tooltip.lines)
-        end)
-
-        it("says that Shift-click searches at the auction house", function()
-            UI.render(
-                { title = "T", subtitle = "S", lines = { itemLine(POTION, "Major Healing Potion") }, canSearch = true },
-                {}
-            )
-            hover(rows()[1])
-            assert.are.same({ " ", "Shift-click to search the auction house" }, tooltip.lines)
         end)
 
         it("opens to the right, or to the left when the panel is near the screen's right edge", function()

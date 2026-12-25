@@ -119,7 +119,7 @@ end
 -- list: rows as above. countItem(itemID) returns how many you carry. Each checked row has have (the sum
 -- over its items), itemID (the item you carry most of, else its first), items, want and stocked.
 -- countBank(itemID), optional, returns how many are in your bank: the row's bank is their sum. They don't help in
--- a raid, so they don't count as carried. The row's buy is what is still short with the bank emptied.
+-- a raid, so they don't count as carried.
 -- Returns the rows and a summary { total, stocked, missing }.
 function Inventory.check(list, countItem, countBank)
     local rows = {}
@@ -145,7 +145,6 @@ function Inventory.check(list, countItem, countBank)
             have = have,
             stocked = stocked,
             bank = bank,
-            buy = bank and math.max(0, entry.want - have - bank),
         }
         summary.total = summary.total + 1
         if stocked then

@@ -55,7 +55,7 @@ local function create()
     window = ns.UI.newBox("ConsumablesCheckShareWindow", UIParent)
     window:SetSize(WIDTH, HEIGHT)
     window:SetPoint("CENTER")
-    window:SetFrameStrata("DIALOG") -- above the panel and the auction house
+    window:SetFrameStrata("DIALOG") -- above the panel
     window:EnableMouse(true)
 
     window.title = newLine("GameFontNormalLarge", -PADDING)

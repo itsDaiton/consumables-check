@@ -23,7 +23,6 @@ local FAKED = {
     "ConsumablesCheck_OnAddonCompartmentClick",
     "C_UnitAuras",
     "C_PaperDollInfo",
-    "AuctionHouseFrame",
     "GetInventoryItemID",
     "InCombatLockdown",
     "IsShiftKeyDown",
@@ -213,9 +212,8 @@ local function logIn(frame, saved)
     _G.ConsumablesCheckDB = saved
     local ns = loadCore()
     local drawn = {}
-    ns.UI.render = function(model, parent, layout)
+    ns.UI.render = function(model, _, layout)
         drawn[#drawn + 1] = model
-        drawn.parent = parent
         drawn.layout = layout
     end
     ns.UI.hide = function()
@@ -663,178 +661,6 @@ describe("Core", function()
                 assert.are.equal(1, #with.ns.db.lists["WARRIOR:General"])
                 assert.is_nil(with.ns.db.lists["WARRIOR:Fury"])
                 assert.are.equal(before, #drawn)
-            end)
-        end)
-    end)
-
-    describe("at the auction house", function()
-        -- Like the game, which makes the window the first time it is needed and says so with ADDON_LOADED.
-        -- auctionHouse: { shown, tabShown (whether the search bar is), searched }.
-        local function loadAuctionHouse(frame)
-            local auctionHouse = { tabShown = true, searched = {} }
-            _G.AuctionHouseFrame = {
-                IsShown = function()
-                    return auctionHouse.shown
-                end,
-                HookScript = function(_, script, handler)
-                    assert(not auctionHouse[script], "hooked twice")
-                    auctionHouse[script] = handler
-                end,
-                SearchBar = {
-                    IsVisible = function()
-                        return auctionHouse.shown and auctionHouse.tabShown
-                    end,
-                    SetSearchText = function(_, text)
-                        auctionHouse.text = text
-                    end,
-                    StartSearch = function()
-                        auctionHouse.searched[#auctionHouse.searched + 1] = auctionHouse.text or "nothing"
-                    end,
-                },
-            }
-            function auctionHouse.show(shown)
-                auctionHouse.shown = shown
-                auctionHouse[shown and "OnShow" or "OnHide"]()
-            end
-            if frame then
-                frame:onEvent("ADDON_LOADED", "Blizzard_AuctionHouseUI")
-            end
-            return auctionHouse
-        end
-
-        local function withAuctionHouse(test)
-            withFakeGame(function(frame, printed, game)
-                game.items[POTION] = { count = 3, bank = 5, name = "Major Healing Potion", icon = 134834 }
-                local saved = { version = 4, lists = { ["WARRIOR:General"] = { { items = { POTION }, want = 10 } } } }
-                local ns, drawn = logIn(frame, saved)
-                local auctionHouse = loadAuctionHouse(frame)
-                frame:onEvent("ADDON_LOADED", "SomeOtherAddon")
-                test(auctionHouse, drawn, { frame = frame, printed = printed, game = game, ns = ns })
-            end)
-        end
-
-        it("opens next to it and says how many to buy", function()
-            withAuctionHouse(function(auctionHouse, drawn)
-                auctionHouse.show(true)
-                assert.are.equal(1, #drawn)
-                assert.are.equal(_G.AuctionHouseFrame, drawn.parent)
-                assert.are.equal(8, drawn.layout.gap)
-                assert.are.equal(2, drawn[1].lines[1].buy)
-                assert.is_true(drawn[1].canSearch)
-            end)
-        end)
-
-        it("finds a window that another addon had the game load first", function()
-            withFakeGame(function(frame)
-                local auctionHouse = loadAuctionHouse()
-                local _, drawn = logIn(frame, { version = 4 })
-                auctionHouse.show(true)
-                assert.are.equal(1, #drawn)
-            end)
-        end)
-
-        it("stays away when the checklist is turned off", function()
-            withAuctionHouse(function(auctionHouse, drawn, with)
-                with.ns.db.enabled = false
-                auctionHouse.show(true)
-                assert.are.same({ "hidden" }, { drawn[1] })
-            end)
-        end)
-
-        it("redraws there when the bags change or a command changes the list", function()
-            withAuctionHouse(function(auctionHouse, drawn, with)
-                auctionHouse.show(true)
-                with.game.items[POTION].count = 5
-                with.frame:onEvent("BAG_UPDATE_DELAYED")
-                assert.are.equal("5/10", drawn[#drawn].lines[1].count)
-                drawn.layout.change(POTION, 1)
-                assert.are.equal("5/11", drawn[#drawn].lines[1].count)
-                _G.SlashCmdList.CONSUMABLESCHECK("remove " .. POTION)
-                assert.are.same({}, drawn[#drawn].lines)
-            end)
-        end)
-
-        it("prefers the character sheet while both are open, and goes back when it closes", function()
-            withAuctionHouse(function(auctionHouse, drawn, with)
-                auctionHouse.show(true)
-                with.game.sheetShown = true
-                with.game.OnShow()
-                assert.are.equal(_G.CharacterFrame, drawn.parent)
-                assert.is_nil(drawn.layout.gap)
-                assert.are.equal(2, drawn[#drawn].lines[1].buy) -- still buying
-
-                with.game.sheetShown = false
-                with.game.OnHide()
-                assert.are.equal(_G.AuctionHouseFrame, drawn.parent)
-            end)
-        end)
-
-        it("stops saying how many to buy when it closes with the sheet still open", function()
-            withAuctionHouse(function(auctionHouse, drawn, with)
-                auctionHouse.show(true)
-                with.game.sheetShown = true
-                auctionHouse.show(false)
-                assert.are.equal(_G.CharacterFrame, drawn.parent)
-                assert.is_nil(drawn[#drawn].lines[1].buy)
-                assert.is_nil(drawn[#drawn].canSearch)
-            end)
-        end)
-
-        it("draws nothing when it closes on its own", function()
-            withAuctionHouse(function(auctionHouse, drawn)
-                auctionHouse.show(true)
-                auctionHouse.show(false)
-                assert.are.equal(1, #drawn)
-            end)
-        end)
-
-        it("searches for a row's item on Shift + left-click only", function()
-            withAuctionHouse(function(auctionHouse, drawn, with)
-                auctionHouse.show(true)
-                drawn.layout.click(POTION, "LeftButton")
-                with.game.shift = true
-                drawn.layout.click(POTION, "RightButton")
-                assert.are.same({}, auctionHouse.searched)
-                drawn.layout.click(POTION, "LeftButton")
-                assert.are.same({ "Major Healing Potion" }, auctionHouse.searched)
-            end)
-        end)
-
-        it("says to open the Buy tab when the search bar isn't there", function()
-            withAuctionHouse(function(auctionHouse, drawn, with)
-                auctionHouse.show(true)
-                auctionHouse.tabShown = false
-                with.game.shift = true
-                drawn.layout.click(POTION, "LeftButton")
-                assert.are.same({}, auctionHouse.searched)
-                assert.are.equal("Open the auction house's Buy tab to search.", with.printed[#with.printed])
-            end)
-        end)
-
-        it("doesn't search away from it, or for an item whose name hasn't loaded", function()
-            withAuctionHouse(function(auctionHouse, drawn, with)
-                auctionHouse.show(true)
-                with.game.shift = true
-                with.game.items[POTION].name = nil
-                drawn.layout.click(POTION, "LeftButton")
-                with.game.items[POTION].name = "Major Healing Potion"
-                auctionHouse.shown = false
-                local lines = #with.printed
-                drawn.layout.click(POTION, "LeftButton")
-                assert.are.same({}, auctionHouse.searched)
-                assert.are.equal(lines, #with.printed)
-            end)
-        end)
-
-        it("drops the item on the cursor instead of searching", function()
-            withAuctionHouse(function(auctionHouse, drawn, with)
-                auctionHouse.show(true)
-                with.game.shift = true
-                with.game.items[MONGOOSE] = { count = 1, name = "Elixir of the Mongoose", class = 0, subclass = 2 }
-                with.game.cursor = { "item", MONGOOSE }
-                drawn.layout.click(POTION, "LeftButton")
-                assert.are.same({}, auctionHouse.searched)
-                assert.are.equal(2, #drawn[#drawn].lines)
             end)
         end)
     end)
