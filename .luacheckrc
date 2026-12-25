@@ -14,7 +14,6 @@ globals = {
 
 -- WoW API the addon reads. Add each new API here when Core.lua starts using it.
 read_globals = {
-    "AuctionHouseFrame",
     "BackdropTemplateMixin",
     "C_AddOns",
     "C_ClassTalents",
@@ -55,6 +54,6 @@ files["spec/"] = {
     globals = { "CreateFrame", "print", "ConsumablesCheckDB", "CharacterFrame", "C_Item", "UnitClass", "BackdropTemplateMixin", "C_ClassTalents", "C_Traits",
         "UnitName", "GetNormalizedRealmName", "Minimap", "ToggleCharacter", "GameTooltip",
         "ConsumablesCheck_OnAddonCompartmentClick", "UIParent",
-        "C_UnitAuras", "C_PaperDollInfo", "AuctionHouseFrame", "GetInventoryItemID", "InCombatLockdown", "IsShiftKeyDown", "GetCursorInfo", "ClearCursor", "MenuUtil",
+        "C_UnitAuras", "C_PaperDollInfo", "GetInventoryItemID", "InCombatLockdown", "IsShiftKeyDown", "GetCursorInfo", "ClearCursor", "MenuUtil",
         "Settings", "CreateSettingsButtonInitializer" },
 }
