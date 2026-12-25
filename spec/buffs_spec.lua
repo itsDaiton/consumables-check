@@ -41,6 +41,14 @@ describe("Buffs.kind", function()
         end
     )
 
+    it("tracks a learned item by its spell, unless the game's type already says how", function()
+        local learned = { [8410] = true, [20452] = true, [20748] = true }
+        assert.are.equal("spell", Buffs.kind(0, 8, 8410, learned)) -- R.O.I.D.S.
+        assert.are.equal("wellfed", Buffs.kind(0, 5, 20452, learned)) -- Smoked Desert Dumplings
+        assert.are.equal("weapon", Buffs.kind(0, 8, 20748, learned)) -- Brilliant Mana Oil
+        assert.is_nil(Buffs.kind(0, 8, 8411, learned))
+    end)
+
     it("doesn't track potions, bandages or anything that isn't a consumable", function()
         assert.is_nil(Buffs.kind(0, 1)) -- potion
         assert.is_nil(Buffs.kind(0, 7)) -- bandage
@@ -94,6 +102,18 @@ describe("Buffs.collect and Buffs.active", function()
         it("can't tell when the game doesn't say what is on your weapons", function()
             assert.is_nil(Buffs.active("weapon", nil, Buffs.collect({})))
         end)
+    end)
+
+    it("calls a buff lasting from ten minutes on", function()
+        local lasting = Buffs.collect({
+            { name = "Rage of Ages", spellID = 10667, duration = 3600 },
+            { name = "Juju Ember", spellID = 16326, duration = 600 },
+            { name = "Almost", spellID = 1, duration = 599 },
+            { name = "Fire Protection", spellID = 17543, duration = 120 },
+            { name = "Until cancelled", spellID = 2, duration = 0 },
+            { name = "No duration", spellID = 3 },
+        }).lasting
+        assert.are.same({ [10667] = true, [16326] = true }, lasting)
     end)
 
     it("can't tell before the item's spell has loaded, or for an untracked item", function()

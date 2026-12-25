@@ -9,6 +9,9 @@ carry and how many you want.
 - The line under the title sums it up: **All stocked**, or how many consumables are missing.
 - **buff missing** in red marks a flask, elixir or food whose buff isn't on you. Buffs aren't read during combat, so
   the tags catch up when the fight ends.
+- Other items with a buff of ten minutes or more, such as scrolls and the Blasted Lands items, get that tag too, once
+  the checklist has seen their buff. Use the item, open the checklist while its buff is on, and it knows from then on,
+  for all your characters.
 - **not on weapon** in red marks a sharpening stone, weightstone, oil or poison while a weapon you hold has nothing
   on it. Any of them counts, not just the one on your list. With two weapons, both need one.
 - **7 in bank** in yellow, on a row you're short on, says how many you could fetch. The row stays red until they're in

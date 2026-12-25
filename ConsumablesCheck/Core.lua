@@ -2,7 +2,7 @@
 local addonName, ns = ...
 local L = ns.L
 
-local DB_VERSION = 4
+local DB_VERSION = 5
 
 local function newDefaults()
     return {
@@ -14,12 +14,14 @@ local function newDefaults()
         minimap = { angle = 225, hidden = false },
         -- Version 3: panel, where the panel was dragged to ({ point, relativePoint, x, y }). It has no
         -- default: nil means docked next to the character sheet.
+        -- Version 5: the items seen to leave a lasting buff ({ [itemID] = true }).
+        lasting = {},
     }
 end
 
 -- Fills in anything missing from the saved table and keeps everything already there. That is also the
 -- whole migration up to version 3: version 2 only added minimap, and version 3's panel starts out nil
--- (docked). Version 4 reshapes the lists, below.
+-- (docked). Version 4 reshapes the lists, below. Version 5 only added lasting.
 function ns.InitDB(saved)
     local db = type(saved) == "table" and saved or {}
     for key, value in pairs(newDefaults()) do
@@ -208,24 +210,28 @@ local function readAuras()
         if not aura then
             break
         end
-        buffs[#buffs + 1] = { name = aura.name, spellID = aura.spellId }
+        buffs[#buffs + 1] = { name = aura.name, spellID = aura.spellId, duration = aura.duration }
     end
     auras = ns.Buffs.collect(buffs, readHands())
 end
 
 -- Whether an item's buff is on you: true, false, or nil (not tracked, buffs not read yet, or the item's use
 -- spell not loaded yet; then ask for it, and ITEM_DATA_LOAD_RESULT redraws). Also returns the item's kind.
+-- Learns on the way: an item that isn't tracked but whose lasting buff is on you is tracked from now on.
 local function buffOf(itemID)
     if not auras then
         return nil
     end
     local _, _, _, _, _, classID, subclassID = C_Item.GetItemInfoInstant(itemID)
-    local kind = ns.Buffs.kind(classID, subclassID, itemID)
+    local kind = ns.Buffs.kind(classID, subclassID, itemID, ns.db.lasting)
     local spellID
-    if kind == "spell" and C_Item.GetItemSpell then
+    if (kind == "spell" or not kind) and C_Item.GetItemSpell then
         spellID = select(2, C_Item.GetItemSpell(itemID))
         if not spellID then
             requestItem(itemID)
+        elseif not kind and auras.lasting[spellID] then
+            ns.db.lasting[itemID] = true
+            kind = "spell"
         end
     end
     return ns.Buffs.active(kind, spellID, auras), kind

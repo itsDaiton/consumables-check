@@ -29,7 +29,7 @@ The saved table:
 
 ```lua
 ConsumablesCheckDB = {
-  version = 4,                                     -- for migrations; 2 minimap, 3 panel, 4 rows
+  version = 5,                                     -- for migrations; 2 minimap, 3 panel, 4 rows, 5 lasting
   enabled = true,
   lists = {
     ["WARRIOR:Fury"] = {                           -- rows; any item of a row counts (#76)
@@ -41,6 +41,7 @@ ConsumablesCheckDB = {
   minimap = { angle = 225, hidden = false },       -- the minimap button, account-wide (#63)
   panel = { point = "TOPLEFT", relativePoint = "BOTTOMLEFT", x = 812, y = 640 },
                                                    -- where the panel was dragged; nil = docked (#32)
+  lasting = { [8410] = true },                     -- items seen to leave a lasting buff (#108)
 }
 ```
 

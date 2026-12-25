@@ -1,5 +1,4 @@
--- Which consumables leave a buff on you or go on your weapons, and whether it's on. Pure Lua: Core.lua reads
--- the
+-- Which consumables leave a buff on you or go on your weapons, and whether it's on. Pure Lua: Core.lua reads the
 -- item types, use spells, your buffs and your weapons from the game and passes them in.
 local _, ns = ...
 local L = ns.L
@@ -22,8 +21,7 @@ local LIKE_ELIXIRS = {
 }
 
 -- Items that go on a weapon. The game files them as "Other" consumables (0, 8), a type that can also hold
--- items
--- that don't, so their class can't tell. One missing here gets no tag.
+-- items that don't, so their class can't tell. One missing here gets no tag.
 local ON_WEAPON = {}
 for _, itemID in ipairs({
     -- Sharpening stones: Rough, Coarse, Heavy, Solid, Dense, Elemental, Consecrated
@@ -82,22 +80,24 @@ for _, itemID in ipairs({
     ON_WEAPON[itemID] = true
 end
 
+-- A buff this long, in seconds, is one to keep up. Shorter ones, such as a protection potion's two minutes, are
+-- for a single fight.
+local LASTING = 10 * 60
+
 -- Item class of a weapon. A shield or a held off-hand item is another class.
 local WEAPON = 2
 
 -- "spell", "wellfed", "weapon", or nil for an item whose buff isn't tracked (potions, bandages, anything
--- else).
-function Buffs.kind(classID, subclassID, itemID)
+-- else). learned, optional: { [itemID] = true } for items seen to leave a lasting buff with their use spell's ID.
+function Buffs.kind(classID, subclassID, itemID, learned)
     if ON_WEAPON[itemID] then
         return "weapon"
     end
     if LIKE_ELIXIRS[itemID] then
         return "spell"
     end
-    if classID ~= CONSUMABLE then
-        return nil
-    end
-    return KINDS[subclassID]
+    local kind = classID == CONSUMABLE and KINDS[subclassID]
+    return kind or (learned and learned[itemID] and "spell") or nil
 end
 
 -- Whether every weapon you hold has an oil, stone or poison on it; nil when you hold none.
@@ -111,13 +111,17 @@ local function allEnchanted(held)
     return all
 end
 
--- Turns your buffs, { name, spellID } each, into sets to look them up by spell ID and by name.
+-- Turns your buffs, { name, spellID, duration } each, into sets to look them up by spell ID and by name, and a
+-- set of the lasting ones' spell IDs. duration: how long the whole buff lasts, in seconds; 0 when it never ends.
 -- held, optional: what is in your main and off hand, { classID, enchanted } each.
 function Buffs.collect(buffs, held)
-    local auras = { spellIDs = {}, names = {}, weapons = allEnchanted(held or {}) }
+    local auras = { spellIDs = {}, names = {}, lasting = {}, weapons = allEnchanted(held or {}) }
     for _, buff in ipairs(buffs) do
         auras.spellIDs[buff.spellID] = true
         auras.names[buff.name] = true
+        if (buff.duration or 0) >= LASTING then
+            auras.lasting[buff.spellID] = true
+        end
     end
     return auras
 end
