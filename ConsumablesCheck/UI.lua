@@ -105,7 +105,7 @@ end
 -- sheet, so the game shows and hides it with the sheet. Where it sits is separate: docked next to the sheet,
 -- or, once dragged by its header, anchored to the screen (UIParent) where it was dropped.
 -- Fits the longest preset name (Dirge's Kickin' Chimaerok Chops, about 200 px) next to the tag, the bank and the count.
-local PANEL_WIDTH = 455
+local PANEL_WIDTH = 465
 local PADDING = 10
 -- The header is two lines: the title with the buttons, then the list's name with the status.
 local HEADER_HEIGHT = 54
@@ -116,6 +116,8 @@ local PICKER_WIDTH = 205
 local ROW_HEIGHT = 24
 local ICON_SIZE = 20
 local COUNT_WIDTH = 55
+-- The column of the bank labels. Fits "999 in bank".
+local BANK_WIDTH = 76
 local EMPTY_HEIGHT = 48
 -- The line at the bottom with the drop hint, Export and Import.
 local FOOTER_HEIGHT = 28
@@ -549,11 +551,13 @@ local function getRow(index)
     -- Empty unless the row is short and the bank has some.
     row.bankTag = row:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
     row.bankTag:SetPoint("RIGHT", row.count, "LEFT", -4, 0)
+    row.bankTag:SetWidth(BANK_WIDTH)
+    row.bankTag:SetJustifyH("RIGHT")
+    row.bankTag:SetWordWrap(false)
     row.bankTag:SetTextColor(unpack(YELLOW))
 
     -- Empty unless the item's buff isn't on you; empty text has no width, so the name then reaches past it.
     row.buffTag = row:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
-    row.buffTag:SetPoint("RIGHT", row.bankTag, "LEFT", -4, 0)
     row.buffTag:SetTextColor(unpack(RED))
 
     row.name = row:CreateFontString(nil, "ARTWORK", "GameFontHighlight")
@@ -577,13 +581,15 @@ local function getRow(index)
 end
 
 -- Puts a line on its row. While editing, the controls take the place of the count and the tags, and
--- the name reaches up to them.
-local function drawLine(row, line)
+-- the name reaches up to them. bankColumn: whether any row has a bank label; then every row keeps room for one, so
+-- the buff tags line up.
+local function drawLine(row, line, bankColumn)
     row.line = line
     row.icon:SetTexture(line.icon)
     row.name:SetText(line.name)
     row.name:SetTextColor(unpack(line.loaded and WHITE or GREY))
     row.name:SetPoint("RIGHT", editing and row.controls or row.buffTag, "LEFT", -4, 0)
+    row.buffTag:SetPoint("RIGHT", bankColumn and row.bankTag or row.count, "LEFT", -4, 0)
     row.count:SetText(line.count)
     row.count:SetTextColor(unpack(line.stocked and GREEN or RED))
     row.buffTag:SetText(line.noBuff and (line.onWeapon and L.NOT_ON_WEAPON or L.BUFF_MISSING) or "")
@@ -634,8 +640,12 @@ function draw(model)
 
     panel.edit:SetText(editing and L.DONE or L.EDIT)
     arrangeButtons(#model.lines > 0, model.hasPreset, currentLayout.position ~= nil)
+    local bankColumn = false
+    for _, line in ipairs(model.lines) do
+        bankColumn = bankColumn or line.inBank ~= nil
+    end
     for index, line in ipairs(inOrder(model.lines)) do
-        drawLine(getRow(index), line)
+        drawLine(getRow(index), line, bankColumn)
     end
     for index = #model.lines + 1, #rowFrames do
         rowFrames[index]:Hide()

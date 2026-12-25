@@ -359,8 +359,8 @@ describe("UI.render", function()
             { title = "T", subtitle = "S", lines = { line("Dirge's Kickin' Chimaerok Chops", "12/12", true) } },
             {}
         )
-        assert.are.equal(455, panel().width)
-        assert.are.equal(435, rows()[1].width) -- 10 px of padding on each side
+        assert.are.equal(465, panel().width)
+        assert.are.equal(445, rows()[1].width) -- 10 px of padding on each side
     end)
 
     it("writes the rows in the game's normal font, not the small one", function()
@@ -406,6 +406,28 @@ describe("UI.render", function()
         short.inBank = nil
         UI.render({ title = "T", subtitle = "S", lines = { short } }, {})
         assert.are.equal("", row.bankTag.text)
+    end)
+
+    it("lines the buff tags up left of the bank labels, also on rows without one", function()
+        local banked, plain = line("A", "0/10", false), line("B", "0/6", false)
+        banked.inBank, banked.noBuff, plain.noBuff = 1, true, true
+        UI.render({ title = "T", subtitle = "S", lines = { banked, plain } }, {})
+        local first, second = rows()[1], rows()[2]
+        assert.are.equal(76, first.bankTag.width)
+        assert.are.equal(76, second.bankTag.width)
+        assert.are.equal(first.bankTag, first.buffTag.points.RIGHT[2])
+        assert.are.equal(second.bankTag, second.buffTag.points.RIGHT[2])
+    end)
+
+    it("puts the buff tags right next to the counts while no row has a bank label", function()
+        local banked, plain = line("A", "0/10", false), line("B", "0/6", false)
+        banked.inBank = 1
+        UI.render({ title = "T", subtitle = "S", lines = { banked, plain } }, {})
+        banked.inBank = nil
+        UI.render({ title = "T", subtitle = "S", lines = { banked, plain } }, {})
+        for _, row in ipairs({ rows()[1], rows()[2] }) do
+            assert.are.equal(row.count, row.buffTag.points.RIGHT[2])
+        end
     end)
 
     it("shows only the item's name on a slot row, without a marker for its other items", function()
@@ -890,7 +912,7 @@ describe("UI.render", function()
             render("Fury", function() end)
             local picker = panel().picker
             local _, _, _, left, y = unpack(picker.points.LEFT)
-            assert.is_true(left + picker.width <= 455 - 10 - 145) -- "12 consumables missing" is about 145 px
+            assert.is_true(left + picker.width <= 465 - 10 - 145) -- "12 consumables missing" is about 145 px
             assert.are.equal(select(5, unpack(panel().status.points.RIGHT)), y)
         end)
 
