@@ -51,7 +51,7 @@ One account-wide table, `ConsumablesCheckDB`:
 
 ```lua
 ConsumablesCheckDB = {
-  version = 4,
+  version = 5,
   enabled = true,                                  -- the panel, on or off
   lists = {
     ["WARRIOR:Fury"] = {                           -- class and talent tree
@@ -62,6 +62,7 @@ ConsumablesCheckDB = {
   overrides = { ["Name-Realm"] = "WARRIOR:Protection" }, -- set with /ccheck spec
   minimap = { angle = 225, hidden = false },
   panel = { point = "TOPLEFT", relativePoint = "BOTTOMLEFT", x = 812, y = 640 }, -- nil when docked
+  lasting = { [8410] = true },                     -- items seen to leave a lasting buff
 }
 ```
 
@@ -86,7 +87,9 @@ at once, so the addon only reacts to items it asked for itself.
 
 **Buffs.** An elixir's or flask's buff has the same spell ID as the item's use spell. Well Fed is matched by name.
 Juju Power and Juju Might work like elixirs, but the game files them as quest items, so `Buffs.lua` names them.
-Buffs are only read out of combat.
+For any other item on the list, `Core.lua` compares the use spell with your buffs each time it draws the panel. When
+one matches and lasts ten minutes or more, the item is saved in `lasting` and tracked from then on. The game only says
+how long a buff lasts once it's on you. Buffs are only read out of combat.
 
 **Weapons.** A stone, oil or poison goes on the weapon, not on you. `C_PaperDollInfo.GetTemporaryEnchantmentInfo` says
 which enchant a hand has, but not which item it came from, so any of them counts. The game files these items as

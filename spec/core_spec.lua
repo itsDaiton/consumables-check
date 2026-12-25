@@ -134,7 +134,7 @@ local function withFakeGame(run)
     _G.C_UnitAuras = {
         GetBuffDataByIndex = function(_, index)
             local buff = game.buffs[index]
-            return buff and { name = buff.name, spellId = buff.spellID }
+            return buff and { name = buff.name, spellId = buff.spellID, duration = buff.duration }
         end,
     }
     -- game.equipped and game.enchants: by inventory slot (16 main hand, 17 off hand), the item and enchant IDs.
@@ -240,10 +240,11 @@ describe("Core", function()
                 local ns = loadCore()
                 local db = ns.InitDB(nil)
                 assert.are.same({
-                    version = 4,
+                    version = 5,
                     enabled = true,
                     lists = {},
                     overrides = {},
+                    lasting = {},
                     minimap = { angle = 225, hidden = false },
                 }, db)
             end)
@@ -257,7 +258,7 @@ describe("Core", function()
                     lists = { ["WARRIOR:Fury"] = { [12451] = 3, [9206] = 2 }, ["WARRIOR:Arms"] = {} },
                 }
                 local db = ns.InitDB(saved)
-                assert.are.equal(4, db.version)
+                assert.are.equal(5, db.version)
                 -- Juju Power and Elixir of Greater Strength share a slot, but stay two rows until the next add.
                 assert.are.same(
                     { { items = { 9206 }, want = 2 }, { items = { 12451 }, want = 3 } },
@@ -276,13 +277,31 @@ describe("Core", function()
             end)
         end)
 
+        it("moves version 4 data to version 5, which has learned no buffs yet", function()
+            withFakeGame(function()
+                local ns = loadCore()
+                local rows = { { items = { 20452 }, want = 12 } }
+                local db = ns.InitDB({ version = 4, lists = { ["WARRIOR:Fury"] = rows } })
+                assert.are.equal(5, db.version)
+                assert.are.same({}, db.lasting)
+                assert.are.equal(rows, db.lists["WARRIOR:Fury"])
+            end)
+        end)
+
+        it("keeps what it has learned", function()
+            withFakeGame(function()
+                local db = loadCore().InitDB({ version = 5, lists = {}, lasting = { [8410] = true } })
+                assert.are.same({ [8410] = true }, db.lasting)
+            end)
+        end)
+
         it("moves version 2 data to version 3, which leaves the panel docked", function()
             withFakeGame(function()
                 local ns = loadCore()
                 local minimap = { angle = 90, hidden = true }
                 local saved = { version = 2, enabled = false, lists = {}, overrides = {}, minimap = minimap }
                 local db = ns.InitDB(saved)
-                assert.are.equal(4, db.version)
+                assert.are.equal(5, db.version)
                 assert.is_nil(db.panel)
                 assert.are.equal(minimap, db.minimap)
                 assert.is_false(db.enabled)
@@ -294,7 +313,7 @@ describe("Core", function()
                 local ns = loadCore()
                 local saved = { version = 1, enabled = true, lists = { ["WARRIOR:Fury"] = { [13446] = 10 } } }
                 local db = ns.InitDB(saved)
-                assert.are.equal(4, db.version)
+                assert.are.equal(5, db.version)
                 assert.are.same({ angle = 225, hidden = false }, db.minimap)
                 assert.are.same({ { items = { 13446 }, want = 10 } }, db.lists["WARRIOR:Fury"])
             end)
@@ -319,7 +338,7 @@ describe("Core", function()
                 local ns = loadCore()
                 frame:onEvent("ADDON_LOADED", addon.NAME)
                 assert.are.equal(ns.db, _G.ConsumablesCheckDB)
-                assert.are.equal(4, ns.db.version)
+                assert.are.equal(5, ns.db.version)
                 assert.are.equal("Consumables Check dev loaded.", printed[1])
             end)
         end)
@@ -448,7 +467,7 @@ describe("Core", function()
         -- inside it, and the game reported it loaded at once, which redrew the panel until the stack was full.
         it("ignores items other addons load, even during its own redraw", function()
             withFakeGame(function(frame, _, game)
-                game.items[POTION] = { count = 3, name = "Major Healing Potion" }
+                game.items[POTION] = { count = 3, name = "Major Healing Potion", spell = 17534 }
                 local ns, drawn = logIn(frame, { version = 1, lists = { ["WARRIOR:General"] = { [POTION] = 10 } } })
                 game.sheetShown = true
                 local draws = 0
@@ -577,7 +596,7 @@ describe("Core", function()
                 assert.are.same({ { items = { POTION }, want = 10 } }, ns.db.lists["WARRIOR:General"])
                 assert.is_false(ns.db.enabled)
                 assert.are.equal("WARRIOR:Fury", ns.db.overrides["Daiton-Realm"])
-                assert.are.equal(4, ns.db.version)
+                assert.are.equal(5, ns.db.version)
             end)
         end)
 
@@ -939,6 +958,86 @@ describe("Core", function()
                 game.buffs = { { name = "Juju Power", spellID = 16323 } }
                 frame:onEvent("UNIT_AURA", "player")
                 assert.is_false(drawn[#drawn].lines[1].noBuff)
+            end)
+        end)
+
+        describe("learned from use", function()
+            local ROIDS = 8410
+            -- Logs in with R.O.I.D.S. on the list and opens the sheet.
+            local function withRoids(test, prepare)
+                withFakeGame(function(frame, _, game)
+                    game.items[ROIDS] = { count = 5, name = "R.O.I.D.S.", class = 0, subclass = 8, spell = 10667 }
+                    game.sheetShown = true
+                    if prepare then
+                        prepare(game)
+                    end
+                    local row = { items = { ROIDS }, want = 5 }
+                    local ns, drawn = logIn(frame, { version = 4, lists = { ["WARRIOR:General"] = { row } } })
+                    game.OnShow()
+                    test(frame, game, drawn, ns)
+                end)
+            end
+            local function buff(duration)
+                return { { name = "Rage of Ages", spellID = 10667, duration = duration } }
+            end
+
+            it("tags an item once its lasting buff has been on you, and saves that", function()
+                withRoids(function(frame, game, drawn, ns)
+                    assert.is_false(drawn[#drawn].lines[1].noBuff)
+
+                    game.buffs = buff(3600)
+                    frame:onEvent("UNIT_AURA", "player")
+                    assert.is_false(drawn[#drawn].lines[1].noBuff)
+                    assert.are.same({ [ROIDS] = true }, ns.db.lasting)
+
+                    game.buffs = {}
+                    frame:onEvent("UNIT_AURA", "player")
+                    assert.is_true(drawn[#drawn].lines[1].noBuff)
+                end)
+            end)
+
+            it("counts the buff for a shared row in the same redraw that learns it", function()
+                withRoids(function(frame, game, drawn, ns)
+                    game.items[MONGOOSE] =
+                        { count = 0, name = "Elixir of the Mongoose", class = 0, subclass = 2, spell = 17538 }
+                    ns.db.lists["WARRIOR:General"][1].items = { MONGOOSE, ROIDS }
+                    game.buffs = buff(3600)
+                    frame:onEvent("UNIT_AURA", "player")
+                    assert.is_false(drawn[#drawn].lines[1].noBuff)
+                end)
+            end)
+
+            it("doesn't learn a short buff", function()
+                withRoids(function(frame, game, drawn, ns)
+                    game.buffs = buff(120)
+                    frame:onEvent("UNIT_AURA", "player")
+                    game.buffs = {}
+                    frame:onEvent("UNIT_AURA", "player")
+                    assert.is_false(drawn[#drawn].lines[1].noBuff)
+                    assert.are.same({}, ns.db.lasting)
+                end)
+            end)
+
+            it("doesn't save the items it knows anyway", function()
+                withRoids(function(_, _, _, ns)
+                    assert.are.same({}, ns.db.lasting)
+                end, function(game)
+                    game.items[ROIDS].subclass = 2 -- an elixir
+                    game.buffs = buff(3600)
+                end)
+            end)
+
+            it("asks for an item whose spell hasn't loaded, and learns when it arrives", function()
+                withRoids(function(frame, game, _, ns)
+                    assert.are.same({ ROIDS }, game.requested)
+                    assert.are.same({}, ns.db.lasting)
+                    game.items[ROIDS].spell = 10667
+                    frame:onEvent("ITEM_DATA_LOAD_RESULT", ROIDS, true)
+                    assert.are.same({ [ROIDS] = true }, ns.db.lasting)
+                end, function(game)
+                    game.items[ROIDS].spell = nil
+                    game.buffs = buff(3600)
+                end)
             end)
         end)
 
