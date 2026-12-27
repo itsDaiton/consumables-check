@@ -101,18 +101,18 @@ local function chooseSpec(action, db, spec)
 end
 
 -- /ccheck preset: puts the active list's preset on it (Presets.add) and says what changed.
-local function addPreset(tier, db, listKey)
+local function addPreset(tier, lists, listKey)
     local preset = ns.Presets.LISTS[listKey]
     if not preset then
         return L.PRESET_NONE
     end
-    local list = db.lists[listKey] or {}
+    local list = lists[listKey] or {}
     local added, skipped, swapped, removed = ns.Presets.add(list, preset, tier, ns.Slots.groupOf)
     local name = L.PRESET_TIERS[tier]
     if added + swapped + removed == 0 then
         return L.PRESET_NOTHING:format(name)
     end
-    db.lists[listKey] = list
+    lists[listKey] = list
     local counts = { { L.PRESET_ADDED, added }, { L.PRESET_SWAPPED, swapped }, { L.PRESET_REMOVED, removed } }
     local changes = {}
     for _, change in ipairs(counts) do
@@ -175,7 +175,8 @@ end
 -- Carries out what the player typed after /ccheck and returns the line to print in chat.
 -- db: the saved table. listKey: the active list, for example "WARRIOR:Fury" (from Spec.listKey).
 -- itemLink(itemID), optional: the item's link for the message; without it the message names the ID.
--- spec, for /ccheck spec: { classFile, character ("Name-Realm"), trees (from Spec.trees, or nil) }.
+-- spec: { classFile, character ("Name-Realm"), trees (from Spec.trees, or nil) }. The character says whose lists
+-- to change (Lists.of), the shared ones without it; /ccheck spec needs all three.
 -- A refused command changes nothing, and an empty list is only saved once something is added to it.
 -- /ccheck list needs item counts, so Core.lua answers it with listText instead.
 function Commands.handle(text, db, listKey, itemLink, spec)
@@ -201,21 +202,22 @@ function Commands.handle(text, db, listKey, itemLink, spec)
     if action.action == "spec" then
         return chooseSpec(action, db, spec)
     end
+    local lists = ns.Lists.of(db, spec and spec.character)
     if action.action == "preset" then
-        return addPreset(action.tier, db, listKey)
+        return addPreset(action.tier, lists, listKey)
     end
     local item = (itemLink and itemLink(action.itemID)) or L.ITEM_ID:format(action.itemID)
     if action.action == "add" then
-        local list = db.lists[listKey] or {}
+        local list = lists[listKey] or {}
         local ok, refused = ns.Inventory.setWant(list, action.itemID, action.count, ns.Slots.groupOf)
         if not ok then
             return L[REFUSALS[refused]]
         end
-        db.lists[listKey] = list
+        lists[listKey] = list
         return L.ADDED:format(item, action.count)
     end
     if action.action == "remove" then
-        local list = db.lists[listKey]
+        local list = lists[listKey]
         local row = list and ns.Inventory.remove(list, action.itemID)
         if row then
             local rest = others({ itemID = action.itemID, items = row.items })
@@ -253,18 +255,19 @@ local function isConsumable(id, classID, stackSize)
     return not (NOT_CONSUMABLE[classID] or MIXED[classID] and stackSize == 1)
 end
 
--- An item dropped on the panel: adds it to the list and returns what to say in chat. itemLink as for handle.
+-- An item dropped on the panel: adds it to the list and returns what to say in chat. lists: the character's
+-- lists (Lists.of). itemLink as for handle.
 -- classID, stackSize: the item's class and how many fit in one bag slot. What isn't a consumable is refused,
 -- except what a preset uses: the game files a warlock's spellstone and firestone as armor.
-function Commands.drop(id, db, listKey, itemLink, classID, stackSize)
+function Commands.drop(id, lists, listKey, itemLink, classID, stackSize)
     if not isConsumable(id, classID, stackSize) then
         return L.NOT_CONSUMABLE:format(names({ id }, itemLink))
     end
-    local list = db.lists[listKey] or {}
+    local list = lists[listKey] or {}
     local preset = ns.Presets.LISTS[listKey]
     local want = preset and ns.Presets.wantFor(preset, id, ns.Slots.groupOf) or DROP_WANT
     local result, row = ns.Inventory.addItem(list, id, want, ns.Slots.groupOf)
-    db.lists[listKey] = list
+    lists[listKey] = list
     local item = names({ id }, itemLink)
     if result == "present" then
         return L.ALREADY_ON_LIST:format(item)

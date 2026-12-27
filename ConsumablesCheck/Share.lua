@@ -95,13 +95,13 @@ function Share.preview(text, list)
     return true, L.IMPORT_REPLACES:format(#list, #new)
 end
 
--- Replaces the list saved under listKey with the one text holds. Returns what to say in chat; a text that can't
--- be read changes nothing.
-function Share.import(text, db, listKey, listName)
+-- Replaces the list under listKey in lists (Lists.of) with the one text holds. Returns what to say in chat; a
+-- text that can't be read changes nothing.
+function Share.import(text, lists, listKey, listName)
     local new, reason = Share.decode(text)
     if not new then
         return L[REFUSALS[reason]]
     end
-    db.lists[listKey] = new
+    lists[listKey] = new
     return L.IMPORTED:format(listName, #new)
 end

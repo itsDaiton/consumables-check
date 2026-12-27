@@ -2,7 +2,7 @@
 local addonName, ns = ...
 local L = ns.L
 
-local DB_VERSION = 5
+local DB_VERSION = 6
 
 local function newDefaults()
     return {
@@ -16,12 +16,15 @@ local function newDefaults()
         -- default: nil means docked next to the character sheet.
         -- Version 5: the items seen to leave a lasting buff ({ [itemID] = true }).
         lasting = {},
+        -- Version 6: the characters that have had their own lists (Lists.lua), by "Name-Realm".
+        characters = {},
     }
 end
 
 -- Fills in anything missing from the saved table and keeps everything already there. That is also the
 -- whole migration up to version 3: version 2 only added minimap, and version 3's panel starts out nil
--- (docked). Version 4 reshapes the lists, below. Version 5 only added lasting.
+-- (docked). Version 4 reshapes the lists, below. Versions 5 and 6 only added lasting and
+-- characters.
 function ns.InitDB(saved)
     local db = type(saved) == "table" and saved or {}
     for key, value in pairs(newDefaults()) do
@@ -126,12 +129,23 @@ local function readTalentNodes()
     return nodes
 end
 
+-- This character as "Name-Realm", or nil while the game can't say: it has no realm yet when the addon loads.
+local function thisCharacter()
+    local name, realm = UnitName("player"), GetNormalizedRealmName()
+    return name and realm and ns.Spec.characterKey(name, realm)
+end
+
+-- The lists this character uses, its own or the shared ones.
+local function myLists()
+    return ns.Lists.of(ns.db, thisCharacter())
+end
+
 -- What the spec rules need about this character: { classFile, character ("Name-Realm"), trees }.
 local function readSpec()
     local _, classFile = UnitClass("player")
     return {
         classFile = classFile,
-        character = ns.Spec.characterKey(UnitName("player"), GetNormalizedRealmName()),
+        character = thisCharacter(),
         trees = ns.Spec.trees(classFile, readTalentNodes()),
     }
 end
@@ -241,7 +255,7 @@ end
 
 local function activeModel()
     local key, how = activeList(readSpec())
-    local rows = ns.Inventory.check(ns.db.lists[key] or {}, countItem, countBank)
+    local rows = ns.Inventory.check(myLists()[key] or {}, countItem, countBank)
     for _, row in ipairs(rows) do
         row.buff, row.onWeapon = rowBuff(row.items)
     end
@@ -272,7 +286,7 @@ local SHIFT_STEP = 5
 -- A click on a row's - or +: direction is -1 or 1.
 local function changeWant(itemID, direction)
     local shift = IsShiftKeyDown and IsShiftKeyDown()
-    local list = ns.db.lists[activeList(readSpec())]
+    local list = myLists()[activeList(readSpec())]
     if list then
         ns.Inventory.changeWant(list, itemID, direction * (shift and SHIFT_STEP or 1))
         ns.Refresh()
@@ -293,7 +307,7 @@ local function dropItem()
     local classID = select(6, C_Item.GetItemInfoInstant(itemID))
     local stackSize = C_Item.GetItemInfo and select(8, C_Item.GetItemInfo(itemID))
     local listKey = activeList(readSpec())
-    print(ns.Commands.drop(itemID, ns.db, listKey, C_Item.GetItemNameByID, classID, stackSize))
+    print(ns.Commands.drop(itemID, myLists(), listKey, C_Item.GetItemNameByID, classID, stackSize))
     ns.Refresh()
 end
 
@@ -320,7 +334,7 @@ local function pickPreset(owner)
         menu:CreateTitle(L.PRESET_TITLE)
         for _, tier in ipairs(TIERS) do
             menu:CreateRadio(L.PRESET_TIERS[tier], function()
-                return ns.Presets.has(ns.db.lists[key] or {}, ns.Presets.LISTS[key], tier, ns.Slots.groupOf)
+                return ns.Presets.has(myLists()[key] or {}, ns.Presets.LISTS[key], tier, ns.Slots.groupOf)
             end, function()
                 runCommand("preset " .. tier)
             end)
@@ -331,17 +345,18 @@ end
 -- A click on Export: shows the list as text, to copy.
 local function exportList()
     local key = activeList(readSpec())
-    ns.ShareWindow.export(listName(key), ns.Share.encode(ns.db.lists[key] or {}))
+    ns.ShareWindow.export(listName(key), ns.Share.encode(myLists()[key] or {}))
 end
 
 -- A click on Import: asks for a text and puts its list in place of the one that shows now, even if another one
 -- shows by the time the player confirms.
 local function importList()
     local key = activeList(readSpec())
+    local lists = myLists()
     ns.ShareWindow.import(listName(key), function(text)
-        return ns.Share.preview(text, ns.db.lists[key] or {})
+        return ns.Share.preview(text, lists[key] or {})
     end, function(text)
-        print(ns.Share.import(text, ns.db, key, listName(key)))
+        print(ns.Share.import(text, lists, key, listName(key)))
         if CharacterFrame:IsShown() then
             ns.Refresh()
         end
@@ -388,7 +403,7 @@ function runCommand(text)
     end
     local key = activeList(spec)
     if action and action.action == "list" then
-        local rows, summary = ns.Inventory.check(ns.db.lists[key] or {}, countItem)
+        local rows, summary = ns.Inventory.check(myLists()[key] or {}, countItem)
         print(ns.Commands.listText(subtitle(), rows, summary, itemLink, ns.Presets.LISTS[key] ~= nil))
         return
     end
@@ -434,6 +449,15 @@ local settingsHandlers = {
     setMinimapShown = function(on)
         if on == ns.db.minimap.hidden then
             runCommand("minimap")
+        end
+    end,
+    isSeparate = function()
+        return ns.Lists.isSeparate(ns.db, thisCharacter())
+    end,
+    setSeparate = function(on)
+        ns.Lists.setSeparate(ns.db, thisCharacter(), on)
+        if CharacterFrame:IsShown() then
+            ns.Refresh()
         end
     end,
     dock = function()
