@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.16.0](https://github.com/itsDaiton/consumables-check/compare/v0.15.0...v0.16.0) (2026-12-25)
+
+
+### Features
+
+* CC-108 learn which items leave a lasting buff ([#138](https://github.com/itsDaiton/consumables-check/issues/138)) ([673f4b6](https://github.com/itsDaiton/consumables-check/commit/673f4b6fe367121f3c9fa931130479f682b06ab5))
+
+
+### Bug Fixes
+
+* line up the buff and bank labels ([#141](https://github.com/itsDaiton/consumables-check/issues/141)) ([36787d6](https://github.com/itsDaiton/consumables-check/commit/36787d6293fae2d24447c90f56001da296d4e79a))
+* take the checklist off the auction house ([#140](https://github.com/itsDaiton/consumables-check/issues/140)) ([7b4db11](https://github.com/itsDaiton/consumables-check/commit/7b4db11327be0f65558ebefd521222256b7e5871))
+
 ## [0.15.0](https://github.com/itsDaiton/consumables-check/compare/v0.14.0...v0.15.0) (2026-12-24)
 
 
