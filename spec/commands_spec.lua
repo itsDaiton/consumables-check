@@ -92,14 +92,22 @@ end)
 -- Locale, Inventory and Commands share one ns, as they do in the game.
 local function loadAll()
     local ns = {}
-    for _, file in ipairs({ "Locale.lua", "Inventory.lua", "Slots.lua", "Spec.lua", "Presets.lua", "Commands.lua" }) do
+    for _, file in ipairs({
+        "Locale.lua",
+        "Inventory.lua",
+        "Slots.lua",
+        "Spec.lua",
+        "Lists.lua",
+        "Presets.lua",
+        "Commands.lua",
+    }) do
         addon.load(file, ns)
     end
     return ns
 end
 
 local function newDB()
-    return { enabled = true, lists = {}, overrides = {}, minimap = { angle = 225, hidden = false } }
+    return { enabled = true, lists = {}, characters = {}, overrides = {}, minimap = { angle = 225, hidden = false } }
 end
 
 -- What Core.lua knows about the character for /ccheck spec.
@@ -183,6 +191,21 @@ describe("Commands.handle", function()
         local db = newDB()
         assert.are.equal("item 13446: want 10.", Commands.handle("add 13446 10", db, "WARRIOR:Fury"))
         assert.are.same({ ["WARRIOR:Fury"] = { { items = { POTION }, want = 10 } } }, db.lists)
+    end)
+
+    it("changes only the character's own lists when it has them", function()
+        local db = newDB()
+        local shared = { items = { POTION }, want = 10 }
+        db.lists["WARRIOR:Arms"] = { shared }
+        db.characters["Daiton-Realm"] = { separate = true, lists = { ["WARRIOR:Arms"] = {} } }
+        local own = db.characters["Daiton-Realm"].lists
+        Commands.handle("add 13446 4", db, "WARRIOR:Fury", nil, warriorSpec())
+        assert.are.same({ { items = { POTION }, want = 4 } }, own["WARRIOR:Fury"])
+        Commands.handle("remove 13446", db, "WARRIOR:Fury", nil, warriorSpec())
+        assert.are.same({}, own["WARRIOR:Fury"])
+        Commands.handle("preset", db, "WARRIOR:Arms", nil, warriorSpec())
+        assert.is_true(#own["WARRIOR:Arms"] > 0)
+        assert.are.same({ ["WARRIOR:Arms"] = { { items = { POTION }, want = 10 } } }, db.lists)
     end)
 
     it("joins an item to the row of another item that fills the same slot", function()

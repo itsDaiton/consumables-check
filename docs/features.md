@@ -24,8 +24,9 @@ minimap button, use the [settings](#settings) or type `/ccheck`.
 
 ## One list per spec
 
-Each talent tree has its own list, shared by all your characters of that class. The tree with the most points
-picks the list, and a dual-spec swap or a respec switches it.
+Each talent tree has its own list, shared by all your characters of that class, unless a character has
+[separate lists](#separate-lists). The tree with the most points picks the list, and a dual-spec swap or a respec
+switches it.
 
 Before you spend points, or when two trees tie, you see the class's **General** list.
 
@@ -34,6 +35,15 @@ on it too. Your own list comes back when you close the character sheet or swap s
 
 To keep using another tree's list on one character, type `/ccheck spec prot`. That list is then
 marked **(your choice)**; `/ccheck spec auto` goes back.
+
+### Separate lists
+
+An alt may not need everything your main does. Tick **Separate lists for this character** in the [settings](#settings)
+while you play it, and it keeps lists of its own, for every talent tree and General. They start as a copy of the
+shared ones, and changes on either side stay there.
+
+Untick it to use the shared lists again. The character's own lists are kept, so ticking it later brings them back as
+you left them.
 
 ## Presets
 
@@ -85,8 +95,8 @@ list at the minimap takes the same clicks.
 
 ## Settings
 
-**Options > AddOns > Consumables Check** has a checkbox for the checklist and one for the minimap button, and a
-button that puts a moved checklist back next to the character sheet.
+**Options > AddOns > Consumables Check** has checkboxes for the checklist, the minimap button and this character's
+[separate lists](#separate-lists), and a button that puts a moved checklist back next to the character sheet.
 
 ## Commands
 

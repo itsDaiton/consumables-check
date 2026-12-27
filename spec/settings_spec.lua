@@ -70,25 +70,38 @@ describe("SettingsPage.create", function()
             setMinimapShown = function(on)
                 calls[#calls + 1] = { "minimap", on }
             end,
+            isSeparate = function()
+                return "separate?"
+            end,
+            setSeparate = function(on)
+                calls[#calls + 1] = { "separate", on }
+            end,
             dock = function()
                 calls[#calls + 1] = { "dock" }
             end,
         })
     end
 
-    it("registers a page named after the addon with two checkboxes, both on by default", function()
-        create()
-        assert.are.equal("Consumables Check", page.name)
-        assert.is_true(page.registered)
-        local names = {}
-        for i, setting in ipairs(page.checkboxes) do
-            names[i] = setting.name
-            assert.are.equal("boolean", setting.kind)
-            assert.is_true(setting.default)
+    it(
+        "registers a page named after the addon with three checkboxes, all but the separate lists on by default",
+        function()
+            create()
+            assert.are.equal("Consumables Check", page.name)
+            assert.is_true(page.registered)
+            local names, defaults = {}, {}
+            for i, setting in ipairs(page.checkboxes) do
+                names[i], defaults[i] = setting.name, setting.default
+                assert.are.equal("boolean", setting.kind)
+            end
+            assert.are.same(
+                { "Show the checklist", "Show the minimap button", "Separate lists for this character" },
+                names
+            )
+            assert.are.same({ true, true, false }, defaults)
+            assert.are_not.equal(page.checkboxes[1].variable, page.checkboxes[2].variable)
+            assert.are_not.equal(page.checkboxes[2].variable, page.checkboxes[3].variable)
         end
-        assert.are.same({ "Show the checklist", "Show the minimap button" }, names)
-        assert.are_not.equal(page.checkboxes[1].variable, page.checkboxes[2].variable)
-    end)
+    )
 
     it("reads and changes what each checkbox stands for", function()
         create()
@@ -96,7 +109,9 @@ describe("SettingsPage.create", function()
         assert.are.equal("minimap?", page.checkboxes[2].get())
         page.checkboxes[1].set(false)
         page.checkboxes[2].set(true)
-        assert.are.same({ { "shown", false }, { "minimap", true } }, calls)
+        assert.are.equal("separate?", page.checkboxes[3].get())
+        page.checkboxes[3].set(true)
+        assert.are.same({ { "shown", false }, { "minimap", true }, { "separate", true } }, calls)
     end)
 
     it("has a button that docks the checklist", function()

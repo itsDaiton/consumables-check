@@ -9,14 +9,16 @@ ns.SettingsPage = SettingsPage
 -- The page as the game knows it, once create has registered it.
 local page
 
--- A checkbox, on by default. A proxy setting keeps no value of its own: the game calls get to draw the
--- checkbox and set when the player clicks it, so the value has one home, the addon's saved data.
-local function addCheckbox(category, variable, name, tooltip, get, set)
-    local setting = Settings.RegisterProxySetting(category, variable, "boolean", name, true, get, set)
+-- A checkbox. default: its value when the player resets the page. A proxy setting keeps no value of its own: the
+-- game calls get to draw the checkbox and set when the player clicks it, so the value has one home, the addon's
+-- saved data.
+local function addCheckbox(category, variable, name, tooltip, default, get, set)
+    local setting = Settings.RegisterProxySetting(category, variable, "boolean", name, default, get, set)
     Settings.CreateCheckbox(category, setting, tooltip)
 end
 
--- handlers: { isShown(), setShown(on) for the checklist, isMinimapShown(), setMinimapShown(on), dock() }.
+-- handlers: { isShown(), setShown(on) for the checklist, isMinimapShown(), setMinimapShown(on),
+-- isSeparate(), setSeparate(on) for this character's own lists, dock() }.
 function SettingsPage.create(handlers)
     if not (Settings and Settings.RegisterProxySetting and CreateSettingsButtonInitializer) then
         return
@@ -27,6 +29,7 @@ function SettingsPage.create(handlers)
         "CONSUMABLESCHECK_SHOWN",
         L.SETTING_SHOWN,
         L.SETTING_SHOWN_TIP,
+        true,
         handlers.isShown,
         handlers.setShown
     )
@@ -35,8 +38,18 @@ function SettingsPage.create(handlers)
         "CONSUMABLESCHECK_MINIMAP",
         L.SETTING_MINIMAP,
         L.SETTING_MINIMAP_TIP,
+        true,
         handlers.isMinimapShown,
         handlers.setMinimapShown
+    )
+    addCheckbox(
+        category,
+        "CONSUMABLESCHECK_SEPARATE",
+        L.SETTING_SEPARATE,
+        L.SETTING_SEPARATE_TIP,
+        false,
+        handlers.isSeparate,
+        handlers.setSeparate
     )
     -- The last argument lets the options' search find the button.
     layout:AddInitializer(

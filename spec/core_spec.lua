@@ -208,7 +208,8 @@ local function loadCore()
 end
 
 -- Logs in with the given saved data and records what the panel is asked to draw.
-local function logIn(frame, saved)
+-- onSettings, optional: called with the settings page's handlers.
+local function logIn(frame, saved, onSettings)
     _G.ConsumablesCheckDB = saved
     local ns = loadCore()
     local drawn = {}
@@ -227,6 +228,9 @@ local function logIn(frame, saved)
     ns.MinimapButton.update = function(button)
         button.updates = button.updates + 1
     end
+    if onSettings then
+        ns.SettingsPage.create = onSettings
+    end
     frame:onEvent("ADDON_LOADED", addon.NAME)
     return ns, drawn
 end
@@ -238,11 +242,12 @@ describe("Core", function()
                 local ns = loadCore()
                 local db = ns.InitDB(nil)
                 assert.are.same({
-                    version = 5,
+                    version = 6,
                     enabled = true,
                     lists = {},
                     overrides = {},
                     lasting = {},
+                    characters = {},
                     minimap = { angle = 225, hidden = false },
                 }, db)
             end)
@@ -256,7 +261,7 @@ describe("Core", function()
                     lists = { ["WARRIOR:Fury"] = { [12451] = 3, [9206] = 2 }, ["WARRIOR:Arms"] = {} },
                 }
                 local db = ns.InitDB(saved)
-                assert.are.equal(5, db.version)
+                assert.are.equal(6, db.version)
                 -- Juju Power and Elixir of Greater Strength share a slot, but stay two rows until the next add.
                 assert.are.same(
                     { { items = { 9206 }, want = 2 }, { items = { 12451 }, want = 3 } },
@@ -275,13 +280,14 @@ describe("Core", function()
             end)
         end)
 
-        it("moves version 4 data to version 5, which has learned no buffs yet", function()
+        it("moves version 4 data to version 6, which has learned no buffs and has no separate lists yet", function()
             withFakeGame(function()
                 local ns = loadCore()
                 local rows = { { items = { 20452 }, want = 12 } }
                 local db = ns.InitDB({ version = 4, lists = { ["WARRIOR:Fury"] = rows } })
-                assert.are.equal(5, db.version)
+                assert.are.equal(6, db.version)
                 assert.are.same({}, db.lasting)
+                assert.are.same({}, db.characters)
                 assert.are.equal(rows, db.lists["WARRIOR:Fury"])
             end)
         end)
@@ -299,7 +305,7 @@ describe("Core", function()
                 local minimap = { angle = 90, hidden = true }
                 local saved = { version = 2, enabled = false, lists = {}, overrides = {}, minimap = minimap }
                 local db = ns.InitDB(saved)
-                assert.are.equal(5, db.version)
+                assert.are.equal(6, db.version)
                 assert.is_nil(db.panel)
                 assert.are.equal(minimap, db.minimap)
                 assert.is_false(db.enabled)
@@ -311,7 +317,7 @@ describe("Core", function()
                 local ns = loadCore()
                 local saved = { version = 1, enabled = true, lists = { ["WARRIOR:Fury"] = { [13446] = 10 } } }
                 local db = ns.InitDB(saved)
-                assert.are.equal(5, db.version)
+                assert.are.equal(6, db.version)
                 assert.are.same({ angle = 225, hidden = false }, db.minimap)
                 assert.are.same({ { items = { 13446 }, want = 10 } }, db.lists["WARRIOR:Fury"])
             end)
@@ -336,7 +342,7 @@ describe("Core", function()
                 local ns = loadCore()
                 frame:onEvent("ADDON_LOADED", addon.NAME)
                 assert.are.equal(ns.db, _G.ConsumablesCheckDB)
-                assert.are.equal(5, ns.db.version)
+                assert.are.equal(6, ns.db.version)
                 assert.are.equal("Consumables Check dev loaded.", printed[1])
             end)
         end)
@@ -594,7 +600,7 @@ describe("Core", function()
                 assert.are.same({ { items = { POTION }, want = 10 } }, ns.db.lists["WARRIOR:General"])
                 assert.is_false(ns.db.enabled)
                 assert.are.equal("WARRIOR:Fury", ns.db.overrides["Daiton-Realm"])
-                assert.are.equal(5, ns.db.version)
+                assert.are.equal(6, ns.db.version)
             end)
         end)
 
@@ -1125,6 +1131,101 @@ describe("Core", function()
                 local ns, handlers = open(frame, game, { version = 4, panel = { point = "CENTER", x = 0, y = 0 } })
                 handlers.dock()
                 assert.is_nil(ns.db.panel)
+            end)
+        end)
+    end)
+
+    describe("a character's own lists", function()
+        -- Logs in with one shared list and the sheet open, and gives the settings page's handlers too.
+        local function open(frame, game, saved)
+            local handlers
+            game.sheetShown = true
+            local ns, drawn = logIn(frame, saved, function(given)
+                handlers = given
+            end)
+            game.OnShow()
+            return ns, drawn, handlers
+        end
+
+        local function shared()
+            return { version = 5, lists = { ["WARRIOR:General"] = { { items = { 13446 }, want = 10 } } } }
+        end
+
+        it("shows and edits the copy, leaves the shared list alone, and comes back to it", function()
+            withFakeGame(function(frame, _, game)
+                local ns, drawn, handlers = open(frame, game, shared())
+                assert.is_false(handlers.isSeparate())
+                handlers.setSeparate(true)
+                assert.is_true(handlers.isSeparate())
+                drawn.layout.change(13446, -1)
+                _G.SlashCmdList.CONSUMABLESCHECK("add 13452 2")
+                assert.are.equal(2, #drawn[#drawn].lines)
+                assert.are.same(
+                    { { items = { 13446 }, want = 9 }, { items = { 13452 }, want = 2 } },
+                    ns.db.characters["Daiton-Realm"].lists["WARRIOR:General"]
+                )
+                assert.are.same({ { items = { 13446 }, want = 10 } }, ns.db.lists["WARRIOR:General"])
+
+                handlers.setSeparate(false)
+                assert.are.equal(1, #drawn[#drawn].lines)
+                drawn.layout.change(13446, 1)
+                assert.are.equal(11, ns.db.lists["WARRIOR:General"][1].want)
+            end)
+        end)
+
+        it("exports, imports, drops and prints the character's own list", function()
+            withFakeGame(function(frame, printed, game)
+                local ns, drawn, handlers = open(frame, game, shared())
+                handlers.setSeparate(true)
+                local own = ns.db.characters["Daiton-Realm"].lists
+                local exported, preview, import
+                ns.ShareWindow.export = function(_, text)
+                    exported = text
+                end
+                ns.ShareWindow.import = function(_, onPreview, onImport)
+                    preview, import = onPreview, onImport
+                end
+                game.items[13447] = { name = "Another potion", class = 0, subclass = 1 }
+                game.cursor = { "item", 13447 }
+                drawn.layout.drop()
+                assert.are.equal(2, #own["WARRIOR:General"])
+                own["WARRIOR:General"] = { { items = { 13446 }, want = 4 } }
+                drawn.layout.export()
+                assert.are.equal("CC1:13446x4", exported)
+                _G.SlashCmdList.CONSUMABLESCHECK("list")
+                assert.is_truthy(printed[#printed]:find("0/4", 1, true))
+                drawn.layout.import()
+                own["WARRIOR:General"] = {}
+                assert.are.same({ true, "This fills your empty list. Rows: 1." }, { preview("CC1:13452x3") })
+                import("CC1:13452x3")
+                assert.are.same({ { items = { 13452 }, want = 3 } }, own["WARRIOR:General"])
+                assert.are.same({ { items = { 13446 }, want = 10 } }, ns.db.lists["WARRIOR:General"])
+            end)
+        end)
+
+        it("puts the Preset menu's dot by the character's own list", function()
+            withFakeGame(function(frame, _, game)
+                game.talents = { { posX = 1020, ranks = 0 }, { posX = 5020, ranks = 31 }, { posX = 9080, ranks = 0 } }
+                local ns, drawn, handlers = open(frame, game, { version = 5 })
+                handlers.setSeparate(true)
+                drawn.layout.preset("the button")
+                local best = game.menu.entries[1]
+                best.select()
+                assert.is_nil(ns.db.lists["WARRIOR:Fury"])
+                assert.is_true(best.isSelected())
+                handlers.setSeparate(false)
+                assert.is_false(best.isSelected())
+            end)
+        end)
+
+        it("loads before the game knows the realm", function()
+            withFakeGame(function(frame)
+                _G.GetNormalizedRealmName = function() end
+                local handlers
+                logIn(frame, shared(), function(given)
+                    handlers = given
+                end)
+                assert.is_false(handlers.isSeparate())
             end)
         end)
     end)

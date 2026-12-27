@@ -109,6 +109,9 @@ ns.L = {
     SETTING_SHOWN_TIP = "Shows the checklist next to your character sheet. The same as /ccheck.",
     SETTING_MINIMAP = "Show the minimap button",
     SETTING_MINIMAP_TIP = "The same as /ccheck minimap.",
+    SETTING_SEPARATE = "Separate lists for this character",
+    SETTING_SEPARATE_TIP = "This character keeps its own lists. They start as a copy of the shared ones. "
+        .. "Turn it off to use the shared lists again; the character's own are kept.",
     SETTING_DOCK = "Checklist position",
     SETTING_DOCK_BUTTON = "Put it back",
     SETTING_DOCK_TIP = "Puts a moved checklist back next to the character sheet. The same as /ccheck dock.",

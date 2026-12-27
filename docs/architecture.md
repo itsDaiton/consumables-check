@@ -10,7 +10,7 @@ plain Lua that can be tested without the game.
 ```mermaid
 flowchart LR
   game([WoW Forever]) -->|events, item counts,<br/>talents, buffs| core[Core.lua]
-  core --> logic["Logic<br/>Spec · Inventory · Slots<br/>Presets · Buffs · Commands<br/>Share"]
+  core --> logic["Logic<br/>Spec · Lists · Inventory<br/>Slots · Presets · Buffs · Commands<br/>Share"]
   logic --> core
   core -->|a model of the panel| ui["Drawing<br/>UI · ShareWindow<br/>MinimapButton · Settings"]
   ui -->|clicks and drops| core
@@ -21,6 +21,7 @@ flowchart LR
 | --- | --- |
 | `Core.lua` | Events, saved data, and every call to the game's API |
 | `Spec.lua` | Which list is active for a character |
+| `Lists.lua` | Whose lists a character uses: the shared ones or its own |
 | `Inventory.lua` | The rows of a list, and how they compare to what you carry |
 | `Slots.lua` | Which items fill the same slot |
 | `Presets.lua` | The ready-made list for each spec |
@@ -38,7 +39,8 @@ The files share one table, `ns`, which the game passes to each of them. The TOC 
 ## A redraw
 
 1. An event arrives: the sheet opened, the bags, buffs or weapons changed, talents changed, or an item finished loading.
-2. `Core.lua` reads the talents, and `Spec.lua` turns them into the active list's key.
+2. `Core.lua` reads the talents, and `Spec.lua` turns them into the active list's key. `Lists.lua` says
+   whether that key is looked up in the shared lists or the character's own.
 3. `Inventory.lua` compares that list with your bags.
 4. `UI.model` turns the result into texts and flags, and `UI.render` draws them.
 
@@ -50,7 +52,7 @@ One account-wide table, `ConsumablesCheckDB`:
 
 ```lua
 ConsumablesCheckDB = {
-  version = 5,
+  version = 6,
   enabled = true,                                  -- the panel, on or off
   lists = {
     ["WARRIOR:Fury"] = {                           -- class and talent tree
@@ -62,6 +64,9 @@ ConsumablesCheckDB = {
   minimap = { angle = 225, hidden = false },
   panel = { point = "TOPLEFT", relativePoint = "BOTTOMLEFT", x = 812, y = 640 }, -- nil when docked
   lasting = { [8410] = true },                     -- items seen to leave a lasting buff
+  characters = {                                   -- characters that have had their own lists
+    ["Name-Realm"] = { separate = true, lists = {} }, -- lists as above; separate = false goes back to the shared ones
+  },
 }
 ```
 

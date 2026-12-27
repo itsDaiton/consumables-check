@@ -88,10 +88,10 @@ describe("Share", function()
         local db = { lists = { ["WARRIOR:Fury"] = list, ["WARRIOR:Arms"] = {} } }
         assert.are.equal(
             "That isn't a whole list. Copy all of it and try again.",
-            Share.import("nonsense", db, "WARRIOR:Fury", "Fury")
+            Share.import("nonsense", db.lists, "WARRIOR:Fury", "Fury")
         )
         assert.are.equal(list, db.lists["WARRIOR:Fury"])
-        assert.are.equal("Fury: list imported. Rows: 1.", Share.import("CC1:13452x3", db, "WARRIOR:Fury", "Fury"))
+        assert.are.equal("Fury: list imported. Rows: 1.", Share.import("CC1:13452x3", db.lists, "WARRIOR:Fury", "Fury"))
         assert.are.same({ { items = { MONGOOSE }, want = 3 } }, db.lists["WARRIOR:Fury"])
         assert.are.same({}, db.lists["WARRIOR:Arms"])
     end)
