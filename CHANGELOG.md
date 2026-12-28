@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.0](https://github.com/itsDaiton/consumables-check/compare/v0.16.0...v0.17.0) (2026-12-27)
+
+
+### Features
+
+* CC-41 let a character keep its own lists ([#142](https://github.com/itsDaiton/consumables-check/issues/142)) ([29d118a](https://github.com/itsDaiton/consumables-check/commit/29d118ab3386bd66c81cd0734c7eea3cc441f3ce))
+
 ## [0.16.0](https://github.com/itsDaiton/consumables-check/compare/v0.15.0...v0.16.0) (2026-12-25)
 
 
