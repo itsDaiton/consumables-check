@@ -7,8 +7,8 @@ carry and how many you want.
 
 - **Red** means you're short, **green** means you have enough. Missing items come first.
 - The line under the title sums it up: **All stocked**, or how many consumables are missing.
-- **buff missing** in red marks a flask, elixir or food whose buff isn't on you. Buffs aren't read during combat, so
-  the tags catch up when the fight ends.
+- **buff missing** in red marks a flask, elixir or food whose buff isn't on you. The game hides
+  buffs in combat, boss fights and PvP matches, so the tags catch up afterwards.
 - Other items with a buff of ten minutes or more, such as scrolls and the Blasted Lands items, get that tag too, once
   the checklist has seen their buff. Use the item, open the checklist while its buff is on, and it knows from then on,
   for all your characters.

@@ -175,8 +175,8 @@ local function listName(key)
 end
 
 -- What the panel shows for the active list: its subtitle, status and rows (UI.model).
--- Your buffs as last read (Buffs.collect), or nil before the first reading. Read only out of combat, where
--- the game allows it; in combat the last reading stands until PLAYER_REGEN_ENABLED.
+-- Your buffs as last read (Buffs.collect), or nil before the first reading. While the game hides buffs from
+-- addons (aurasHidden) the last reading stands.
 local auras
 
 -- The main hand's and off hand's inventory slots.
@@ -201,8 +201,17 @@ local function readHands()
     return held
 end
 
+-- Whether the game hides buffs from addons now, so that reading one is an error: in combat, but also out of it
+-- in a boss encounter or a PvP match, for example when you die in a fight that goes on.
+local function aurasHidden()
+    if InCombatLockdown and InCombatLockdown() then
+        return true
+    end
+    return C_Secrets ~= nil and C_Secrets.ShouldAurasBeSecret ~= nil and C_Secrets.ShouldAurasBeSecret()
+end
+
 local function readAuras()
-    if (InCombatLockdown and InCombatLockdown()) or not (C_UnitAuras and C_UnitAuras.GetBuffDataByIndex) then
+    if aurasHidden() or not (C_UnitAuras and C_UnitAuras.GetBuffDataByIndex) then
         return
     end
     local buffs = {}
@@ -508,6 +517,7 @@ local AURA_EVENTS = {
     UNIT_INVENTORY_CHANGED = true,
     WEAPON_ENCHANT_CHANGED = true,
     PLAYER_REGEN_ENABLED = true,
+    ADDON_RESTRICTION_STATE_CHANGED = true,
 }
 
 -- Bags changed, talents changed (a dual-spec swap or a respec), or an item the addon asked for arrived. The
@@ -516,8 +526,8 @@ local function onGameChange(event, ...)
     if not ns.db then
         return
     end
-    -- Your buffs, your equipment or what is on your weapons changed, or combat ended (what changed in combat
-    -- wasn't read). The UNIT_ events fire for other units too: skip those.
+    -- Your buffs, your equipment or what is on your weapons changed, or the game stopped hiding buffs (what
+    -- changed meanwhile wasn't read). The UNIT_ events fire for other units too: skip those.
     if AURA_EVENTS[event] then
         if event:sub(1, 5) == "UNIT_" and ... ~= "player" then
             return
@@ -562,6 +572,9 @@ eventFrame:RegisterEvent("UNIT_INVENTORY_CHANGED")
 -- Fires without arguments when an oil, stone or poison is applied (seen in game).
 eventFrame:RegisterEvent("WEAPON_ENCHANT_CHANGED")
 eventFrame:RegisterEvent("PLAYER_REGEN_ENABLED")
+-- Fires when a boss encounter, PvP match or combat starts or stops hiding data from addons. An encounter can end
+-- after your combat does.
+eventFrame:RegisterEvent("ADDON_RESTRICTION_STATE_CHANGED")
 eventFrame:SetScript("OnEvent", function(self, event, ...)
     if event == "ADDON_LOADED" then
         if ... == addonName then

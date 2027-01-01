@@ -93,7 +93,12 @@ at once, so the addon only reacts to items it asked for itself.
 Juju Power and Juju Might work like elixirs, but the game files them as quest items, so `Buffs.lua` names them.
 For any other item on the list, `Core.lua` compares the use spell with your buffs each time it draws the panel. When
 one matches and lasts ten minutes or more, the item is saved in `lasting` and tracked from then on. The game only says
-how long a buff lasts once it's on you. Buffs are only read out of combat.
+how long a buff lasts once it's on you.
+
+**Hidden buffs.** The game hides buffs from addons in combat, in a boss encounter and in a PvP match, and reading one
+then is an error. An encounter can go on while you're out of combat, for example when you're dead, so `Core.lua` also
+asks `C_Secrets.ShouldAurasBeSecret`. The last reading stands until `PLAYER_REGEN_ENABLED` or
+`ADDON_RESTRICTION_STATE_CHANGED`.
 
 **Weapons.** A stone, oil or poison goes on the weapon, not on you. `C_PaperDollInfo.GetTemporaryEnchantmentInfo` says
 which enchant a hand has, but not which item it came from, so any of them counts. The game files these items as
