@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.17.1](https://github.com/itsDaiton/consumables-check/compare/v0.17.0...v0.17.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* stop the error when the game hides your buffs ([#146](https://github.com/itsDaiton/consumables-check/issues/146)) ([5c754da](https://github.com/itsDaiton/consumables-check/commit/5c754dab92a7c83b213957c0dbd066b895d18aa6))
+
 ## [0.17.0](https://github.com/itsDaiton/consumables-check/compare/v0.16.0...v0.17.0) (2026-12-27)
 
 
