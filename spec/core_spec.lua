@@ -25,6 +25,7 @@ local FAKED = {
     "C_PaperDollInfo",
     "GetInventoryItemID",
     "InCombatLockdown",
+    "C_Secrets",
     "IsShiftKeyDown",
     "GetCursorInfo",
     "ClearCursor",
@@ -132,6 +133,9 @@ local function withFakeGame(run)
 
     _G.C_UnitAuras = {
         GetBuffDataByIndex = function(_, index)
+            if game.aurasSecret then
+                error("Auras cannot be accessed when secret while tainted by 'ConsumablesCheck'")
+            end
             local buff = game.buffs[index]
             return buff and { name = buff.name, spellId = buff.spellID, duration = buff.duration }
         end,
@@ -150,6 +154,12 @@ local function withFakeGame(run)
     _G.InCombatLockdown = function()
         return game.inCombat
     end
+    -- game.aurasSecret: the game hides buffs from addons, as in a boss encounter, in or out of combat.
+    _G.C_Secrets = {
+        ShouldAurasBeSecret = function()
+            return game.aurasSecret == true
+        end,
+    }
     _G.IsShiftKeyDown = function()
         return game.shift
     end
@@ -742,6 +752,46 @@ describe("Core", function()
 
                 game.inCombat = false
                 frame:onEvent("PLAYER_REGEN_ENABLED")
+                assert.is_true(noBuff(drawn, "Flask of the Titans"))
+            end)
+        end)
+
+        it("keeps the last reading while the game hides buffs out of combat, and catches up after", function()
+            withFakeGame(function(frame, _, game)
+                stockUp(game)
+                game.buffs = { { name = "Flask of the Titans", spellID = 17626 } }
+                local _, drawn = logIn(frame, buffList())
+                game.OnShow()
+                game.aurasSecret = true
+                game.buffs = {}
+                frame:onEvent("PLAYER_REGEN_ENABLED")
+                frame:onEvent("UNIT_AURA", "player")
+                assert.is_false(noBuff(drawn, "Flask of the Titans"))
+
+                game.aurasSecret = false
+                assert.is_true(frame.registered.ADDON_RESTRICTION_STATE_CHANGED)
+                frame:onEvent("ADDON_RESTRICTION_STATE_CHANGED", 1, 0)
+                assert.is_true(noBuff(drawn, "Flask of the Titans"))
+            end)
+        end)
+
+        it("tags nothing when you log in while the game hides buffs", function()
+            withFakeGame(function(frame, _, game)
+                stockUp(game)
+                game.aurasSecret = true
+                local _, drawn = logIn(frame, buffList())
+                game.OnShow()
+                assert.is_false(noBuff(drawn, "Flask of the Titans"))
+                assert.are.equal(0, drawn[#drawn].missingBuffs)
+            end)
+        end)
+
+        it("still reads buffs when the game has no check for hidden ones", function()
+            withFakeGame(function(frame, _, game)
+                stockUp(game)
+                _G.C_Secrets = nil
+                local _, drawn = logIn(frame, buffList())
+                game.OnShow()
                 assert.is_true(noBuff(drawn, "Flask of the Titans"))
             end)
         end)
